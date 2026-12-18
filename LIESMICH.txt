@@ -1,0 +1,24 @@
+SUPERJUMP – ALS EIGENES PROGRAMM (WIE DISCORD, OHNE BROWSER)
+=============================================================
+
+1. ZIP EINMAL ENTPACKEN
+   Rechtsklick auf die heruntergeladene .zip-Datei -> "Alle extrahieren..."
+   (Wichtig: nicht direkt IN der ZIP-Datei doppelklicken!)
+
+2. EINFACH STARTEN (Windows)
+   Doppelklick auf "SuperJump starten.bat"
+   - Falls Node.js fehlt, lädt es automatisch eine portable Version in desktop\.node
+     (ohne Adminrechte, ohne Chrome, ohne Firefox, ohne Edge!).
+   - Danach öffnet sich SuperJump direkt als eigenes Programmfenster mit eigenem
+     Symbol in der Taskleiste (F11 = Vollbild).
+
+3. EINE EINZELNE "SuperJump.exe" ZUM WEITERLEITEN BAUEN (Windows)
+   Doppelklick auf "SuperJump als EXE bauen.bat"
+   - Erstellt desktop\dist\SuperJump.exe mit dem SuperJump-Icon.
+   - Diese eine Datei kannst du direkt doppelklicken, an die Taskleiste anheften
+     und an Freunde weiterschicken!
+   - Freunde starten komplett neu und sind NIEMALS in deinem Account.
+
+4. Mac
+   - "SuperJump starten.command" zum Starten
+   - "SuperJump als App bauen.command" für die eigene App (.dmg)

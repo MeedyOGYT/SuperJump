@@ -1,0 +1,47 @@
+{
+  "name": "superjump-desktop",
+  "productName": "SuperJump",
+  "version": "1.0.0",
+  "description": "SuperJump als eigenes Desktop-Programm (ohne Browser, wie Discord).",
+  "main": "main.cjs",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win portable",
+    "build:mac": "electron-builder --mac dmg"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "de.superjump.desktop",
+    "productName": "SuperJump",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "index.html",
+      "icon.png",
+      "icon.ico",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "icon.ico",
+      "artifactName": "SuperJump.exe"
+    },
+    "mac": {
+      "target": ["dmg"],
+      "icon": "icon.png",
+      "category": "public.app-category.games",
+      "artifactName": "SuperJump-${arch}.dmg"
+    }
+  }
+}

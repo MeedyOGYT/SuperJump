@@ -1,0 +1,6 @@
+{
+  "name": "SuperJump – Godot 4 Studio & Prototyp",
+  "description": "Spielbarer 2D-Prototyp von SuperJump mit 100 Leveln, 40 Skins, Clan-System, Admin-Panel und vollständigem Godot-4-Projektplan samt aller GDScript-Dateien.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
