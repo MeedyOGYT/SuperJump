@@ -241,7 +241,7 @@ service cloud.firestore {
 
     match /players/{uid} {
       allow get: if isVerified() && isValidId(uid);
-      allow list: if isVerified() && resource.data.uid is string && resource.data.uid.size() > 0;
+      allow list: if (isVerified() && resource.data.banned == false) || isAdmin();
       allow create: if isVerified()
         && isValidId(uid)
         && request.auth.uid == uid
@@ -410,7 +410,7 @@ service cloud.firestore {
 
     match /clubMessages/{msgId} {
       allow get: if isVerified() && isValidId(msgId);
-      allow list: if isVerified() && resource.data.clanTag is string && resource.data.clanTag.size() >= 1 && resource.data.clanTag.size() <= 5;
+      allow list: if isAdmin() || (isVerified() && resource.data.clanTag is string && resource.data.clanTag.size() >= 1 && resource.data.clanTag.size() <= 5);
       allow create: if isNotBannedPlayer()
         && isValidId(msgId)
         && isValidClubMessage(incoming())

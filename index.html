@@ -819,19 +819,55 @@
       handleFirestoreError(err, OperationType.GET, 'appState/global');
     }));
 
-    // 2. Public non-PII players list (bounded to 100)
-    unsubs.push(onSnapshot(query(collection(db, 'players'), limit(100)), (snap) => {
+    // 2. Own player doc (always readable even if banned, so mid-game bans/gifts apply immediately)
+    let myDocLoaded = false;
+    let listLoaded = false;
+    const syncPlayersLoaded = () => {
+      playersLoaded = myDocLoaded && listLoaded;
+    };
+    let latestOwnDoc = null;
+    let latestListMap = {};
+    const rebuildPlayersCache = () => {
+      const merged = { ...latestListMap };
+      if (latestOwnDoc) {
+        merged[uid] = latestOwnDoc;
+      } else if (myDocLoaded) {
+        delete merged[uid];
+      }
+      cache.playersByUid = merged;
+      const me = merged[uid];
+      syncClubListener(me?.clanTag || '');
+      emitChange();
+    };
+
+    unsubs.push(onSnapshot(doc(db, 'players', uid), (snap) => {
+      latestOwnDoc = snap.exists() ? playerFromDoc(snap.id, snap.data()) : null;
+      myDocLoaded = true;
+      syncPlayersLoaded();
+      rebuildPlayersCache();
+    }, (err) => {
+      myDocLoaded = true;
+      syncPlayersLoaded();
+      handleFirestoreError(err, OperationType.GET, `players/${uid}`);
+      emitChange();
+    }));
+
+    // 3. Public non-PII players list (bounded to 100; non-admins query banned==false to satisfy Firestore rules)
+    const playersQuery = isAdminFlag
+      ? query(collection(db, 'players'), limit(100))
+      : query(collection(db, 'players'), where('banned', '==', false), limit(100));
+    unsubs.push(onSnapshot(playersQuery, (snap) => {
       const next = {};
       snap.forEach((docSnap) => {
         next[docSnap.id] = playerFromDoc(docSnap.id, docSnap.data());
       });
-      cache.playersByUid = next;
-      playersLoaded = true;
-      const me = next[uid];
-      syncClubListener(me?.clanTag || '');
-      emitChange();
+      latestListMap = next;
+      listLoaded = true;
+      syncPlayersLoaded();
+      rebuildPlayersCache();
     }, (err) => {
-      playersLoaded = true;
+      listLoaded = true;
+      syncPlayersLoaded();
       handleFirestoreError(err, OperationType.LIST, 'players');
       emitChange();
     }));
@@ -1039,15 +1075,18 @@
     if (code === 'auth/operation-not-allowed') {
       return 'E-Mail/Passwort-Login ist in der Firebase-Konsole noch nicht aktiviert (Authentication → Anmeldemethode → E-Mail/Passwort).';
     }
-    if (code === 'auth/email-already-in-use') return 'Diese E-Mail-Adresse ist bereits registriert.';
+    if (code === 'auth/email-already-in-use') return 'Diese E-Mail-Adresse ist bereits registriert. Wechsle oben auf „Login“ oder nutze „Passwort vergessen?“.';
     if (code === 'auth/invalid-email') return 'Bitte gib eine gültige E-Mail-Adresse ein.';
     if (code === 'auth/weak-password') return 'Das Passwort muss mindestens 6 Zeichen lang sein.';
-    if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+    if (code === 'auth/missing-password') return 'Bitte gib dein Passwort ein.';
+    if (code === 'auth/user-disabled') return 'Dieses Konto wurde in Firebase deaktiviert.';
+    if (code === 'auth/unauthorized-domain') return `Diese Domain ist in Firebase nicht freigegeben (${window.location.hostname}).`;
+    if (code === 'auth/invalid-credential' || code === 'auth/invalid-login-credentials' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
       return 'E-Mail oder Passwort ist falsch.';
     }
     if (code === 'auth/too-many-requests') return 'Zu viele Versuche. Bitte kurz warten.';
     if (code === 'auth/network-request-failed') return 'Keine Verbindung zum Server.';
-    return `Anmeldung fehlgeschlagen: ${err?.message || err}`;
+    return `Anmeldung fehlgeschlagen${code ? ` (${code})` : ''}: ${err?.message || err}`;
   }
 
   function sanitizeBestProgress(bp) {
