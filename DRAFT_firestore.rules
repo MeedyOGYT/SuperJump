@@ -225,6 +225,20 @@ service cloud.firestore {
         && data.createdAt == request.time;
     }
 
+    function isValidAbuseSchedule(data) {
+      return data.keys().hasAll(['id', 'title', 'startAtMs', 'durationMin', 'active', 'stepsJson', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'title', 'startAtMs', 'durationMin', 'active', 'stepsJson', 'createdBy', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidString(data.title, 1, 60)
+        && isBoundedNumber(data.startAtMs, 0, 9999999999999)
+        && isBoundedNumber(data.durationMin, 1, 240)
+        && data.active is bool
+        && isValidString(data.stepsJson, 2, 4000)
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
     // --- Collection Rules ---
     match /appState/{docId} {
       allow get: if isVerified() && isValidId(docId);
@@ -431,6 +445,25 @@ service cloud.firestore {
         && request.auth.uid in incoming().members;
       allow update: if false;
       allow delete: if isVerified() && isValidId(msgId) && (isAdmin() || existing().authorUid == request.auth.uid);
+    }
+
+    match /abuseSchedules/{scheduleId} {
+      allow get: if isVerified() && isValidId(scheduleId);
+      allow list: if (isVerified() && resource.data.active == true) || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(scheduleId)
+        && isValidAbuseSchedule(incoming())
+        && incoming().id == scheduleId
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(scheduleId)
+        && isValidAbuseSchedule(incoming())
+        && incoming().id == existing().id
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'startAtMs', 'durationMin', 'active', 'stepsJson', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(scheduleId);
     }
   }
 }

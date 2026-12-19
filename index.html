@@ -327,11 +327,23 @@
       transition: transform 0.12s ease;
     }
     .hub-btn-play:hover { transform: translateY(-6px); }
+    .quick-strip {
+      margin-top: 16px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+      width: 100%; max-width: 680px;
+    }
+    .quick-btn {
+      padding: 10px 15px; border-radius: 14px; font-size: 12px; font-weight: 800;
+      letter-spacing: 0.04em; text-transform: uppercase;
+      border: 2px solid #334155; background: rgba(9, 15, 29, 0.86); color: #e2e8f0;
+      box-shadow: 0 4px 0 #050811; transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+    .quick-btn:hover { transform: translateY(-2px); border-color: #38bdf8; color: #fff; }
     .bottom-dock {
       display: grid; grid-template-columns: 1fr; gap: 12px; width: 100%;
     }
-    @media (min-width: 640px) { .bottom-dock { grid-template-columns: repeat(3, 1fr); } }
-    .dock-btn { padding: 15px 18px; font-size: 13px; border-radius: 18px; }
+    @media (min-width: 520px) { .bottom-dock { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 820px) { .bottom-dock { grid-template-columns: repeat(4, 1fr); } }
+    .dock-btn { padding: 15px 14px; font-size: 13px; border-radius: 18px; }
 
     /* Grids */
     .world-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; }
@@ -551,11 +563,92 @@
       border-radius: 26px; border: 2px solid #475569;
       background: #0e1626; padding: 28px; box-shadow: 0 12px 0 rgba(0,0,0,0.6);
     }
+
+    /* Admin Abuse Scheduler, Countdown & Screen FX */
+    .btn-abuse {
+      background: linear-gradient(135deg, #f43f5e, #a855f7 52%, #f59e0b);
+      border-color: rgba(253,224,71,0.85); color: #fff;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.65);
+      box-shadow: 0 5px 0 rgba(76,29,149,0.75), 0 0 22px rgba(244,63,94,0.42);
+    }
+    .btn-abuse:hover { filter: brightness(1.08); }
+    .abuse-banner {
+      margin-bottom: 12px; width: 100%; max-width: 600px;
+      padding: 10px 16px; border-radius: 16px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+      border: 2px solid rgba(251,191,36,0.82);
+      background: linear-gradient(90deg, rgba(136,19,55,0.88), rgba(88,28,135,0.88), rgba(146,64,14,0.82));
+      box-shadow: 0 6px 26px rgba(168,85,247,0.34);
+    }
+    .abuse-banner.live {
+      border-color: rgba(253,224,71,0.98);
+      background: linear-gradient(90deg, rgba(225,29,72,0.9), rgba(147,51,234,0.92), rgba(217,119,6,0.9));
+      box-shadow: 0 0 32px rgba(244,63,94,0.55);
+      animation: abusePulse 1.4s ease-in-out infinite;
+    }
+    @keyframes abusePulse {
+      0%, 100% { transform: scale(1); filter: brightness(1); }
+      50% { transform: scale(1.015); filter: brightness(1.1); }
+    }
+    .abuse-step-row {
+      display: grid; gap: 8px; align-items: center;
+      grid-template-columns: 92px 175px 1fr 40px;
+      padding: 10px; border-radius: 14px;
+      border: 1px solid #334155; background: rgba(7,12,24,0.82);
+    }
+    @media (max-width: 720px) {
+      .abuse-step-row { grid-template-columns: 1fr 1fr; }
+    }
+    .abuse-card {
+      padding: 14px 16px; border-radius: 16px;
+      border: 2px solid #334155; background: rgba(9,15,30,0.92);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .abuse-card.live { border-color: rgba(251,191,36,0.95); box-shadow: 0 0 24px rgba(244,63,94,0.28); }
+    .abuse-card.paused { opacity: 0.7; }
+    .abuse-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 8px; border-radius: 8px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 800;
+      border: 1px solid rgba(148,163,184,0.35); background: rgba(15,23,42,0.9); color: #e2e8f0;
+    }
+    #abuse-fx-layer {
+      position: fixed; inset: 0; z-index: 80; pointer-events: none; overflow: hidden;
+    }
+    .abuse-flash {
+      position: absolute; inset: 0; opacity: 0;
+      animation: abuseFlashAnim 1.1s ease-out forwards;
+    }
+    @keyframes abuseFlashAnim {
+      0% { opacity: 0.72; }
+      35% { opacity: 0.28; }
+      100% { opacity: 0; }
+    }
+    .abuse-confetti {
+      position: absolute; top: -18px; width: 10px; height: 16px; border-radius: 2px;
+      animation: abuseConfettiFall linear forwards;
+    }
+    @keyframes abuseConfettiFall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translateY(108vh) rotate(720deg); opacity: 0; }
+    }
+    .abuse-shockwave {
+      position: absolute; left: 50%; top: 50%; width: 40px; height: 40px;
+      margin: -20px 0 0 -20px; border-radius: 999px;
+      border: 5px solid #fde047;
+      animation: abuseWave 0.95s ease-out forwards;
+    }
+    @keyframes abuseWave {
+      0% { transform: scale(1); opacity: 0.95; }
+      100% { transform: scale(36); opacity: 0; }
+    }
   </style>
 </head>
 <body>
   <canvas id="bg-canvas" aria-hidden="true"></canvas>
   <div id="broadcast-layer" role="status" aria-live="polite"></div>
+  <div id="abuse-fx-layer" aria-hidden="true"></div>
   <div id="app"></div>
 
   <div id="game-screen" class="hidden">
@@ -716,6 +809,7 @@
     activeRaces: {},
     clubMessages: {},
     friendMessages: {},
+    abuseSchedules: {},
   };
 
   function emitChange() {
@@ -736,6 +830,7 @@
     cache.activeRaces = {};
     cache.clubMessages = {};
     cache.friendMessages = {};
+    cache.abuseSchedules = {};
     playersLoaded = false;
   }
 
@@ -935,6 +1030,31 @@
     }, (err) => {
       handleFirestoreError(err, OperationType.LIST, 'friendMessages');
     }));
+
+    // 7. Scheduled Admin Abuse sequences (non-admins query active==true to satisfy static query analysis)
+    const abuseQuery = isAdminFlag
+      ? query(collection(db, 'abuseSchedules'), limit(30))
+      : query(collection(db, 'abuseSchedules'), where('active', '==', true), limit(30));
+    unsubs.push(onSnapshot(abuseQuery, (snap) => {
+      const next = {};
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        next[docSnap.id] = {
+          id: docSnap.id,
+          title: String(d.title || 'Admin Abuse').slice(0, 60),
+          startAtMs: Math.max(0, Number(d.startAtMs) || 0),
+          durationMin: Math.max(1, Math.min(240, Math.round(Number(d.durationMin) || 15))),
+          active: Boolean(d.active),
+          stepsJson: String(d.stepsJson || '[]').slice(0, 4000),
+          createdBy: String(d.createdBy || ''),
+          createdAtMs: d.createdAt && typeof d.createdAt.toMillis === 'function' ? d.createdAt.toMillis() : Date.now(),
+        };
+      });
+      cache.abuseSchedules = next;
+      emitChange();
+    }, (err) => {
+      handleFirestoreError(err, OperationType.LIST, 'abuseSchedules');
+    }));
   }
 
   function buildSnapshotDb() {
@@ -1053,6 +1173,7 @@
       raceRequests,
       activeRaces,
       globalCoinBoost: b.globalCoinBoost,
+      abuseSchedules: Object.values(cache.abuseSchedules).sort((a, b2) => a.startAtMs - b2.startAtMs),
     };
   }
 
@@ -1323,6 +1444,62 @@
         await batch.commit();
       } catch (err) {
         handleFirestoreError(err, OperationType.DELETE, colName);
+      }
+    },
+
+    async adminSaveAbuseSchedule(payload) {
+      if (!isAdminFlag || !currentUser) return { ok: false, error: 'Nur für den Admin.' };
+      const title = String(payload?.title || '').trim().slice(0, 60);
+      if (!title) return { ok: false, error: 'Bitte gib einen Namen ein.' };
+      const startAtMs = Math.round(Number(payload?.startAtMs) || 0);
+      if (!Number.isFinite(startAtMs) || startAtMs <= 0) return { ok: false, error: 'Bitte wähle eine gültige Startzeit.' };
+      const durationMin = Math.max(1, Math.min(240, Math.round(Number(payload?.durationMin) || 15)));
+      const active = payload?.active !== false;
+      const stepsJson = String(payload?.stepsJson || '[]').slice(0, 4000);
+      if (stepsJson.length < 2) return { ok: false, error: 'Ungültige Schritt-Liste.' };
+      const existingId = payload?.id ? safeId(payload.id).slice(0, 128) : '';
+      const isUpdate = Boolean(existingId && cache.abuseSchedules[existingId]);
+      const id = isUpdate ? existingId : mkDocId('ab');
+      try {
+        if (isUpdate) {
+          await updateDoc(doc(db, 'abuseSchedules', id), {
+            title, startAtMs, durationMin, active, stepsJson,
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          await setDoc(doc(db, 'abuseSchedules', id), {
+            id, title, startAtMs, durationMin, active, stepsJson,
+            createdBy: currentUser.uid,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
+        return { ok: true, id };
+      } catch (err) {
+        handleFirestoreError(err, isUpdate ? OperationType.UPDATE : OperationType.CREATE, `abuseSchedules/${id}`);
+        return { ok: false, error: err?.message || 'Fehler beim Speichern.' };
+      }
+    },
+
+    async adminToggleAbuseSchedule(scheduleId, active) {
+      if (!isAdminFlag || !scheduleId) return;
+      const id = safeId(scheduleId);
+      try {
+        await updateDoc(doc(db, 'abuseSchedules', id), { active: Boolean(active), updatedAt: serverTimestamp() });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `abuseSchedules/${id}`);
+      }
+    },
+
+    async adminDeleteAbuseSchedule(scheduleId) {
+      if (!isAdminFlag || !scheduleId) return;
+      const id = safeId(scheduleId);
+      try {
+        await deleteDoc(doc(db, 'abuseSchedules', id));
+        delete cache.abuseSchedules[id];
+        emitChange();
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, `abuseSchedules/${id}`);
       }
     },
 
@@ -1656,11 +1833,11 @@
 
   // --- Data: 5 Worlds & 100 Deterministic Levels + Coins ---
   const WORLDS = [
-    { id: 1, name: 'Startlinie', skyTop: '#0B1628', skyBottom: '#122640', gridColor: 'rgba(56,189,248,0.10)', groundColor: '#0F1C2E', groundEdge: '#38BDF8', spikeColor: '#F8FAFC', accentColor: '#38BDF8', speed: 370, baseReward: 50 },
-    { id: 2, name: 'Kupferwerk', skyTop: '#1A130D', skyBottom: '#2B1D12', gridColor: 'rgba(245,158,11,0.10)', groundColor: '#1E140E', groundEdge: '#F59E0B', spikeColor: '#FDE68A', accentColor: '#F59E0B', speed: 395, baseReward: 75 },
-    { id: 3, name: 'Smaragdgrad', skyTop: '#091B17', skyBottom: '#102F27', gridColor: 'rgba(16,185,129,0.10)', groundColor: '#0B1F1A', groundEdge: '#10B981', spikeColor: '#D1FAE5', accentColor: '#10B981', speed: 420, baseReward: 100 },
-    { id: 4, name: 'Glutsprung', skyTop: '#1F0D10', skyBottom: '#33151A', gridColor: 'rgba(244,63,94,0.11)', groundColor: '#210F12', groundEdge: '#F43F5E', spikeColor: '#FFE4E6', accentColor: '#F43F5E', speed: 445, baseReward: 135 },
-    { id: 5, name: 'Meisterkern', skyTop: '#10121E', skyBottom: '#1B1F36', gridColor: 'rgba(251,191,36,0.11)', groundColor: '#131626', groundEdge: '#FBBF24', spikeColor: '#FEF9C3', accentColor: '#FBBF24', speed: 470, baseReward: 180 },
+    { id: 1, name: 'Startlinie', skyTop: '#0B1628', skyBottom: '#122640', gridColor: 'rgba(56,189,248,0.10)', groundColor: '#0F1C2E', groundEdge: '#38BDF8', spikeColor: '#F8FAFC', accentColor: '#38BDF8', speed: 385, baseReward: 50 },
+    { id: 2, name: 'Kupferwerk', skyTop: '#1A130D', skyBottom: '#2B1D12', gridColor: 'rgba(245,158,11,0.10)', groundColor: '#1E140E', groundEdge: '#F59E0B', spikeColor: '#FDE68A', accentColor: '#F59E0B', speed: 418, baseReward: 80 },
+    { id: 3, name: 'Smaragdgrad', skyTop: '#091B17', skyBottom: '#102F27', gridColor: 'rgba(16,185,129,0.10)', groundColor: '#0B1F1A', groundEdge: '#10B981', spikeColor: '#D1FAE5', accentColor: '#10B981', speed: 452, baseReward: 115 },
+    { id: 4, name: 'Glutsprung', skyTop: '#1F0D10', skyBottom: '#33151A', gridColor: 'rgba(244,63,94,0.11)', groundColor: '#210F12', groundEdge: '#F43F5E', spikeColor: '#FFE4E6', accentColor: '#F43F5E', speed: 486, baseReward: 155 },
+    { id: 5, name: 'Meisterkern', skyTop: '#10121E', skyBottom: '#1B1F36', gridColor: 'rgba(251,191,36,0.11)', groundColor: '#131626', groundEdge: '#FBBF24', spikeColor: '#FEF9C3', accentColor: '#FBBF24', speed: 520, baseReward: 210 },
   ];
   const LEVEL_NAMES = [
     'Erster Takt', 'Klare Kante', 'Sprunglinie', 'Doppelschritt', 'Stachelpfad',
@@ -1680,96 +1857,249 @@
     const indexInWorld = ((id - 1) % 20) + 1;
     const rng = createRng(id * 7919 + 104729);
     const obstacles = [];
+    const portals = [];
+    const enemies = [];
+    const pads = [];
+    const shields = [];
+    const ceilingZones = [];
     const coins = [
       { tileX: 6, tileY: 0.45, value: 10 },
       { tileX: 7.4, tileY: 0.45, value: 10 },
       { tileX: 8.8, tileY: 0.45, value: 10 },
     ];
     let cursor = 11;
-    const sectionCount = 8 + Math.floor(id / 10);
+    const sectionCount = 9 + Math.floor(id / 8);
+    let speedBoosted = false;
+    let placedGravity = false;
+    let placedWarp = false;
+    let placedShield = false;
+    let shieldCooldown = 0;
+
+    const wId = world.id;
+    const allowPortals = wId >= 2;
+    const allowPads = wId >= 2;
+    const allowEnemies = wId >= 3;
+    const allowShields = wId >= 4;
+
+    // Difficulty tier ramps smoothly across Worlds 1-5
+    const diff = (wId - 1) / 4;
+    const gapTrim = wId >= 3 ? 1 : 0;
+
     for (let i = 0; i < sectionCount; i++) {
+      shieldCooldown = Math.max(0, shieldCooldown - 1);
       const roll = rng();
-      if (roll < 0.34) {
+
+      // Shield Orbs: strictly World 4+ (more in World 5)
+      if (allowShields && shieldCooldown === 0 && ((!placedShield && i >= 2) || rng() < (wId >= 5 ? 0.3 : 0.22))) {
+        shields.push({ tileX: cursor + 0.5, tileY: 1.15 });
+        placedShield = true;
+        shieldCooldown = wId >= 5 ? 3 : 4;
+      }
+
+      // 1) Gravity-Flip Portal Section: strictly World 2+
+      if (allowPortals && i >= 2 && i < sectionCount - 2 && ((!placedGravity && i >= Math.floor(sectionCount * 0.4)) || roll < 0.14 + diff * 0.08)) {
+        placedGravity = true;
+        const zoneStart = cursor;
+        portals.push({ type: 'gravity', dir: -1, tileX: zoneStart, label: 'GRAVITATION ↑' });
+        const segLen = 2 + (wId >= 3 ? 1 : 0) + (wId >= 5 && rng() > 0.4 ? 1 : 0);
+        let zc = zoneStart + 4;
+        for (let s = 0; s < segLen; s++) {
+          if (rng() < 0.42 && wId >= 3) {
+            obstacles.push({ type: 'spike', tileX: zc, tileY: 0, widthTiles: 1, heightTiles: 1, onCeiling: true });
+            obstacles.push({ type: 'spike', tileX: zc + 1, tileY: 0, widthTiles: 1, heightTiles: 1, onCeiling: true });
+            coins.push({ tileX: zc + 1, tileY: 2.65, value: 35 });
+            zc += 7 - gapTrim;
+          } else {
+            obstacles.push({ type: 'spike', tileX: zc, tileY: 0, widthTiles: 1, heightTiles: 1, onCeiling: true });
+            coins.push({ tileX: zc + 0.5, tileY: 2.75, value: 25 });
+            zc += 6;
+          }
+        }
+        const zoneEnd = zc + 1;
+        portals.push({ type: 'gravity', dir: 1, tileX: zoneEnd, label: 'GRAVITATION ↓' });
+        ceilingZones.push({ startTileX: zoneStart, endTileX: zoneEnd });
+        cursor = zoneEnd + 5;
+        continue;
+      }
+
+      // 2) Linked Warp Portal Pair skipping a hazard wall: strictly World 2+
+      if (allowPortals && i >= 1 && i < sectionCount - 2 && ((!placedWarp && i >= 3) || roll < 0.24 + diff * 0.05)) {
+        placedWarp = true;
+        const entryX = cursor;
+        const exitX = cursor + 6;
+        const pairId = `w${id}_${i}`;
+        portals.push({ type: 'warp', role: 'entry', pairId, tileX: entryX, targetTileX: exitX, label: 'WARP' });
+        obstacles.push({ type: 'block', tileX: entryX + 2.2, tileY: 0, widthTiles: 1.6, heightTiles: 2.4 });
+        obstacles.push({ type: 'spike', tileX: entryX + 1.2, tileY: 0, widthTiles: 1, heightTiles: 1 });
+        obstacles.push({ type: 'spike', tileX: entryX + 3.8, tileY: 0, widthTiles: 1, heightTiles: 1 });
+        portals.push({ type: 'warp', role: 'exit', pairId, tileX: exitX, targetTileX: exitX, label: '' });
+        coins.push({ tileX: exitX + 2, tileY: 0.9, value: 30 });
+        cursor = exitX + 5;
+        continue;
+      }
+
+      // 3) Speed Portal toggle: strictly World 2+
+      if (allowPortals && i >= 1 && i < sectionCount - 2 && roll < 0.34 + diff * 0.05) {
+        if (!speedBoosted) {
+          speedBoosted = true;
+          portals.push({ type: 'speed', mult: wId >= 4 ? 1.38 : 1.32, tileX: cursor, label: 'TURBO!' });
+        } else {
+          speedBoosted = false;
+          portals.push({ type: 'speed', mult: 1.0, tileX: cursor, label: 'TEMPO ↓' });
+        }
+        cursor += 4;
+        continue;
+      }
+
+      // 4) Patrolling Enemies back-and-forth: strictly World 3+ (more & faster in Worlds 4-5)
+      if (allowEnemies && roll < 0.56 + diff * 0.08) {
+        const patrolSpan = 3 + (rng() > 0.45 ? 1 : 0);
+        const kind = (wId >= 4 && rng() > 0.4) || (wId === 3 && rng() > 0.65) ? 'saw' : 'drone';
+        const enemySpeed = 1.9 + diff * 1.85 + rng() * 0.7;
+        enemies.push({
+          minTileX: cursor,
+          maxTileX: cursor + patrolSpan,
+          tileY: 0,
+          speed: enemySpeed,
+          phase: rng() * Math.PI * 2,
+          kind,
+        });
+        coins.push({ tileX: cursor + patrolSpan * 0.5, tileY: 2.15, value: kind === 'saw' ? 40 : 30 });
+        if (allowPads && rng() > 0.4) {
+          pads.push({ tileX: cursor - 1.5, tileY: 0, power: 1.34 });
+          coins.push({ tileX: cursor + patrolSpan * 0.5, tileY: 3.15, value: 50 });
+        }
+        cursor += patrolSpan + 5 - gapTrim;
+        continue;
+      }
+
+      // 5) Bounce Pads over spike gauntlets: strictly World 2+
+      if (allowPads && roll < 0.7) {
+        pads.push({ tileX: cursor, tileY: 0, power: 1.38 });
+        obstacles.push({ type: 'spike', tileX: cursor + 2, tileY: 0, widthTiles: 1, heightTiles: 1 });
+        obstacles.push({ type: 'spike', tileX: cursor + 3, tileY: 0, widthTiles: 1, heightTiles: 1 });
+        if (wId >= 3) obstacles.push({ type: 'spike', tileX: cursor + 4, tileY: 0, widthTiles: 1, heightTiles: 1 });
+        coins.push({ tileX: cursor + 2.8, tileY: 3.15, value: 35 });
+        coins.push({ tileX: cursor + 4.1, tileY: 2.75, value: 25 });
+        cursor += (wId >= 3 ? 8 : 7);
+        continue;
+      }
+
+      // 6) Classic + tightened spike & block combos (all worlds; harder in higher worlds)
+      if (roll < 0.42) {
         obstacles.push({ type: 'spike', tileX: cursor, tileY: 0, widthTiles: 1, heightTiles: 1 });
         coins.push({ tileX: cursor + 0.5, tileY: 1.95, value: 15 });
-        if (rng() > 0.4) coins.push({ tileX: cursor + 3.6, tileY: 0.45, value: 10 });
-        cursor += 6 + Math.floor(rng() * 3);
-      } else if (roll < 0.6 && id >= 4) {
+        if (rng() > 0.4) coins.push({ tileX: cursor + 3.2, tileY: 0.45, value: 10 });
+        cursor += 5 + Math.floor(rng() * 2);
+      } else if (roll < 0.68) {
         obstacles.push({ type: 'spike', tileX: cursor, tileY: 0, widthTiles: 1, heightTiles: 1 });
         obstacles.push({ type: 'spike', tileX: cursor + 1, tileY: 0, widthTiles: 1, heightTiles: 1 });
         coins.push({ tileX: cursor + 1, tileY: 2.15, value: 25 });
-        cursor += 7 + Math.floor(rng() * 3);
-      } else if (roll < 0.72 && id >= 35) {
+        cursor += 6 + Math.floor(rng() * 2) - gapTrim;
+      } else if (roll < 0.80 && wId >= 2) {
         obstacles.push({ type: 'spike', tileX: cursor, tileY: 0, widthTiles: 1, heightTiles: 1 });
         obstacles.push({ type: 'spike', tileX: cursor + 1, tileY: 0, widthTiles: 1, heightTiles: 1 });
         obstacles.push({ type: 'spike', tileX: cursor + 2, tileY: 0, widthTiles: 1, heightTiles: 1 });
-        coins.push({ tileX: cursor + 1.5, tileY: 2.25, value: 35 });
-        cursor += 8 + Math.floor(rng() * 3);
-      } else if (roll < 0.88) {
-        const w = 2 + (rng() > 0.55 ? 1 : 0);
+        coins.push({ tileX: cursor + 1.5, tileY: 2.25, value: 40 });
+        cursor += 7 + Math.floor(rng() * 2) - gapTrim;
+      } else if (roll < 0.92) {
+        const w = 2 + (rng() > 0.5 ? 1 : 0);
         obstacles.push({ type: 'block', tileX: cursor, tileY: 0, widthTiles: w, heightTiles: 1 });
-        if (id >= 18 && w === 3 && rng() > 0.45) {
+        if (wId >= 2 && w === 3 && rng() > 0.35) {
           obstacles.push({ type: 'spike', tileX: cursor + 1, tileY: 1, widthTiles: 1, heightTiles: 1 });
-          coins.push({ tileX: cursor + 1.5, tileY: 2.85, value: 40 });
+          coins.push({ tileX: cursor + 1.5, tileY: 2.9, value: 45 });
         } else {
           coins.push({ tileX: cursor + w * 0.5, tileY: 1.5, value: 20 });
         }
-        cursor += w + 5 + Math.floor(rng() * 2);
+        cursor += w + 5 - gapTrim + Math.floor(rng() * 2);
       } else {
         obstacles.push({ type: 'spike', tileX: cursor, tileY: 0, widthTiles: 1, heightTiles: 1 });
         coins.push({ tileX: cursor + 0.5, tileY: 1.95, value: 15 });
-        obstacles.push({ type: 'block', tileX: cursor + 4, tileY: 0, widthTiles: 2, heightTiles: 1 });
-        coins.push({ tileX: cursor + 5, tileY: 1.5, value: 20 });
-        cursor += 11 + Math.floor(rng() * 2);
+        obstacles.push({ type: 'block', tileX: cursor + 3.6, tileY: 0, widthTiles: 2, heightTiles: 1 });
+        if (wId >= 2) obstacles.push({ type: 'spike', tileX: cursor + 4.1, tileY: 1, widthTiles: 1, heightTiles: 1 });
+        coins.push({ tileX: cursor + 4.6, tileY: wId >= 2 ? 2.85 : 1.55, value: 30 });
+        cursor += 10 + Math.floor(rng() * 2) - gapTrim;
       }
     }
-    coins.push({ tileX: cursor + 2.5, tileY: 0.45, value: 25 });
+    coins.push({ tileX: cursor + 2.5, tileY: 0.45, value: 30 });
     return {
       id, worldId: world.id, indexInWorld, name: LEVEL_NAMES[indexInWorld - 1],
-      rewardCoins: world.baseReward + (indexInWorld - 1) * 5,
-      lengthTiles: cursor + 6, speed: world.speed + Math.floor((indexInWorld - 1) * 1.6),
-      obstacles, coins,
+      rewardCoins: world.baseReward + (indexInWorld - 1) * 6,
+      lengthTiles: cursor + 6, speed: world.speed + Math.floor((indexInWorld - 1) * 2.4),
+      obstacles, coins, portals, enemies, pads, shields, ceilingZones,
     };
   }
 
   function generateEventLevel(ev) {
     const rng = createRng(ev.seed * 7919 + 31337);
     const obstacles = [];
+    const portals = [];
+    const enemies = [];
+    const pads = [];
+    const shields = [];
+    const ceilingZones = [];
     const coins = [{ tileX: 6.5, tileY: 0.45, value: 15 }, { tileX: 8.5, tileY: 0.45, value: 15 }];
     let cursor = 12;
-    while (cursor < ev.lengthTiles - 10) {
+    let speedOn = false;
+    let shielded = false;
+    while (cursor < ev.lengthTiles - 12) {
       const roll = rng();
-      if (roll < 0.3) {
-        obstacles.push({ type: 'spike', tileX: cursor, tileY: 0, widthTiles: 1, heightTiles: 1 });
-        coins.push({ tileX: cursor + 0.5, tileY: 1.95, value: 20 });
-        cursor += 7 + Math.floor(rng() * 3);
-      } else if (roll < 0.58) {
+      if (!shielded && cursor > ev.lengthTiles * 0.25) {
+        shields.push({ tileX: cursor, tileY: 1.15 });
+        shielded = true;
+        cursor += 2;
+      }
+      if (roll < 0.16 && cursor < ev.lengthTiles - 22) {
+        const zs = cursor;
+        portals.push({ type: 'gravity', dir: -1, tileX: zs, label: 'GRAVITATION ↑' });
+        obstacles.push({ type: 'spike', tileX: zs + 4, tileY: 0, widthTiles: 1, heightTiles: 1, onCeiling: true });
+        coins.push({ tileX: zs + 4.5, tileY: 2.75, value: 35 });
+        const ze = zs + 9;
+        portals.push({ type: 'gravity', dir: 1, tileX: ze, label: 'GRAVITATION ↓' });
+        ceilingZones.push({ startTileX: zs, endTileX: ze });
+        cursor = ze + 5;
+      } else if (roll < 0.34) {
+        const span = 3;
+        enemies.push({ minTileX: cursor, maxTileX: cursor + span, tileY: 0, speed: 2.2 + rng() * 1.1, phase: rng() * Math.PI * 2, kind: rng() > 0.5 ? 'saw' : 'drone' });
+        coins.push({ tileX: cursor + 1.5, tileY: 2.2, value: 35 });
+        cursor += span + 5;
+      } else if (roll < 0.48) {
+        pads.push({ tileX: cursor, tileY: 0, power: 1.38 });
+        obstacles.push({ type: 'spike', tileX: cursor + 2, tileY: 0, widthTiles: 1, heightTiles: 1 });
+        obstacles.push({ type: 'spike', tileX: cursor + 3, tileY: 0, widthTiles: 1, heightTiles: 1 });
+        coins.push({ tileX: cursor + 2.8, tileY: 3.1, value: 45 });
+        cursor += 7;
+      } else if (roll < 0.56) {
+        speedOn = !speedOn;
+        portals.push({ type: 'speed', mult: speedOn ? 1.3 : 1.0, tileX: cursor, label: speedOn ? 'TURBO!' : 'TEMPO ↓' });
+        cursor += 4;
+      } else if (roll < 0.72) {
         obstacles.push({ type: 'spike', tileX: cursor, tileY: 0, widthTiles: 1, heightTiles: 1 });
         obstacles.push({ type: 'spike', tileX: cursor + 1, tileY: 0, widthTiles: 1, heightTiles: 1 });
         coins.push({ tileX: cursor + 1, tileY: 2.15, value: 30 });
-        cursor += 8 + Math.floor(rng() * 3);
-      } else if (roll < 0.78) {
+        cursor += 7;
+      } else if (roll < 0.88) {
         const w = 2 + (rng() > 0.5 ? 1 : 0);
         obstacles.push({ type: 'block', tileX: cursor, tileY: 0, widthTiles: w, heightTiles: 1 });
-        if (w === 3 && rng() > 0.45) {
+        if (w === 3 && rng() > 0.4) {
           obstacles.push({ type: 'spike', tileX: cursor + 1, tileY: 1, widthTiles: 1, heightTiles: 1 });
           coins.push({ tileX: cursor + 1.5, tileY: 2.85, value: 50 });
         } else {
           coins.push({ tileX: cursor + w * 0.5, tileY: 1.5, value: 25 });
         }
-        cursor += w + 6 + Math.floor(rng() * 2);
+        cursor += w + 5;
       } else {
         obstacles.push({ type: 'spike', tileX: cursor, tileY: 0, widthTiles: 1, heightTiles: 1 });
         obstacles.push({ type: 'spike', tileX: cursor + 1, tileY: 0, widthTiles: 1, heightTiles: 1 });
         obstacles.push({ type: 'spike', tileX: cursor + 2, tileY: 0, widthTiles: 1, heightTiles: 1 });
         coins.push({ tileX: cursor + 1.5, tileY: 2.25, value: 40 });
-        cursor += 10 + Math.floor(rng() * 2);
+        cursor += 8;
       }
     }
     return {
       id: 0, worldId: 1, indexInWorld: 1, name: ev.title,
-      rewardCoins: ev.rewardCoins, lengthTiles: cursor + 8, speed: ev.baseSpeed,
-      obstacles, coins,
+      rewardCoins: ev.rewardCoins, lengthTiles: cursor + 8, speed: ev.baseSpeed + 22,
+      obstacles, coins, portals, enemies, pads, shields, ceilingZones,
     };
   }
 
@@ -1802,6 +2132,12 @@
       osc.start(t); osc.stop(t + dur + 0.02);
     },
     playJump() { this.tone('triangle', 220, 480, 0.11, 0.08); },
+    playPad() { this.tone('sine', 260, 820, 0.18, 0.1); this.tone('triangle', 420, 1080, 0.14, 0.06, 0.03); },
+    playPortal() { this.tone('sine', 330, 880, 0.22, 0.09); this.tone('triangle', 660, 440, 0.18, 0.06, 0.05); },
+    playWarp() { this.tone('sawtooth', 760, 180, 0.14, 0.07); this.tone('sine', 240, 980, 0.18, 0.09, 0.06); },
+    playSpeed() { this.tone('sawtooth', 260, 620, 0.16, 0.065); },
+    playShieldPickup() { [587.33, 880, 1174.66].forEach((f, i) => this.tone('sine', f, 0, 0.16, 0.08, i * 0.05)); },
+    playShieldBreak() { this.tone('sawtooth', 480, 95, 0.22, 0.1); this.tone('triangle', 920, 220, 0.16, 0.07, 0.02); },
     playCrash() { this.tone('sawtooth', 160, 42, 0.24, 0.11); },
     playLand() { this.tone('sine', 115, 55, 0.055, 0.05); },
     playBuy() { this.tone('sine', 660, 0, 0.16, 0.08, 0); this.tone('sine', 880, 0, 0.16, 0.08, 0.06); },
@@ -1817,6 +2153,7 @@
     version: 6, lastUser: '', accounts: {}, bannedUsernames: [],
     enabledEvents: ['weihnachten'], clubChats: {}, friendChats: {}, ownerBroadcast: null,
     friendRequests: [], raceRequests: [], activeRaces: {}, globalCoinBoost: 1,
+    abuseSchedules: [],
   });
   function loadDb() {
     if (window.SJCloud && typeof window.SJCloud.getSnapshotDb === 'function') {
@@ -1827,6 +2164,268 @@
   function saveDb() {
     window.dispatchEvent(new CustomEvent(DB_CHANGE_EVENT));
   }
+
+  // --- Admin Abuse Automation Engine (runs on ALL devices even when admin is offline!) ---
+  const ABUSE_PRESETS = [
+    {
+      id: 'chaos',
+      label: '🎉 Chaos-Show',
+      title: 'Chaos-Show Admin Abuse',
+      durationMin: 15,
+      steps: [
+        { delaySec: 0, type: 'message', value: '🚨 ACHTUNG! Die Chaos-Show startet JETZT!' },
+        { delaySec: 2, type: 'fx_flash', value: 'confetti' },
+        { delaySec: 2, type: 'event_on', value: 'meedy_festival' },
+        { delaySec: 4, type: 'boost', value: 5 },
+        { delaySec: 7, type: 'message', value: '🔥 ×5 COINS + Meedy-Festival LIVE! Viel Glück!' },
+      ],
+    },
+    {
+      id: 'xmas',
+      label: '🎄 Weihnachts-Surprise',
+      title: 'Weihnachts-Surprise',
+      durationMin: 20,
+      steps: [
+        { delaySec: 0, type: 'message', value: '🎄 Überraschung! Weihnachts-Admin-Abuse startet!' },
+        { delaySec: 2, type: 'event_on', value: 'weihnachten' },
+        { delaySec: 3, type: 'event_on', value: 'sternenregen' },
+        { delaySec: 4, type: 'boost', value: 3 },
+        { delaySec: 5, type: 'fx_flash', value: 'wave' },
+      ],
+    },
+    {
+      id: 'gold',
+      label: '💰 Gold-Regen',
+      title: 'Mega Gold-Regen',
+      durationMin: 10,
+      steps: [
+        { delaySec: 0, type: 'message', value: '💰 GOLD-REGEN! ×10 Coin-Boost für 10 Minuten!' },
+        { delaySec: 2, type: 'fx_flash', value: 'gold' },
+        { delaySec: 2, type: 'boost', value: 10 },
+        { delaySec: 3, type: 'event_on', value: 'silvester' },
+      ],
+    },
+  ];
+
+  const ABUSE_ACTION_TYPES = [
+    ['message', 'Nachricht senden'],
+    ['event_on', 'Event starten'],
+    ['event_off', 'Event beenden'],
+    ['events_clear', 'Alle Events aus'],
+    ['boost', 'Coin-Boost setzen'],
+    ['fx_flash', 'Konfetti & Blitz-FX'],
+  ];
+
+  function parseAbuseSteps(stepsJson) {
+    try {
+      const raw = typeof stepsJson === 'string' ? JSON.parse(stepsJson) : stepsJson;
+      if (!Array.isArray(raw)) return [];
+      const validTypes = new Set(['message', 'event_on', 'event_off', 'events_clear', 'boost', 'fx_flash']);
+      const validEvents = new Set(allEventIds());
+      return raw.slice(0, 20).map((s) => {
+        const type = validTypes.has(s?.type) ? s.type : 'message';
+        const delaySec = Math.max(0, Math.min(3600, Math.round(Number(s?.delaySec) || 0)));
+        let value = s?.value ?? '';
+        if (type === 'message') value = String(value).slice(0, 200);
+        else if (type === 'event_on' || type === 'event_off') value = validEvents.has(value) ? value : 'meedy_festival';
+        else if (type === 'boost') value = [1, 2, 3, 5, 10].includes(Number(value)) ? Number(value) : 2;
+        else if (type === 'fx_flash') value = ['confetti', 'gold', 'wave'].includes(value) ? value : 'confetti';
+        else value = '';
+        return { delaySec, type, value };
+      });
+    } catch {
+      return [];
+    }
+  }
+
+  function evaluateAbuseSchedules(schedules, nowMs = Date.now()) {
+    const out = {
+      liveSchedule: null,
+      liveEndMs: 0,
+      upcomingSchedule: null,
+      clearEvents: false,
+      addEvents: [],
+      removeEvents: [],
+      boostMult: 1,
+      broadcast: null,
+      fxEvent: null,
+      stateSignature: 'none',
+    };
+    const list = Array.isArray(schedules) ? schedules : [];
+    const added = new Set();
+    const removed = new Set();
+    let latestBcMs = 0;
+    let latestFxMs = 0;
+
+    const sortedActive = list
+      .filter((s) => s && s.active && Number(s.startAtMs) > 0)
+      .sort((a, b) => a.startAtMs - b.startAtMs);
+
+    for (const s of sortedActive) {
+      const steps = parseAbuseSteps(s.stepsJson).sort((a, b) => a.delaySec - b.delaySec);
+      const maxDelayMs = steps.reduce((m, st) => Math.max(m, st.delaySec * 1000), 0);
+      const durMs = Math.max(1, Math.min(240, Number(s.durationMin) || 15)) * 60000;
+      const endMs = s.startAtMs + maxDelayMs + durMs;
+
+      if (nowMs < s.startAtMs) {
+        if (!out.upcomingSchedule && s.startAtMs - nowMs <= 14 * 86400000) {
+          out.upcomingSchedule = { ...s, steps, endMs };
+        }
+        continue;
+      }
+      if (nowMs > endMs) continue;
+
+      // Schedule is LIVE right now
+      out.liveSchedule = { ...s, steps, endMs };
+      out.liveEndMs = Math.max(out.liveEndMs, endMs);
+
+      steps.forEach((st, idx) => {
+        const stepMs = s.startAtMs + st.delaySec * 1000;
+        if (nowMs < stepMs) return;
+        if (st.type === 'events_clear') {
+          out.clearEvents = true;
+          added.clear();
+          removed.clear();
+        } else if (st.type === 'event_on' && st.value) {
+          added.add(st.value);
+          removed.delete(st.value);
+        } else if (st.type === 'event_off' && st.value) {
+          removed.add(st.value);
+          added.delete(st.value);
+        } else if (st.type === 'boost') {
+          out.boostMult = Math.max(out.boostMult, Number(st.value) || 1);
+        } else if (st.type === 'message' && String(st.value || '').trim()) {
+          if (stepMs >= latestBcMs) {
+            latestBcMs = stepMs;
+            out.broadcast = {
+              id: `abuse-${s.id}-${idx}-${stepMs}`,
+              text: String(st.value).trim(),
+              sender: `⚡ ${s.title || 'ADMIN ABUSE'}`,
+              timestamp: new Date(stepMs).toISOString(),
+              active: true,
+            };
+          }
+        } else if (st.type === 'fx_flash') {
+          if (nowMs - stepMs <= 9000 && stepMs >= latestFxMs) {
+            latestFxMs = stepMs;
+            out.fxEvent = { key: `${s.id}-${idx}-${stepMs}`, atMs: stepMs, kind: String(st.value || 'confetti') };
+          }
+        }
+      });
+    }
+
+    out.addEvents = Array.from(added);
+    out.removeEvents = Array.from(removed);
+    out.stateSignature = `${out.liveSchedule ? out.liveSchedule.id : '0'}|${out.clearEvents ? 1 : 0}|${out.addEvents.sort().join(',')}|${out.removeEvents.sort().join(',')}|${out.boostMult}`;
+    return out;
+  }
+
+  function getAbuseSchedules() {
+    return loadDb().abuseSchedules || [];
+  }
+  function getActiveAbuseState(nowMs = Date.now()) {
+    return evaluateAbuseSchedules(getAbuseSchedules(), nowMs);
+  }
+  function pad2(n) { return String(Math.max(0, Math.floor(n))).padStart(2, '0'); }
+  function toDateTimeLocal(ms) {
+    const d = new Date(ms);
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  }
+  function nextSaturday2013() {
+    const d = new Date();
+    const diff = (6 - d.getDay() + 7) % 7;
+    d.setDate(d.getDate() + diff);
+    d.setHours(20, 13, 0, 0);
+    if (d.getTime() <= Date.now() + 60000) d.setDate(d.getDate() + 7);
+    return d.getTime();
+  }
+  function fmtCountdown(ms) {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const days = Math.floor(total / 86400);
+    const hrs = Math.floor((total % 86400) / 3600);
+    const mins = Math.floor((total % 3600) / 60);
+    const secs = total % 60;
+    if (days > 0) return `${days}T ${pad2(hrs)}:${pad2(mins)}:${pad2(secs)}`;
+    return `${pad2(hrs)}:${pad2(mins)}:${pad2(secs)}`;
+  }
+  function fmtClockAt(ms) {
+    const d = new Date(ms);
+    return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+  }
+  function fmtDateTimeDe(ms) {
+    const d = new Date(ms);
+    const days = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+    return `${days[d.getDay()]}, ${pad2(d.getDate())}.${pad2(d.getMonth() + 1)}. ${pad2(d.getHours())}:${pad2(d.getMinutes())} Uhr`;
+  }
+  function describeAbuseStep(st) {
+    if (st.type === 'message') return `Nachricht: „${st.value || '…'}“`;
+    if (st.type === 'event_on') {
+      const ev = GAME_EVENTS.find((x) => x.id === st.value);
+      return `Event START: ${ev ? ev.title : st.value}`;
+    }
+    if (st.type === 'event_off') {
+      const ev = GAME_EVENTS.find((x) => x.id === st.value);
+      return `Event STOPP: ${ev ? ev.title : st.value}`;
+    }
+    if (st.type === 'events_clear') return 'Alle Events AUS';
+    if (st.type === 'boost') return `Coin-Boost ×${st.value || 2}`;
+    if (st.type === 'fx_flash') {
+      return st.value === 'gold' ? 'Gold-Blitz-FX' : st.value === 'wave' ? 'Neon-Schockwelle' : 'Konfetti-Regen';
+    }
+    return 'Aktion';
+  }
+  function createDefaultAbuseDraft() {
+    return {
+      id: '',
+      title: 'Samstag Admin Abuse',
+      startLocal: toDateTimeLocal(nextSaturday2013()),
+      durationMin: 15,
+      steps: [
+        { delaySec: 0, type: 'message', value: '⚡ Achtung! Gleich startet das Event!' },
+        { delaySec: 2, type: 'event_on', value: 'meedy_festival' },
+        { delaySec: 3, type: 'fx_flash', value: 'confetti' },
+      ],
+    };
+  }
+  const firedAbuseFxKeys = new Set();
+  function triggerAbuseFx(kind = 'confetti') {
+    const layer = document.getElementById('abuse-fx-layer');
+    if (!layer) return;
+    soundFx.playWin();
+    const flash = document.createElement('div');
+    flash.className = 'abuse-flash';
+    flash.style.background = kind === 'gold'
+      ? 'radial-gradient(circle, rgba(254,240,138,0.85), rgba(245,158,11,0.35), transparent)'
+      : kind === 'wave'
+      ? 'radial-gradient(circle, rgba(168,85,247,0.75), rgba(56,189,248,0.32), transparent)'
+      : 'radial-gradient(circle, rgba(244,63,94,0.6), rgba(251,191,36,0.35), transparent)';
+    layer.appendChild(flash);
+    setTimeout(() => flash.remove(), 1200);
+
+    if (kind === 'wave' || kind === 'gold') {
+      const wave = document.createElement('div');
+      wave.className = 'abuse-shockwave';
+      wave.style.borderColor = kind === 'gold' ? '#fde047' : '#38bdf8';
+      layer.appendChild(wave);
+      setTimeout(() => wave.remove(), 1000);
+    }
+    const colors = kind === 'gold'
+      ? ['#fde047', '#f59e0b', '#fef9c3', '#fb923c']
+      : ['#f43f5e', '#38bdf8', '#fde047', '#a855f7', '#34d399'];
+    const count = kind === 'wave' ? 28 : 48;
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('div');
+      p.className = 'abuse-confetti';
+      p.style.left = `${(Math.random() * 100).toFixed(2)}vw`;
+      p.style.background = colors[i % colors.length];
+      p.style.animationDuration = `${(1.8 + Math.random() * 1.9).toFixed(2)}s`;
+      p.style.animationDelay = `${(Math.random() * 0.45).toFixed(2)}s`;
+      p.style.transform = `rotate(${Math.round(Math.random() * 360)}deg)`;
+      layer.appendChild(p);
+      setTimeout(() => p.remove(), 4200);
+    }
+  }
+
   const getAllAccounts = () => Object.values(loadDb().accounts).sort((a, b) => {
     const ao = Boolean(a.isOwner || a.username === ADMIN_USERNAME);
     const bo = Boolean(b.isOwner || b.username === ADMIN_USERNAME);
@@ -1838,12 +2437,28 @@
     Object.values(loadDb().accounts).find((a) => a.username.toLowerCase() === String(name || '').trim().toLowerCase()) || null;
   const isOwnerAccount = (acc) => Boolean(acc && (acc.isOwner === true || acc.username === ADMIN_USERNAME));
   const isAdmin = (acc) => Boolean(acc && (acc.isOwner === true || (window.SJCloud && window.SJCloud.isAdminUser())));
-  const getEnabledEvents = () => loadDb().enabledEvents ?? allEventIds();
-  const getGlobalCoinBoost = () => loadDb().globalCoinBoost || 1;
+  const getEnabledEvents = () => {
+    const base = loadDb().enabledEvents ?? allEventIds();
+    const abuse = getActiveAbuseState();
+    const set = abuse.clearEvents ? new Set() : new Set(base);
+    abuse.removeEvents.forEach((id) => set.delete(id));
+    abuse.addEvents.forEach((id) => set.add(id));
+    return Array.from(set);
+  };
+  const getGlobalCoinBoost = () => {
+    const base = loadDb().globalCoinBoost || 1;
+    const abuse = getActiveAbuseState();
+    return Math.max(base, abuse.boostMult || 1);
+  };
   const getBannedNames = () => loadDb().bannedUsernames ?? [];
   const getOwnerBroadcast = () => {
-    const b = loadDb().ownerBroadcast;
-    return b && b.active && b.text && b.text.trim() ? b : null;
+    const manual = loadDb().ownerBroadcast;
+    const validManual = manual && manual.active && manual.text && manual.text.trim() ? manual : null;
+    const sched = getActiveAbuseState().broadcast;
+    if (validManual && sched) {
+      return Date.parse(sched.timestamp) >= Date.parse(validManual.timestamp) ? sched : validManual;
+    }
+    return sched || validManual;
   };
   const updateAccount = (username, fn) => {
     const db = loadDb();
@@ -2261,6 +2876,8 @@
     adminBanInput: '',
     adminBanReason: '',
     adminBroadcastDraft: '',
+    adminAbuseDraft: null,
+    adminAbuseConfirmDelete: '',
     profileUsername: null,
     activeEventDef: null,
     raceOpponent: null,
@@ -2314,7 +2931,7 @@
     bcTimer = setTimeout(() => { bcActiveId = ''; layer.innerHTML = ''; }, rem);
   }
 
-  // --- Lobby Background Canvas with small Geometry-Dash-style level towers ---
+  // --- Lobby Background Canvas (pure parallax skyscrapers — zero gameplay) ---
   const bg = {
     canvas: document.getElementById('bg-canvas'),
     ctx: null,
@@ -2323,11 +2940,6 @@
     floorY: window.innerHeight - 130,
     scroll: 0,
     elapsed: 0,
-    yOffset: 0,
-    vy: 0,
-    rot: 0,
-    grounded: true,
-    trail: [],
     ambient: [],
     lastThemeKey: '',
     last: performance.now(),
@@ -2361,7 +2973,6 @@
     bg.last = now;
     bg.elapsed += dt;
     const pal = getBackdropPalette();
-    const skin = getSkinById(state.account ? state.account.equippedSkin : 0);
     const themeKey = `${pal.eventTheme || 'none'}|${pal.accentColor}`;
     if (bg.lastThemeKey !== themeKey) {
       bg.lastThemeKey = themeKey;
@@ -2371,202 +2982,117 @@
       bg.ambient = pal.eventTheme ? createAmbient(pal.eventTheme, pCount, bg.W, bg.floorY, pal.accentColor, pal.secondaryColor) : [];
     }
 
-    const ctx = bg.ctx, W = bg.W, H = bg.H, floorY = bg.floorY;
-    const speed = 290; bg.scroll += speed * dt;
-    const cubeSize = 62, tile = 54, loopLen = 1280;
-    const jumpDuration = 0.56, jumpHeight = 152;
-    const gravity = (8 * jumpHeight) / (jumpDuration * jumpDuration);
-    const jumpVel = -(4 * jumpHeight) / jumpDuration;
-    const rotSpeed = (Math.PI / 2) / jumpDuration;
-    const spikes = [230, 620, 1080];
-    const demoTowers = [
-      { x: 390, w: tile, h: tile },
-      { x: 750, w: tile, h: tile },
-      { x: 804, w: tile, h: tile * 2 },
-      { x: 858, w: tile, h: tile },
-    ];
-    const demoCoins = [
-      { x: 120, y: 42 }, { x: 230, y: 120 }, { x: 417, y: tile + 42 },
-      { x: 620, y: 124 }, { x: 831, y: tile * 2 + 42 }, { x: 1080, y: 122 }, { x: 1185, y: 42 },
-    ];
+    const ctx = bg.ctx, W = bg.W, H = bg.H, baseY = H;
+    const speed = 28; bg.scroll += speed * dt;
 
-    const cubeX = Math.max(120, Math.min(280, W * 0.2));
-    const cubeWorldX = (bg.scroll + cubeX) % loopLen;
-    const spikeAhead = spikes.some((sx) => { let d = sx - cubeWorldX; if (d < -loopLen / 2) d += loopLen; return d > 18 && d < 118; });
-    const towerAhead = demoTowers.some((tw) => { if (-tw.h >= bg.yOffset - 4) return false; let d = tw.x - cubeWorldX; if (d < -loopLen / 2) d += loopLen; return d > 36 && d < 108; });
-    if (bg.grounded && (spikeAhead || towerAhead)) { bg.vy = jumpVel; bg.grounded = false; }
-    const prevY = bg.yOffset;
-    bg.vy += gravity * dt; bg.yOffset += bg.vy * dt;
-    let highestTop = 0;
-    const cl = cubeWorldX - cubeSize / 2 + 8, cr = cubeWorldX + cubeSize / 2 - 8;
-    for (const tw of demoTowers) {
-      for (let rep = -1; rep <= 1; rep++) {
-        const tx = tw.x + rep * loopLen;
-        if (cr > tx && cl < tx + tw.w && prevY <= -tw.h + 22 && -tw.h < highestTop) highestTop = -tw.h;
-      }
-    }
-    if (bg.vy >= 0 && bg.yOffset >= highestTop) { bg.yOffset = highestTop; bg.vy = 0; bg.grounded = true; }
-    else if (bg.yOffset < highestTop) bg.grounded = false;
-    if (bg.grounded) {
-      const snap = Math.round(bg.rot / (Math.PI / 2)) * (Math.PI / 2);
-      bg.rot += (snap - bg.rot) * Math.min(1, dt * 15);
-    } else bg.rot += rotSpeed * dt;
-
-    const cy = floorY - cubeSize / 2 + bg.yOffset;
-    bg.trail.push({ x: cubeX, y: cy, rot: bg.rot, alpha: 0.42 });
-    for (let i = bg.trail.length - 1; i >= 0; i--) {
-      bg.trail[i].x -= speed * dt; bg.trail[i].alpha -= dt * 1.15;
-      if (bg.trail[i].alpha <= 0) bg.trail.splice(i, 1);
-    }
-
-    // Sky & aurora
+    // Sky gradient & soft aurora glow (NO gameplay, ONLY skyline)
     const sky = ctx.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, pal.skyTop); sky.addColorStop(0.7, pal.skyBottom); sky.addColorStop(1, pal.groundColor);
+    sky.addColorStop(0, pal.skyTop); sky.addColorStop(0.68, pal.skyBottom); sky.addColorStop(1, pal.groundColor);
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-    const o1x = W * 0.22 + Math.sin(bg.elapsed * 0.35) * 80, o1y = floorY * 0.38 + Math.cos(bg.elapsed * 0.28) * 35;
+
+    // Subtle twinkling stars
+    for (let st = 0; st < 38; st++) {
+      const sx = ((st * 197.3) % 1) * W || ((st * 173) % Math.max(1, W));
+      const sy = ((st * 89) % Math.max(100, Math.round(H * 0.56)));
+      const tw = 0.22 + 0.5 * (0.5 + 0.5 * Math.sin(bg.elapsed * (1.2 + (st % 5) * 0.35) + st * 1.7));
+      ctx.fillStyle = `rgba(226,232,240,${tw.toFixed(2)})`;
+      ctx.fillRect(sx, sy, st % 4 === 0 ? 2.5 : 1.8, st % 4 === 0 ? 2.5 : 1.8);
+    }
+
+    const o1x = W * 0.22 + Math.sin(bg.elapsed * 0.28) * 70, o1y = H * 0.34 + Math.cos(bg.elapsed * 0.22) * 30;
     const g1 = ctx.createRadialGradient(o1x, o1y, 20, o1x, o1y, Math.max(W, H) * 0.45);
-    g1.addColorStop(0, pal.accentColor + '38'); g1.addColorStop(1, 'rgba(0,0,0,0)');
+    g1.addColorStop(0, pal.accentColor + '30'); g1.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g1; ctx.fillRect(0, 0, W, H);
-    const o2x = W * 0.78 + Math.cos(bg.elapsed * 0.3) * 90, o2y = floorY * 0.34 + Math.sin(bg.elapsed * 0.25) * 40;
+    const o2x = W * 0.78 + Math.cos(bg.elapsed * 0.24) * 80, o2y = H * 0.3 + Math.sin(bg.elapsed * 0.2) * 32;
     const g2 = ctx.createRadialGradient(o2x, o2y, 20, o2x, o2y, Math.max(W, H) * 0.45);
-    g2.addColorStop(0, pal.secondaryColor + '34'); g2.addColorStop(1, 'rgba(0,0,0,0)');
+    g2.addColorStop(0, pal.secondaryColor + '2C'); g2.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
-    const hg = ctx.createLinearGradient(0, floorY - 120, 0, floorY);
-    hg.addColorStop(0, 'rgba(0,0,0,0)'); hg.addColorStop(1, pal.accentColor + '45');
-    ctx.fillStyle = hg; ctx.fillRect(0, floorY - 120, W, 120);
 
-    // Far mountains & skyline
-    const mStep = 260, mOff = -((bg.scroll * 0.08) % mStep);
-    ctx.fillStyle = 'rgba(4,9,20,0.42)'; ctx.beginPath(); ctx.moveTo(0, floorY);
-    for (let mx = mOff - mStep; mx < W + mStep * 2; mx += mStep) {
-      const idx = Math.abs(Math.floor((mx + bg.scroll * 0.08) / mStep));
-      const peak = 130 + ((idx * 79) % 160);
-      ctx.lineTo(mx, floorY); ctx.lineTo(mx + mStep * 0.5, floorY - peak); ctx.lineTo(mx + mStep, floorY);
-    }
-    ctx.closePath(); ctx.fill();
-    const tStep = 155, tOff = -((bg.scroll * 0.16) % tStep);
-    for (let tx = tOff; tx < W + tStep; tx += tStep) {
-      const idx = Math.abs(Math.floor((tx + bg.scroll * 0.16) / tStep));
-      const tw = 74 + ((idx * 29) % 34), th = 100 + ((idx * 67) % 190), ty = floorY - th;
-      ctx.fillStyle = 'rgba(6,13,28,0.55)'; ctx.fillRect(tx, ty, tw, th);
-      ctx.fillStyle = (idx % 2 === 0 ? pal.accentColor : pal.secondaryColor) + '55'; ctx.fillRect(tx, ty, tw, 3);
-      ctx.fillStyle = 'rgba(255,255,255,0.08)';
-      for (let wy = ty + 18; wy < floorY - 14; wy += 22) ctx.fillRect(tx + 12, wy, tw - 24, 3);
-    }
+    // Subtle horizon mist behind the skyscrapers
+    const hg = ctx.createLinearGradient(0, H * 0.48, 0, H);
+    hg.addColorStop(0, 'rgba(0,0,0,0)');
+    hg.addColorStop(0.75, pal.accentColor + '1E');
+    hg.addColorStop(1, pal.groundColor);
+    ctx.fillStyle = hg; ctx.fillRect(0, H * 0.48, W, H * 0.52);
 
-    // Floating rings/diamonds & speed lines
-    for (let d = 0; d < 8; d++) {
-      const dx = W - (((bg.scroll * 0.22) + d * 240) % (W + 180)) + 80;
-      const dy = 80 + ((d * 89) % Math.max(120, floorY - 210)) + Math.sin(bg.elapsed * 1.1 + d) * 16;
-      ctx.save(); ctx.translate(dx, dy); ctx.rotate(bg.elapsed * (0.28 + (d % 3) * 0.1) + d);
-      ctx.globalAlpha = 0.2; ctx.strokeStyle = d % 2 === 0 ? pal.accentColor : pal.secondaryColor; ctx.lineWidth = 2.5;
-      if (d % 3 === 0) { ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.stroke(); }
-      else ctx.strokeRect(-18, -18, 36, 36);
-      ctx.restore();
-    }
-    ctx.strokeStyle = pal.accentColor; ctx.lineWidth = 1.5;
-    for (let s = 0; s < 10; s++) {
-      const sy = 40 + ((s * 67) % Math.max(120, floorY - 80));
-      const sx = W - (((bg.scroll * (1.2 + s * 0.08)) + s * 223) % (W + 260));
-      ctx.globalAlpha = 0.13; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 80 + (s % 4) * 35, sy); ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
+    const stormFlash = pal.eventTheme ? drawAmbient(ctx, pal.eventTheme, bg.ambient, W, bg.floorY, dt, bg.elapsed, pal.accentColor, pal.secondaryColor) : 0;
 
-    const stormFlash = pal.eventTheme ? drawAmbient(ctx, pal.eventTheme, bg.ambient, W, floorY, dt, bg.elapsed, pal.accentColor, pal.secondaryColor) : 0;
+    // Helper: draw one parallax skyscraper layer
+    const drawSkylineLayer = (step, speedFactor, minH, varH, minW, varW, bodyColor, trimAlpha, withWindows, withAntennas) => {
+      const off = -((bg.scroll * speedFactor) % step);
+      const startIdx = Math.floor((bg.scroll * speedFactor) / step) - 1;
+      const count = Math.ceil(W / step) + 3;
+      for (let i = 0; i < count; i++) {
+        const idx = Math.abs(startIdx + i);
+        const bx = off + (i - 1) * step;
+        const hash = ((idx * 1103515245 + 12345) >>> 0);
+        const bw = minW + (hash % varW);
+        const bh = minH + (((hash >>> 8) % varH));
+        const by = baseY - bh;
+        const xPad = (step - bw) * 0.5;
+        const rx = bx + xPad;
 
-    // 3D synthwave perspective floor grid
-    ctx.fillStyle = pal.groundColor; ctx.fillRect(0, floorY, W, H - floorY);
-    const gH = H - floorY;
-    ctx.strokeStyle = pal.accentColor + '45'; ctx.lineWidth = 1.5;
-    for (let r = 1; r <= 4; r++) {
-      const gy = floorY + Math.pow(r / 4, 1.55) * gH;
-      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
-    }
-    const tileW = 72, fOff = -(bg.scroll % tileW), cxMid = W / 2;
-    for (let fx = fOff - tileW * 2; fx < W + tileW * 2; fx += tileW) {
-      ctx.beginPath(); ctx.moveTo(fx, floorY); ctx.lineTo(cxMid + (fx - cxMid) * 1.45, H); ctx.stroke();
-    }
-    ctx.fillStyle = pal.accentColor; ctx.shadowColor = pal.accentColor; ctx.shadowBlur = 16;
-    ctx.fillRect(0, floorY - 1, W, 4); ctx.shadowBlur = 0;
+        // Tower body
+        ctx.fillStyle = bodyColor;
+        ctx.fillRect(rx, by, bw, bh);
 
-    // Floor glow under hero cube
-    const fg = ctx.createRadialGradient(cubeX, floorY, 8, cubeX, floorY, 120);
-    fg.addColorStop(0, skin.primary + '88'); fg.addColorStop(1, skin.primary + '00');
-    ctx.fillStyle = fg; ctx.fillRect(cubeX - 120, floorY - 36, 240, 72);
+        // Stepped crown / penthouse roof on some towers
+        if (hash % 3 === 0) {
+          const cw = Math.round(bw * 0.58);
+          const ch = 16 + ((hash >>> 16) % 24);
+          ctx.fillRect(rx + (bw - cw) * 0.5, by - ch, cw, ch);
+          ctx.fillStyle = (idx % 2 === 0 ? pal.accentColor : pal.secondaryColor) + trimAlpha;
+          ctx.fillRect(rx + (bw - cw) * 0.5, by - ch, cw, 2.5);
+          if (withAntennas && hash % 2 === 0) {
+            const ax = rx + bw * 0.5, ah = 24 + ((hash >>> 20) % 28);
+            ctx.fillStyle = 'rgba(203,213,225,0.28)';
+            ctx.fillRect(ax - 1, by - ch - ah, 2, ah);
+            const blink = 0.35 + 0.65 * Math.max(0, Math.sin(bg.elapsed * 2.6 + idx * 1.9));
+            ctx.fillStyle = idx % 2 === 0 ? `rgba(244,63,94,${blink.toFixed(2)})` : `rgba(56,189,248,${blink.toFixed(2)})`;
+            ctx.beginPath(); ctx.arc(ax, by - ch - ah, 3, 0, Math.PI * 2); ctx.fill();
+          }
+        } else {
+          ctx.fillStyle = (idx % 2 === 0 ? pal.accentColor : pal.secondaryColor) + trimAlpha;
+          ctx.fillRect(rx, by, bw, 3);
+        }
 
-    // Spinning demo gold coins
-    for (let ci = 0; ci < demoCoins.length; ci++) {
-      const dc = demoCoins[ci];
-      for (let rep = -1; rep <= 2; rep++) {
-        const dx = dc.x + rep * loopLen - (bg.scroll % loopLen);
-        if (dx < -40 || dx > W + 40) continue;
-        const dy = floorY - dc.y + Math.sin(bg.elapsed * 4 + ci * 1.2) * 5;
-        const sw = Math.max(0.22, Math.abs(Math.cos(bg.elapsed * 4 + ci)));
-        ctx.save(); ctx.translate(dx, dy);
-        const cg = ctx.createRadialGradient(0, 0, 2, 0, 0, 22);
-        cg.addColorStop(0, 'rgba(251,191,36,0.55)'); cg.addColorStop(1, 'rgba(251,191,36,0)');
-        ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
-        ctx.scale(sw, 1); ctx.fillStyle = '#FBBF24'; ctx.strokeStyle = '#92400E'; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#FEF9C3'; ctx.fillRect(-3, -3, 6, 6);
-        ctx.restore();
-      }
-    }
-
-    // Small level towers matching GameCanvas block style
-    for (const tw of demoTowers) {
-      for (let rep = -1; rep <= 2; rep++) {
-        const dx = tw.x + rep * loopLen - (bg.scroll % loopLen);
-        if (dx + tw.w < -60 || dx > W + 60) continue;
-        const ty = floorY - tw.h;
-        ctx.fillStyle = '#090D16'; ctx.fillRect(dx, ty, tw.w, tw.h);
-        const rows = Math.round(tw.h / tile);
-        if (rows > 1) {
-          ctx.strokeStyle = pal.accentColor + '44'; ctx.lineWidth = 2;
-          for (let r = 1; r < rows; r++) {
-            const sy = ty + r * tile; ctx.beginPath(); ctx.moveTo(dx + 4, sy); ctx.lineTo(dx + tw.w - 4, sy); ctx.stroke();
+        // Lit skyscraper windows
+        if (withWindows) {
+          const colStep = 14, rowStep = 18;
+          const cols = Math.floor((bw - 16) / colStep);
+          for (let wy = by + 18; wy < baseY - 22; wy += rowStep) {
+            for (let c = 0; c < cols; c++) {
+              const wh = ((idx * 31 + c * 17 + Math.round(wy) * 7) >>> 0) % 11;
+              if (wh < 4) continue;
+              const warm = wh === 9;
+              ctx.fillStyle = warm
+                ? 'rgba(253,224,71,0.22)'
+                : (idx % 2 === 0 ? pal.accentColor : pal.secondaryColor) + '26';
+              ctx.fillRect(rx + 9 + c * colStep, wy, 7, 9);
+            }
           }
         }
-        ctx.strokeStyle = pal.accentColor; ctx.lineWidth = 3;
-        ctx.strokeRect(dx + 1.5, ty + 1.5, tw.w - 3, tw.h - 3);
-        ctx.fillStyle = pal.accentColor; ctx.globalAlpha = 0.28;
-        ctx.fillRect(dx + 4, ty + 4, tw.w - 8, 10); ctx.globalAlpha = 1;
       }
-    }
+    };
 
-    // Spikes
-    for (const sx of spikes) {
-      for (let rep = -1; rep <= 2; rep++) {
-        const dx = sx + rep * loopLen - (bg.scroll % loopLen);
-        if (dx < -50 || dx > W + 50) continue;
-        ctx.fillStyle = '#F8FAFC'; ctx.strokeStyle = '#070B14'; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.moveTo(dx - 24, floorY); ctx.lineTo(dx, floorY - 50); ctx.lineTo(dx + 24, floorY); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = pal.accentColor;
-        ctx.beginPath(); ctx.moveTo(dx - 11, floorY - 3); ctx.lineTo(dx, floorY - 30); ctx.lineTo(dx + 11, floorY - 3); ctx.closePath(); ctx.fill();
-      }
-    }
-
-    // Hero trail & cube
-    for (const t of bg.trail) {
-      ctx.save(); ctx.globalAlpha = Math.max(0, t.alpha * 0.55); ctx.translate(t.x, t.y); ctx.rotate(t.rot);
-      ctx.fillStyle = skin.primary; const s = cubeSize * (0.45 + t.alpha * 0.72); ctx.fillRect(-s / 2, -s / 2, s, s); ctx.restore();
-    }
-    ctx.save(); ctx.translate(cubeX, cy); ctx.rotate(bg.rot);
-    ctx.shadowColor = skin.primary; ctx.shadowBlur = 18;
-    drawSkinCube(ctx, cubeSize, skin.primary, skin.secondary, skin.accent, skin.pattern);
-    ctx.shadowBlur = 0; ctx.restore();
+    // Layer 1: Far distant tall towers
+    drawSkylineLayer(118, 0.25, Math.round(H * 0.28), Math.round(H * 0.28), 64, 42, 'rgba(6,13,28,0.48)', '28', false, false);
+    // Layer 2: Detailed mid-city skyscrapers with lit windows & rooftop beacons
+    drawSkylineLayer(148, 0.55, Math.round(H * 0.2), Math.round(H * 0.34), 76, 54, 'rgba(7,14,30,0.78)', '66', true, true);
+    // Layer 3: Lower foreground rooftops framing the bottom cleanly
+    drawSkylineLayer(126, 0.9, Math.round(H * 0.08), Math.round(H * 0.14), 84, 52, 'rgba(4,8,18,0.94)', '55', true, false);
 
     if (stormFlash > 0) { ctx.fillStyle = `rgba(224,242,254,${stormFlash})`; ctx.fillRect(0, 0, W, H); }
     const vig = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.78);
-    vig.addColorStop(0, 'rgba(4,7,16,0.08)'); vig.addColorStop(1, 'rgba(4,7,16,0.48)');
+    vig.addColorStop(0, 'rgba(4,7,16,0.06)'); vig.addColorStop(1, 'rgba(4,7,16,0.5)');
     ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
   }
   requestAnimationFrame(bgLoop);
 
   // --- Gameplay Engine ---
   const GAME = {
-    TILE: 58, CUBE_SIZE: 62, JUMP_DURATION: 0.56, JUMP_HEIGHT: 148,
-    JUMP_BUFFER_TIME: 0.12, SPEED_RAMP_MAX_BONUS: 0.65, START_X: 140,
+    TILE: 58, CUBE_SIZE: 62, JUMP_DURATION: 0.56, JUMP_HEIGHT: 148, CEIL_H: 278,
+    JUMP_BUFFER_TIME: 0.12, SPEED_RAMP_MAX_BONUS: 0.55, START_X: 140,
     rafId: 0, lastTime: 0, active: false,
     level: null, levelCoins: [], theme: null, eventDef: null, raceOpponent: null, activeRaceId: '',
     coinMultiplier: 1, speedBonus: 0, winGain: 1, baseSpeed: 400, goalX: 1000,
@@ -2630,9 +3156,12 @@
   function updateGameHud(pct, oppPct, oppJoined = false) {
     const st = GAME.st;
     document.getElementById('game-title').textContent = GAME.raceOpponent ? `Race vs ${GAME.raceOpponent.username}` : GAME.eventDef ? GAME.eventDef.title : `Level ${GAME.level.id}: ${GAME.level.name}`;
+    const statusParts = [`Versuch ${st.attempt}`, `Combo ×${st.combo}`];
+    if (st.hasShield) statusParts.push('🛡 Schild');
+    if (st.gravityDir === -1) statusParts.push('↑ Decke');
     document.getElementById('game-sub').textContent = GAME.raceOpponent
       ? (oppJoined ? `${pct >= oppPct ? '1. Platz' : '2. Platz'} · ${GAME.raceOpponent.username} ${oppPct}%` : `Wartet auf ${GAME.raceOpponent.username}… (${oppPct}%)`)
-      : `Versuch ${st.attempt} · Serie ×${st.clearedIndices.size}`;
+      : statusParts.join(' · ');
     document.getElementById('game-prog-fill').style.width = `${pct}%`;
     document.getElementById('game-prog-fill').style.background = GAME.theme.accentColor;
     document.getElementById('game-prog-pct').textContent = `${pct}%`;
@@ -2697,7 +3226,7 @@
         ${w.earned > 0 ? `
           <div class="mono tabular" style="margin-top:14px;font-size:30px;font-weight:900;color:#fbbf24">● +${fmtNum(w.earned)}</div>
           <div class="tabular" style="margin-top:10px;border-radius:12px;border:1px solid #334155;background:#070c18;padding:9px 12px;font-size:12px;font-weight:700;color:#cbd5e1">
-            Ziel-Bonus +${w.baseReward} · Level-Coins +${w.pickedCoins}${w.multiplier > 1 ? ` × ${fmtMult(w.multiplier)} Boost` : ''}
+            Ziel-Bonus +${w.baseReward} · Level-Coins +${w.pickedCoins}${w.comboBonus > 0 ? ` · Combo +${w.comboBonus}` : ''}${w.multiplier > 1 ? ` × ${fmtMult(w.multiplier)} Boost` : ''}
           </div>` : ''}
         <p style="margin-top:10px;font-size:12px;color:#94a3b8">
           ${isRace ? (lose ? 'Gegner hat das Ziel zuerst erreicht – Level-Coins verfallen!' : 'Echte PvP-Siegprämie + Level-Coins gespeichert!') : isEvent ? (w.firstClear ? 'Event-Belohnung eingesammelt!' : 'Wiederholungs-Bonus (30%)') : (w.firstClear ? (GAME.level.id < 100 ? `+${w.winsAdded} Bestenlisten-Sieg · Level ${GAME.level.id + 1} ist frei!` : `+${w.winsAdded} Bestenlisten-Sieg · Alle 100 Level gemeistert!`) : `+${w.winsAdded} Bestenlisten-Sieg · Wiederholungs-Bonus (25%)`)}
@@ -2730,9 +3259,12 @@
     const live = GAME.activeRaceId ? readLiveRaceOpponent(GAME.activeRaceId) : null;
     GAME.st = {
       x: GAME.START_X, yOffset: 0, vy: 0, rotation: 0, grounded: true, jumpHeld: false, jumpBuffer: 0,
-      paused: false, finished: false, flash: 0, shake: 0, squash: 0, speedMult: 1,
+      paused: false, finished: false, flash: 0, warpFlash: 0, shieldFlash: 0, shake: 0, squash: 0, speedMult: 1,
+      gravityDir: 1, portalSpeedMult: 1, hasShield: false, invulnTimer: 0, combo: 0, maxCombo: 0,
       oppDisplayPct: live ? live.oppPct : 0, oppJoined: live ? live.oppJoined : false,
-      trail: [], particles: [], rings: [], popups: [], clearedIndices: new Set(),
+      trail: [], particles: [], rings: [], popups: [],
+      clearedIndices: new Set(), clearedEnemyIndices: new Set(),
+      triggeredPortalIndices: new Set(), triggeredPadIndices: new Set(), collectedShieldIndices: new Set(),
       collectedCoinIndices: new Set(), runCoins: 0, // Temp only! Lost on crash/restart/abort!
       attempt: incAttempt ? prevAttempt + 1 : 1, bestPct: prevBest, lastEmit: 0, lastRaceSync: 0, elapsed: 0,
       milestoneShown: false,
@@ -2815,25 +3347,26 @@
     spawnRing(st.x, -GAME.CUBE_SIZE / 2 + st.yOffset, '#10B981', 110);
     spawnPopup(st.x, -GAME.CUBE_SIZE - 12, 'ZIEL!', '#34D399');
     const pickedCoins = st.runCoins;
+    const comboBonus = Math.min(120, Math.floor((st.maxCombo || 0) * 2));
     let secretUnlocked = false;
     if (GAME.raceOpponent) {
-      const baseReward = 300, earned = Math.round((baseReward + pickedCoins) * GAME.coinMultiplier);
+      const baseReward = 300, earned = Math.round((baseReward + pickedCoins + comboBonus) * GAME.coinMultiplier);
       if (GAME.activeRaceId) finishActiveRacePlayer(GAME.activeRaceId, state.account.username, true);
       state.account = recordRace(state.account.username, GAME.raceOpponent.username, true, earned);
-      GAME.winState = { earned, baseReward, pickedCoins, multiplier: GAME.coinMultiplier, winsAdded: 0, firstClear: true, raceResult: 'win' };
+      GAME.winState = { earned, baseReward, pickedCoins, comboBonus, multiplier: GAME.coinMultiplier, winsAdded: 0, firstClear: true, raceResult: 'win' };
     } else if (GAME.eventDef) {
       const firstClear = !(state.account.completedEvents || []).includes(GAME.eventDef.id);
       const baseReward = firstClear ? GAME.eventDef.rewardCoins : Math.round(GAME.eventDef.rewardCoins * 0.3);
-      const earned = Math.round((baseReward + pickedCoins) * GAME.coinMultiplier);
+      const earned = Math.round((baseReward + pickedCoins + comboBonus) * GAME.coinMultiplier);
       state.account = updateAccount(state.account.username, (a) => ({
         ...a, coins: a.coins + earned,
         completedEvents: (a.completedEvents || []).includes(GAME.eventDef.id) ? a.completedEvents : [...(a.completedEvents || []), GAME.eventDef.id],
       }));
-      GAME.winState = { earned, baseReward, pickedCoins, multiplier: GAME.coinMultiplier, winsAdded: 0, firstClear };
+      GAME.winState = { earned, baseReward, pickedCoins, comboBonus, multiplier: GAME.coinMultiplier, winsAdded: 0, firstClear };
     } else {
       const firstClear = !state.account.completedLevels.includes(GAME.level.id);
       const baseReward = firstClear ? GAME.level.rewardCoins : Math.round(GAME.level.rewardCoins * 0.25);
-      const earned = Math.round((baseReward + pickedCoins) * GAME.coinMultiplier);
+      const earned = Math.round((baseReward + pickedCoins + comboBonus) * GAME.coinMultiplier);
       const hadSecret = hasSecretSkin(state.account);
       state.account = updateAccount(state.account.username, (a) => {
         const nextOwned = [...(a.ownedSkins || [0])];
@@ -2849,7 +3382,7 @@
           bestProgress: { ...a.bestProgress, [GAME.level.id]: 100 },
         };
       });
-      GAME.winState = { earned, baseReward, pickedCoins, multiplier: GAME.coinMultiplier, winsAdded: GAME.winGain, firstClear, secretUnlocked };
+      GAME.winState = { earned, baseReward, pickedCoins, comboBonus, multiplier: GAME.coinMultiplier, winsAdded: GAME.winGain, firstClear, secretUnlocked };
     }
     const live = GAME.activeRaceId ? readLiveRaceOpponent(GAME.activeRaceId) : null;
     updateGameHud(100, live ? live.oppPct : 0, live ? live.oppJoined : false);
@@ -2864,35 +3397,89 @@
     renderWinOverlay();
   }
 
+  function getEnemyPos(en, elapsed, T) {
+    const mid = (en.minTileX + en.maxTileX) * 0.5;
+    const amp = (en.maxTileX - en.minTileX) * 0.5;
+    const phase = elapsed * en.speed + (en.phase || 0);
+    return {
+      x: (mid + Math.sin(phase) * amp) * T,
+      dir: Math.cos(phase) >= 0 ? 1 : -1,
+    };
+  }
+
+  function handlePlayerHit() {
+    const st = GAME.st;
+    if (st.invulnTimer > 0) return false;
+    if (st.hasShield) {
+      st.hasShield = false;
+      st.invulnTimer = 0.8;
+      st.shieldFlash = 1;
+      st.shake = 12;
+      soundFx.playShieldBreak();
+      const pCY = -GAME.CUBE_SIZE / 2 + st.yOffset;
+      spawnBurst(st.x, pCY, '#22D3EE', 24, 1.25);
+      spawnBurst(st.x, pCY, '#FFFFFF', 12, 0.85);
+      spawnRing(st.x, pCY, '#22D3EE', 92);
+      spawnPopup(st.x, pCY - 42, 'SCHILD GERETTET!', '#67E8F9');
+      return false;
+    }
+    triggerCrash();
+    return true;
+  }
+
+  function bumpCombo(cx, cyOff, label) {
+    const st = GAME.st;
+    st.combo += 1;
+    if (st.combo > st.maxCombo) st.maxCombo = st.combo;
+    if (label) spawnPopup(cx, cyOff, label, '#38BDF8');
+    else if (st.combo > 0 && st.combo % 10 === 0) spawnPopup(cx, cyOff, `COMBO ×${st.combo}!`, '#FDE047');
+  }
+
   function gameStep(now) {
     if (!GAME.active) return;
     GAME.rafId = requestAnimationFrame(gameStep);
     const dt = Math.min(0.035, Math.max(0.001, (now - GAME.lastTime) / 1000));
     GAME.lastTime = now;
     const st = GAME.st, T = GAME.TILE, CS = GAME.CUBE_SIZE, theme = GAME.theme;
+    const ceilH = Math.min(GAME.CEIL_H, Math.max(205, GAME.floorY - 92));
+    const ceilLimitY = -ceilH + CS;
     const skin = getSkinById(state.account.equippedSkin);
     const oppSkin = GAME.raceOpponent ? getSkinById(GAME.raceOpponent.skinId) : null;
     st.elapsed += dt;
 
     if (!st.paused && !st.finished) {
-      const wasGrounded = st.grounded, prevBottom = st.yOffset;
+      if (st.invulnTimer > 0) st.invulnTimer = Math.max(0, st.invulnTimer - dt);
+      const wasGrounded = st.grounded, prevBottom = st.yOffset, prevTop = st.yOffset - CS;
       const ratio = Math.min(1, Math.max(0, (st.x - GAME.START_X) / Math.max(1, GAME.goalX - GAME.START_X)));
-      st.speedMult = 1 + ratio * GAME.SPEED_RAMP_MAX_BONUS;
+      st.speedMult = (1 + ratio * GAME.SPEED_RAMP_MAX_BONUS) * st.portalSpeedMult;
       st.x += GAME.baseSpeed * st.speedMult * dt;
       st.trail.push({ x: st.x, y: -CS / 2 + st.yOffset, rot: st.rotation, alpha: 0.48 });
-      if (st.trail.length > Math.round(13 + ratio * 11)) st.trail.shift();
+      if (st.trail.length > Math.round(13 + ratio * 11 + (st.portalSpeedMult > 1.05 ? 6 : 0))) st.trail.shift();
 
       if (st.jumpBuffer > 0) st.jumpBuffer -= dt;
       if (st.grounded && (st.jumpBuffer > 0 || st.jumpHeld)) {
-        st.vy = GAME.JUMP_VELOCITY; st.grounded = false; st.jumpBuffer = 0; st.squash = -0.22;
-        spawnDust(st.x - 14, -2, theme.accentColor, 11); spawnRing(st.x, -4, skin.primary, 42); soundFx.playJump();
+        st.vy = GAME.JUMP_VELOCITY * st.gravityDir;
+        st.grounded = false; st.jumpBuffer = 0; st.squash = -0.22;
+        const dustY = st.gravityDir === 1 ? -2 : -ceilH + 2;
+        spawnDust(st.x - 14, dustY, theme.accentColor, 11);
+        spawnRing(st.x, dustY, skin.primary, 42);
+        soundFx.playJump();
       }
-      st.vy += GAME.GRAVITY * dt; st.yOffset += st.vy * dt;
+      st.vy += GAME.GRAVITY * st.gravityDir * dt;
+      st.yOffset += st.vy * dt;
       let landed = false;
-      if (st.yOffset >= 0) { st.yOffset = 0; st.vy = 0; landed = true; }
+      if (st.gravityDir === 1) {
+        if (st.yOffset >= 0) { st.yOffset = 0; st.vy = 0; landed = true; }
+        if (st.yOffset < ceilLimitY) { st.yOffset = ceilLimitY; if (st.vy < 0) st.vy = 0; }
+      } else {
+        if (st.yOffset <= ceilLimitY) { st.yOffset = ceilLimitY; st.vy = 0; landed = true; }
+        if (st.yOffset > 0) { st.yOffset = 0; if (st.vy > 0) st.vy = 0; }
+      }
 
       const pL = st.x - CS / 2 + 5, pR = st.x + CS / 2 - 5, pB = st.yOffset, pT = st.yOffset - CS + 5;
       const pCY = st.yOffset - CS / 2;
+
+      // Coins
       for (let ci = 0; ci < GAME.levelCoins.length; ci++) {
         if (st.collectedCoinIndices.has(ci)) continue;
         const c = GAME.levelCoins[ci], cx = c.tileX * T, cy = -c.tileY * T;
@@ -2904,28 +3491,139 @@
           soundFx.playCoin();
         }
       }
+
+      // Shield Orbs
+      const shields = GAME.level.shields || [];
+      for (let si = 0; si < shields.length; si++) {
+        if (st.collectedShieldIndices.has(si)) continue;
+        const sh = shields[si], sx = sh.tileX * T, sy = -sh.tileY * T;
+        if ((st.x - sx) ** 2 + (pCY - sy) ** 2 <= 48 * 48) {
+          st.collectedShieldIndices.add(si);
+          st.hasShield = true;
+          soundFx.playShieldPickup();
+          spawnBurst(sx, sy, '#22D3EE', 16, 1.0);
+          spawnRing(sx, sy, '#67E8F9', 64);
+          spawnPopup(sx, sy - 24, 'SCHILD AKTIV!', '#67E8F9');
+        }
+      }
+
+      // Bounce Pads
+      const pads = GAME.level.pads || [];
+      for (let pi = 0; pi < pads.length; pi++) {
+        if (st.triggeredPadIndices.has(pi)) continue;
+        const pad = pads[pi], px = pad.tileX * T, pw = T * 0.95;
+        const pTop = -pad.tileY * T - 24;
+        if (pR > px - 6 && pL < px + pw + 6 && pB >= pTop && pT <= -pad.tileY * T + 6) {
+          st.triggeredPadIndices.add(pi);
+          st.vy = GAME.JUMP_VELOCITY * (pad.power || 1.38) * st.gravityDir;
+          st.grounded = false; st.squash = -0.32;
+          soundFx.playPad();
+          spawnBurst(px + pw / 2, -6, '#FACC15', 14, 1.15);
+          spawnRing(px + pw / 2, -8, '#34D399', 60);
+          bumpCombo(px + pw / 2, -68, 'BOING!');
+        }
+      }
+
+      // Portals (Gravity, Speed, Warp)
+      const portals = GAME.level.portals || [];
+      for (let pti = 0; pti < portals.length; pti++) {
+        if (st.triggeredPortalIndices.has(pti)) continue;
+        const po = portals[pti];
+        if (po.role === 'exit') continue;
+        const pox = po.tileX * T;
+        if (Math.abs(st.x - pox) <= 30) {
+          st.triggeredPortalIndices.add(pti);
+          if (po.type === 'gravity') {
+            st.gravityDir = po.dir === -1 ? -1 : 1;
+            st.vy = st.gravityDir === -1 ? -220 : 220;
+            st.grounded = false;
+            st.squash = -0.25;
+            soundFx.playPortal();
+            const col = st.gravityDir === -1 ? '#E879F9' : '#34D399';
+            spawnBurst(pox, pCY, col, 20, 1.2);
+            spawnRing(pox, pCY, col, 78);
+            bumpCombo(pox, pCY - 48, st.gravityDir === -1 ? 'GRAVITATION ↑' : 'GRAVITATION ↓');
+          } else if (po.type === 'speed') {
+            st.portalSpeedMult = Number(po.mult) || 1.0;
+            soundFx.playSpeed();
+            const col = st.portalSpeedMult > 1.05 ? '#FB923C' : '#38BDF8';
+            spawnBurst(pox, pCY, col, 18, 1.15);
+            spawnRing(pox, pCY, col, 76);
+            bumpCombo(pox, pCY - 48, st.portalSpeedMult > 1.05 ? 'TURBO!' : 'TEMPO ↓');
+          } else if (po.type === 'warp') {
+            const destX = (po.targetTileX || (po.tileX + 5)) * T;
+            soundFx.playWarp();
+            spawnBurst(st.x, pCY, '#C084FC', 22, 1.25);
+            spawnRing(st.x, pCY, '#A855F7', 84);
+            st.x = destX;
+            st.yOffset = st.gravityDir === 1 ? -14 : ceilLimitY + 14;
+            st.vy = st.gravityDir === 1 ? -150 : 150;
+            st.trail = [];
+            st.warpFlash = 1;
+            spawnBurst(destX, st.yOffset - CS / 2, '#E879F9', 22, 1.25);
+            spawnRing(destX, st.yOffset - CS / 2, '#C084FC', 90);
+            bumpCombo(destX, st.yOffset - CS - 24, 'WARP!');
+          }
+        }
+      }
+
+      // Obstacles (Floor Blocks/Spikes + Hanging Ceiling Spikes)
       for (let i = 0; i < GAME.level.obstacles.length; i++) {
         const o = GAME.level.obstacles[i], ox = o.tileX * T, ow = o.widthTiles * T;
-        if (!st.clearedIndices.has(i) && ox + ow < pL) st.clearedIndices.add(i);
+        if (!st.clearedIndices.has(i) && ox + ow < pL) {
+          st.clearedIndices.add(i);
+          bumpCombo(st.x, pCY - 38, null);
+        }
         if (ox + ow < pL - 70 || ox > pR + 70) continue;
         if (o.type === 'block') {
           const oh = o.heightTiles * T, oB = -o.tileY * T, oT = oB - oh;
           if (pR > ox && pL < ox + ow && pB > oT && pT < oB) {
-            if (st.vy >= 0 && prevBottom <= oT + 22) { st.yOffset = oT; st.vy = 0; landed = true; }
-            else { triggerCrash(); return; }
+            if (st.gravityDir === 1 && st.vy >= 0 && prevBottom <= oT + 22) { st.yOffset = oT; st.vy = 0; landed = true; }
+            else if (st.gravityDir === -1 && st.vy <= 0 && prevTop >= oB - 22) { st.yOffset = oB + CS; st.vy = 0; landed = true; }
+            else if (handlePlayerHit()) return;
+          }
+        } else if (o.onCeiling) {
+          const sL = ox + T * 0.28, sR = ox + T * 0.72, sT = -ceilH, sB = -ceilH + T * 0.66;
+          if (pR > sL && pL < sR && pB > sT && pT < sB) {
+            if (handlePlayerHit()) return;
           }
         } else {
           const sL = ox + T * 0.28, sR = ox + T * 0.72, sB = -o.tileY * T, sT = sB - T * 0.66;
-          if (pR > sL && pL < sR && pB > sT && pT < sB) { triggerCrash(); return; }
+          if (pR > sL && pL < sR && pB > sT && pT < sB) {
+            if (handlePlayerHit()) return;
+          }
         }
       }
-      if (!wasGrounded && landed) { st.squash = 0.24; spawnDust(st.x, st.yOffset, skin.primary, 10); soundFx.playLand(); }
+
+      // Patrolling Enemies (moving back and forth!)
+      const enemies = GAME.level.enemies || [];
+      for (let ei = 0; ei < enemies.length; ei++) {
+        const en = enemies[ei];
+        const pos = getEnemyPos(en, st.elapsed, T);
+        const ecx = pos.x;
+        const ecy = -en.tileY * T - T * 0.45;
+        if (!st.clearedEnemyIndices.has(ei) && en.maxTileX * T < pL) {
+          st.clearedEnemyIndices.add(ei);
+          bumpCombo(st.x, pCY - 46, 'ÜBERSPRUNGEN!');
+        }
+        if (Math.abs(ecx - st.x) > 90) continue;
+        const dx = st.x - ecx, dy = pCY - ecy;
+        if (dx * dx + dy * dy <= 34 * 34) {
+          if (handlePlayerHit()) return;
+        }
+      }
+
+      if (!wasGrounded && landed) {
+        st.squash = 0.24;
+        spawnDust(st.x, st.gravityDir === 1 ? st.yOffset : -ceilH, skin.primary, 10);
+        soundFx.playLand();
+      }
       st.squash += (0 - st.squash) * Math.min(1, dt * 14);
       st.grounded = landed;
       if (st.grounded) {
         const snap = Math.round(st.rotation / (Math.PI / 2)) * (Math.PI / 2), diff = snap - st.rotation, ms = GAME.ROTATION_SPEED * 2.8 * dt;
         st.rotation = Math.abs(diff) <= ms ? snap : st.rotation + Math.sign(diff) * ms;
-      } else st.rotation += GAME.ROTATION_SPEED * dt;
+      } else st.rotation += GAME.ROTATION_SPEED * st.gravityDir * dt;
 
       if (!GAME.eventDef && !GAME.raceOpponent && st.bestPct >= 15 && !st.milestoneShown) {
         const curPct = Math.round(ratio * 100);
@@ -2961,6 +3659,8 @@
 
     for (let i = st.trail.length - 1; i >= 0; i--) { st.trail[i].alpha -= dt * 2.1; if (st.trail[i].alpha <= 0) st.trail.splice(i, 1); }
     if (st.flash > 0) st.flash = Math.max(0, st.flash - dt * 4);
+    if (st.warpFlash > 0) st.warpFlash = Math.max(0, st.warpFlash - dt * 3.5);
+    if (st.shieldFlash > 0) st.shieldFlash = Math.max(0, st.shieldFlash - dt * 3.8);
     if (st.shake > 0) st.shake = Math.max(0, st.shake - dt * 42);
     for (let i = st.particles.length - 1; i >= 0; i--) {
       const pt = st.particles[i]; pt.life += dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 680 * dt;
@@ -2999,13 +3699,13 @@
 
     const sFlash = GAME.activeVisualEvent ? drawAmbient(ctx, GAME.activeVisualEvent.theme, GAME.ambient, viewW, floorY, dt, st.elapsed, GAME.activeVisualEvent.accentColor, GAME.activeVisualEvent.secondaryColor) : 0;
 
-    ctx.strokeStyle = theme.accentColor;
-    const spInt = (st.speedMult - 1) / GAME.SPEED_RAMP_MAX_BONUS;
-    ctx.lineWidth = 1.6 + spInt * 1.4;
-    for (let s = 0; s < Math.round(6 + spInt * 16); s++) {
+    ctx.strokeStyle = st.portalSpeedMult > 1.05 ? '#FB923C' : theme.accentColor;
+    const spInt = Math.min(1, (st.speedMult - 1) / (GAME.SPEED_RAMP_MAX_BONUS + 0.35));
+    ctx.lineWidth = 1.6 + spInt * 1.8;
+    for (let s = 0; s < Math.round(6 + spInt * 20); s++) {
       const sy = 50 + ((s * 67) % Math.max(100, floorY - 100));
       const sx = viewW - (((st.x * (0.95 + s * 0.11)) + s * 241) % (viewW + 280));
-      ctx.globalAlpha = 0.08 + spInt * 0.22; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 65 + spInt * 140, sy); ctx.stroke();
+      ctx.globalAlpha = 0.08 + spInt * 0.25; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 65 + spInt * 150, sy); ctx.stroke();
     }
     ctx.globalAlpha = 1;
 
@@ -3025,11 +3725,26 @@
       ctx.restore();
     }
 
-    const pGlow = ctx.createRadialGradient(st.x, floorY, 6, st.x, floorY, 105);
-    pGlow.addColorStop(0, skin.primary + '80'); pGlow.addColorStop(1, skin.primary + '00');
-    ctx.save(); ctx.globalAlpha = Math.max(0.16, 1 - Math.abs(st.yOffset) / 190);
-    ctx.fillStyle = pGlow; ctx.fillRect(st.x - 105, floorY - 32, 210, 64); ctx.restore();
+    // Neon Ceiling Rails for Gravity Zones
+    const ceilY = floorY - ceilH;
+    for (const cz of (GAME.level.ceilingZones || [])) {
+      const zL = cz.startTileX * T, zR = cz.endTileX * T;
+      if (zR < camX - 60 || zL > camX + viewW + 60) continue;
+      ctx.fillStyle = 'rgba(232,121,249,0.08)';
+      ctx.fillRect(zL, ceilY, zR - zL, ceilH);
+      ctx.fillStyle = '#1E102E';
+      ctx.fillRect(zL, ceilY - 18, zR - zL, 18);
+      ctx.fillStyle = '#E879F9';
+      ctx.fillRect(zL, ceilY - 3, zR - zL, 4);
+    }
 
+    const pGlowY = st.gravityDir === 1 ? floorY : ceilY;
+    const pGlow = ctx.createRadialGradient(st.x, pGlowY, 6, st.x, pGlowY, 105);
+    pGlow.addColorStop(0, skin.primary + '80'); pGlow.addColorStop(1, skin.primary + '00');
+    ctx.save(); ctx.globalAlpha = Math.max(0.16, 1 - Math.abs(st.gravityDir === 1 ? st.yOffset : st.yOffset - ceilLimitY) / 190);
+    ctx.fillStyle = pGlow; ctx.fillRect(st.x - 105, pGlowY - 32, 210, 64); ctx.restore();
+
+    // Coins
     for (let ci = 0; ci < GAME.levelCoins.length; ci++) {
       if (st.collectedCoinIndices.has(ci)) continue;
       const c = GAME.levelCoins[ci], cx = c.tileX * T;
@@ -3046,6 +3761,46 @@
       ctx.restore();
     }
 
+    // Shield Orbs
+    for (let si = 0; si < (GAME.level.shields || []).length; si++) {
+      if (st.collectedShieldIndices.has(si)) continue;
+      const sh = GAME.level.shields[si], sx = sh.tileX * T;
+      if (sx < camX - 60 || sx > camX + viewW + 60) continue;
+      const sy = floorY - sh.tileY * T + Math.sin(st.elapsed * 4 + si) * 6;
+      ctx.save(); ctx.translate(sx, sy);
+      const sg = ctx.createRadialGradient(0, 0, 4, 0, 0, 34);
+      sg.addColorStop(0, 'rgba(34,211,238,0.65)'); sg.addColorStop(1, 'rgba(34,211,238,0)');
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.rotate(st.elapsed * 1.4);
+      ctx.strokeStyle = '#67E8F9'; ctx.lineWidth = 3; ctx.fillStyle = 'rgba(8,145,178,0.35)';
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (Math.PI / 3) * k - Math.PI / 6;
+        if (k === 0) ctx.moveTo(Math.cos(a) * 19, Math.sin(a) * 19);
+        else ctx.lineTo(Math.cos(a) * 19, Math.sin(a) * 19);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#E0F2FE'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Bounce Pads
+    for (const pad of (GAME.level.pads || [])) {
+      const px = pad.tileX * T;
+      if (px + T < camX - 60 || px > camX + viewW + 60) continue;
+      const py = floorY - pad.tileY * T;
+      const bounce = 0.75 + Math.sin(st.elapsed * 9) * 0.25;
+      ctx.fillStyle = '#064E3B'; ctx.fillRect(px + 4, py - 14, T - 8, 14);
+      ctx.fillStyle = '#34D399'; ctx.fillRect(px + 2, py - 18, T - 4, 7);
+      ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 3;
+      const mid = px + T / 2;
+      ctx.globalAlpha = bounce;
+      ctx.beginPath(); ctx.moveTo(mid - 14, py - 24); ctx.lineTo(mid, py - 37); ctx.lineTo(mid + 14, py - 24); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(mid - 10, py - 35); ctx.lineTo(mid, py - 45); ctx.lineTo(mid + 10, py - 35); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // Obstacles (Blocks, Floor Spikes, Ceiling Spikes)
     for (const o of GAME.level.obstacles) {
       const ox = o.tileX * T, ow = o.widthTiles * T;
       if (ox + ow < camX - 60 || ox > camX + viewW + 60) continue;
@@ -3054,6 +3809,11 @@
         ctx.fillStyle = '#090D16'; ctx.fillRect(ox, oTop, ow, oh);
         ctx.strokeStyle = theme.accentColor; ctx.lineWidth = 3; ctx.strokeRect(ox + 1.5, oTop + 1.5, ow - 3, oh - 3);
         ctx.fillStyle = theme.accentColor; ctx.globalAlpha = 0.28; ctx.fillRect(ox + 4, oTop + 4, ow - 8, 11); ctx.globalAlpha = 1;
+      } else if (o.onCeiling) {
+        ctx.fillStyle = '#F5D0FE'; ctx.strokeStyle = '#2E1065'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(ox + 3, ceilY); ctx.lineTo(ox + T / 2, ceilY + T - 4); ctx.lineTo(ox + T - 3, ceilY); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#E879F9';
+        ctx.beginPath(); ctx.moveTo(ox + 17, ceilY + 5); ctx.lineTo(ox + T / 2, ceilY + T - 20); ctx.lineTo(ox + T - 17, ceilY + 5); ctx.closePath(); ctx.fill();
       } else {
         const sB = floorY - o.tileY * T;
         ctx.fillStyle = theme.spikeColor; ctx.strokeStyle = '#0B0F17'; ctx.lineWidth = 2.5;
@@ -3061,6 +3821,79 @@
         ctx.fillStyle = theme.accentColor;
         ctx.beginPath(); ctx.moveTo(ox + 17, sB - 5); ctx.lineTo(ox + T / 2, sB - T + 20); ctx.lineTo(ox + T - 17, sB - 5); ctx.closePath(); ctx.fill();
       }
+    }
+
+    // Portals (Gravity / Speed / Warp)
+    for (const po of (GAME.level.portals || [])) {
+      const px = po.tileX * T;
+      if (px < camX - 90 || px > camX + viewW + 90) continue;
+      const pyCenter = po.type === 'gravity' ? (floorY - ceilH * 0.5) : (floorY - 96);
+      const pCol = po.type === 'gravity' ? (po.dir === -1 ? '#E879F9' : '#34D399')
+        : po.type === 'speed' ? (po.mult > 1.05 ? '#FB923C' : '#38BDF8')
+        : (po.role === 'exit' ? '#818CF8' : '#C084FC');
+      const pPulse = 0.82 + Math.sin(st.elapsed * 7 + px * 0.01) * 0.18;
+      ctx.save(); ctx.translate(px, pyCenter);
+      const h = po.type === 'gravity' ? Math.max(120, ceilH - 18) : 162;
+      const gRad = ctx.createRadialGradient(0, 0, 8, 0, 0, 58);
+      gRad.addColorStop(0, pCol + '55'); gRad.addColorStop(1, pCol + '00');
+      ctx.fillStyle = gRad; ctx.beginPath(); ctx.ellipse(0, 0, 44, h * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = pCol; ctx.lineWidth = 6 * pPulse;
+      ctx.beginPath(); ctx.ellipse(0, 0, 20, h * 0.45, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2; ctx.globalAlpha = 0.78;
+      ctx.beginPath(); ctx.ellipse(0, 0, 12, h * 0.34, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+      if (po.label) {
+        ctx.font = '800 11px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
+        ctx.fillStyle = pCol; ctx.fillText(po.label, 0, -h * 0.52);
+      }
+      ctx.restore();
+    }
+
+    // Patrolling Enemies (Drones & Spinning Saws)
+    for (const en of (GAME.level.enemies || [])) {
+      const rL = en.minTileX * T, rR = en.maxTileX * T;
+      if (rR < camX - 80 || rL > camX + viewW + 80) continue;
+      // Patrol rail track so player clearly reads their range
+      ctx.save();
+      ctx.strokeStyle = 'rgba(244,63,94,0.45)'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.moveTo(rL, floorY - 4); ctx.lineTo(rR, floorY - 4); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#F43F5E';
+      ctx.beginPath(); ctx.arc(rL, floorY - 4, 5, 0, Math.PI * 2); ctx.arc(rR, floorY - 4, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      const pos = getEnemyPos(en, st.elapsed, T);
+      const ecy = floorY - en.tileY * T - T * 0.45;
+      ctx.save(); ctx.translate(pos.x, ecy);
+      if (en.kind === 'saw') {
+        ctx.rotate(st.elapsed * 8.5 * pos.dir);
+        ctx.fillStyle = '#1E1B2E'; ctx.strokeStyle = '#F43F5E'; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        const teeth = 10;
+        for (let t = 0; t < teeth * 2; t++) {
+          const rad = t % 2 === 0 ? 27 : 18;
+          const a = (Math.PI * t) / teeth;
+          if (t === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#FB7185'; ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // Patrol Drone with directional glowing visor eye
+        ctx.translate(0, Math.sin(st.elapsed * 7) * 3);
+        ctx.fillStyle = '#18181B'; ctx.strokeStyle = '#F43F5E'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(-22, -20, 44, 40, 12); ctx.fill(); ctx.stroke();
+        // Little top horns
+        ctx.fillStyle = '#FB7185';
+        ctx.beginPath(); ctx.moveTo(-14, -20); ctx.lineTo(-8, -30); ctx.lineTo(-2, -20); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(2, -20); ctx.lineTo(8, -30); ctx.lineTo(14, -20); ctx.fill();
+        // Visor eye facing travel direction
+        ctx.fillStyle = '#EF4444';
+        ctx.fillRect(pos.dir > 0 ? 1 : -15, -7, 14, 10);
+        ctx.fillStyle = '#FEF08A';
+        ctx.fillRect(pos.dir > 0 ? 8 : -13, -5, 5, 5);
+      }
+      ctx.restore();
     }
 
     const pulse = 0.8 + Math.sin(st.elapsed * 6) * 0.2;
@@ -3076,7 +3909,7 @@
 
     for (const tr of st.trail) {
       ctx.save(); ctx.globalAlpha = Math.max(0, tr.alpha * 0.55); ctx.translate(tr.x, floorY + tr.y); ctx.rotate(tr.rot);
-      ctx.fillStyle = skin.primary; const s = CS * (0.4 + tr.alpha * 0.78); ctx.fillRect(-s / 2, -s / 2, s, s); ctx.restore();
+      ctx.fillStyle = st.hasShield ? '#22D3EE' : skin.primary; const s = CS * (0.4 + tr.alpha * 0.78); ctx.fillRect(-s / 2, -s / 2, s, s); ctx.restore();
     }
     if (GAME.raceOpponent && oppSkin) {
       const liveOppX = GAME.START_X + (Math.max(0, Math.min(100, st.oppDisplayPct)) / 100) * (GAME.goalX - GAME.START_X);
@@ -3088,10 +3921,29 @@
       ctx.fillText(`${GAME.raceOpponent.clanTag ? `[${GAME.raceOpponent.clanTag}] ` : ''}${GAME.raceOpponent.username} (${Math.round(st.oppDisplayPct)}%)`, liveOppX, ocy - CS / 2 - 14);
       ctx.restore();
     }
-    ctx.save(); ctx.translate(st.x, floorY - CS / 2 + st.yOffset); ctx.scale(1 + st.squash, 1 - st.squash); ctx.rotate(st.rotation);
-    ctx.shadowColor = skin.primary; ctx.shadowBlur = 16 + ((st.speedMult - 1) / GAME.SPEED_RAMP_MAX_BONUS) * 18;
+
+    // Player cube + invulnerability blink + shimmering shield barrier
+    ctx.save();
+    ctx.translate(st.x, floorY - CS / 2 + st.yOffset);
+    if (st.invulnTimer > 0 && Math.floor(st.elapsed * 18) % 2 === 0) ctx.globalAlpha = 0.45;
+    ctx.scale(1 + st.squash, 1 - st.squash);
+    ctx.rotate(st.rotation);
+    ctx.shadowColor = st.hasShield ? '#22D3EE' : skin.primary;
+    ctx.shadowBlur = 16 + ((st.speedMult - 1) / GAME.SPEED_RAMP_MAX_BONUS) * 18;
     drawSkinCube(ctx, CS, skin.primary, skin.secondary, skin.accent, skin.pattern);
-    ctx.shadowBlur = 0; ctx.restore();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+
+    if (st.hasShield) {
+      ctx.save();
+      ctx.translate(st.x, floorY - CS / 2 + st.yOffset);
+      ctx.rotate(-st.elapsed * 1.8);
+      ctx.strokeStyle = '#67E8F9'; ctx.lineWidth = 3;
+      ctx.fillStyle = 'rgba(34,211,238,0.12)';
+      ctx.beginPath(); ctx.arc(0, 0, CS * 0.72 + Math.sin(st.elapsed * 8) * 2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
     for (const rg of st.rings) {
       ctx.save(); ctx.globalAlpha = Math.max(0, 1 - rg.life / rg.maxLife);
       ctx.strokeStyle = rg.color; ctx.lineWidth = 3.5;
@@ -3109,6 +3961,8 @@
     }
     ctx.globalAlpha = 1; ctx.restore();
     if (sFlash > 0) { ctx.fillStyle = `rgba(224,242,254,${sFlash})`; ctx.fillRect(-20, -20, viewW + 40, viewH + 40); }
+    if (st.warpFlash > 0) { ctx.fillStyle = `rgba(192,132,252,${st.warpFlash * 0.34})`; ctx.fillRect(-20, -20, viewW + 40, viewH + 40); }
+    if (st.shieldFlash > 0) { ctx.fillStyle = `rgba(34,211,238,${st.shieldFlash * 0.30})`; ctx.fillRect(-20, -20, viewW + 40, viewH + 40); }
     if (st.flash > 0) { ctx.fillStyle = `rgba(244,63,94,${st.flash * 0.28})`; ctx.fillRect(-20, -20, viewW + 40, viewH + 40); }
     ctx.restore();
   }
@@ -3301,6 +4155,7 @@
               ${mods.coinMultiplier > 1 ? `<span class="mult-chip">×${fmtMult(mods.coinMultiplier)}</span>` : ''}
             </div>
             ${admin ? `<button type="button" class="btn btn-admin" data-nav="admin">🛡 Admin Panel</button>` : ''}
+            <button type="button" class="btn-icon" id="menu-mute-btn" title="${soundFx.muted ? 'Ton einschalten' : 'Ton ausschalten'}">${soundFx.muted ? '✕' : '♪'}</button>
             <button type="button" class="btn-icon" id="logout-btn" title="Abmelden">↪</button>
           </div>
         </div>
@@ -3319,6 +4174,28 @@
                 </button>`;
               }).join('')}
             </div>` : ''}
+          ${(() => {
+            const abuse = getActiveAbuseState();
+            if (abuse.liveSchedule) {
+              return `<div class="abuse-banner live" id="abuse-menu-banner">
+                <div style="text-align:left">
+                  <div class="mono" style="font-size:10px;font-weight:900;color:#fef08a;letter-spacing:0.14em;text-transform:uppercase">● ADMIN ABUSE LIVE</div>
+                  <div class="display" style="font-size:17px;font-weight:900;color:#fff">⚡ ${esc(abuse.liveSchedule.title)}</div>
+                </div>
+                <span class="mono tabular" id="abuse-countdown-clock" style="padding:5px 12px;border-radius:10px;background:rgba(0,0,0,0.45);border:1px solid rgba(253,224,71,0.75);font-size:14px;font-weight:900;color:#fde047">noch ${fmtCountdown(abuse.liveEndMs - Date.now())}</span>
+              </div>`;
+            }
+            if (abuse.upcomingSchedule) {
+              return `<div class="abuse-banner" id="abuse-menu-banner">
+                <div style="text-align:left">
+                  <div class="mono" style="font-size:10px;font-weight:900;color:#fde68a;letter-spacing:0.12em;text-transform:uppercase">⚡ Nächster Admin Abuse · ${esc(fmtDateTimeDe(abuse.upcomingSchedule.startAtMs))}</div>
+                  <div class="display" style="font-size:16px;font-weight:900;color:#fff">${esc(abuse.upcomingSchedule.title)}</div>
+                </div>
+                <span class="mono tabular" id="abuse-countdown-clock" style="padding:5px 12px;border-radius:10px;background:rgba(0,0,0,0.45);border:1px solid rgba(251,191,36,0.7);font-size:14px;font-weight:900;color:#fcd34d">in ${fmtCountdown(abuse.upcomingSchedule.startAtMs - Date.now())}</span>
+              </div>`;
+            }
+            return '';
+          })()}
           ${(mods.activeEvents.length || globalBoost > 1) ? `
             <div class="event-strip">
               ${globalBoost > 1 ? `
@@ -3363,14 +4240,21 @@
               <span>Level</span>
             </button>
           </div>
+          <div class="quick-strip">
+            <button type="button" class="quick-btn" id="menu-random-level">🎲 Zufalls-Level</button>
+            <button type="button" class="quick-btn" id="menu-best-chase">🎯 Rekord-Jagd</button>
+            <button type="button" class="quick-btn" id="menu-random-skin">🎨 Zufalls-Skin</button>
+            <button type="button" class="quick-btn" data-profile="${esc(acc.username)}">👤 Profil &amp; Stats</button>
+          </div>
         </div>
 
         <div class="bottom-dock">
           <button type="button" class="btn btn-amber dock-btn" data-nav="leaderboard">🏆 Bestenlisten</button>
           <button type="button" class="btn btn-slate dock-btn" style="border-color:rgba(34,211,238,0.6);background:rgba(13,24,44,0.92)" data-nav="clan">⚑ Clan &amp; Club-Chat</button>
           <button type="button" class="btn btn-indigo dock-btn" data-nav="friends" style="position:relative">
-            ⚔ Freunde, Chat &amp; Race${pendingSocial > 0 ? `<span class="badge-notif">${pendingSocial}</span>` : ''}
+            ⚔ Freunde &amp; Chat${pendingSocial > 0 ? `<span class="badge-notif">${pendingSocial}</span>` : ''}
           </button>
+          <button type="button" class="btn btn-emerald dock-btn" data-nav="friends">🏁 Live-Race</button>
         </div>
       </div>`;
   }
@@ -3905,6 +4789,142 @@
             <button type="button" id="bc-clear-btn" class="btn btn-red" style="padding:9px 14px;font-size:12px">Beenden</button>
           </div>` : ''}
         </div>`;
+    } else if (state.adminTab === 'abuse') {
+      if (!state.adminAbuseDraft) state.adminAbuseDraft = createDefaultAbuseDraft();
+      const draft = state.adminAbuseDraft;
+      const schedules = getAbuseSchedules();
+      const startPreviewMs = Date.parse(draft.startLocal) || Date.now();
+      const nowMs = Date.now();
+      const previewHtml = draft.steps.map((st, idx) => {
+        const at = startPreviewMs + (Number(st.delaySec) || 0) * 1000;
+        return `<div class="abuse-chip"><span>${fmtClockAt(at)} (+${Number(st.delaySec) || 0}s)</span><span style="color:#fde047">→</span><span>${esc(describeAbuseStep(st))}</span></div>`;
+      }).join('');
+
+      body = `
+        <div style="margin-top:20px;display:flex;flex-direction:column;gap:16px">
+          <div class="panel" style="padding:22px;border-color:rgba(244,63,94,0.75);background:linear-gradient(180deg,rgba(46,16,45,0.88),rgba(9,15,30,0.94))">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
+              <div>
+                <h2 class="display" style="font-size:21px;font-weight:900;text-transform:uppercase;color:#fff">⚡ Admin Abuse planen</h2>
+                <p style="margin-top:3px;font-size:12px;color:#e2e8f0">Läuft automatisch auf allen Geräten zur genauen Sekunde – auch wenn du offline bist!</p>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px">
+                ${ABUSE_PRESETS.map((pr) => `<button type="button" class="btn btn-indigo" data-abuse-preset="${pr.id}" style="padding:7px 11px;font-size:11px">${esc(pr.label)}</button>`).join('')}
+              </div>
+            </div>
+
+            <div style="margin-top:16px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));align-items:flex-end">
+              <div>
+                <label class="field-label" for="abuse-title">Name / Titel</label>
+                <input id="abuse-title" class="field" maxlength="60" value="${esc(draft.title)}" placeholder="z. B. Samstag 20:13 Show" />
+              </div>
+              <div>
+                <label class="field-label" for="abuse-start">Startzeit (Datum &amp; Uhrzeit)</label>
+                <input id="abuse-start" class="field mono" type="datetime-local" value="${esc(draft.startLocal)}" />
+              </div>
+              <div>
+                <label class="field-label" for="abuse-duration">Dauer (Minuten)</label>
+                <input id="abuse-duration" class="field mono tabular" type="number" min="1" max="240" value="${esc(draft.durationMin)}" />
+              </div>
+            </div>
+
+            <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+              <span class="mono" style="font-size:10px;font-weight:800;color:#cbd5e1;text-transform:uppercase">Schnellzeit:</span>
+              <button type="button" class="btn btn-slate" data-abuse-quicktime="1m" style="padding:5px 10px;font-size:11px">In +1 Min</button>
+              <button type="button" class="btn btn-slate" data-abuse-quicktime="5m" style="padding:5px 10px;font-size:11px">In +5 Min</button>
+              <button type="button" class="btn btn-slate" data-abuse-quicktime="sat2013" style="padding:5px 10px;font-size:11px">Samstag 20:13</button>
+            </div>
+
+            <div style="margin-top:18px;padding-top:14px;border-top:1px solid rgba(148,163,184,0.22)">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+                <span class="mono" style="font-size:11px;font-weight:900;color:#fde68a;text-transform:uppercase">Ablauf-Schritte (${draft.steps.length}/20)</span>
+                <button type="button" class="btn btn-cyan" id="abuse-add-step" style="padding:6px 12px;font-size:11px">+ Schritt hinzufügen</button>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                ${draft.steps.map((st, idx) => {
+                  let valField = '';
+                  if (st.type === 'message') {
+                    valField = `<input class="field" data-abuse-step-val="${idx}" maxlength="200" value="${esc(st.value)}" placeholder="Nachricht an alle..." />`;
+                  } else if (st.type === 'event_on' || st.type === 'event_off') {
+                    valField = `<select class="field" data-abuse-step-val="${idx}">${GAME_EVENTS.map((ev) => `<option value="${ev.id}" ${st.value === ev.id ? 'selected' : ''}>${esc(ev.title)} (${esc(ev.modifierLabel)})</option>`).join('')}</select>`;
+                  } else if (st.type === 'boost') {
+                    valField = `<select class="field mono" data-abuse-step-val="${idx}">${[2, 3, 5, 10, 1].map((m) => `<option value="${m}" ${Number(st.value) === m ? 'selected' : ''}>×${m} Globaler Coin-Boost</option>`).join('')}</select>`;
+                  } else if (st.type === 'fx_flash') {
+                    valField = `<select class="field" data-abuse-step-val="${idx}">
+                      <option value="confetti" ${st.value === 'confetti' ? 'selected' : ''}>Konfetti-Regen + Blitz</option>
+                      <option value="gold" ${st.value === 'gold' ? 'selected' : ''}>Gold-Blitz + Schockwelle</option>
+                      <option value="wave" ${st.value === 'wave' ? 'selected' : ''}>Neon-Schockwelle</option>
+                    </select>`;
+                  } else {
+                    valField = `<div class="mono" style="font-size:11px;color:#94a3b8;padding:0 10px">Alle aktiven Events werden beendet</div>`;
+                  }
+                  return `<div class="abuse-step-row">
+                    <div>
+                      <input class="field mono tabular" type="number" min="0" max="3600" data-abuse-step-delay="${idx}" value="${Number(st.delaySec) || 0}" title="Sekunden nach Start" placeholder="+Sek." />
+                    </div>
+                    <select class="field" data-abuse-step-type="${idx}">
+                      ${ABUSE_ACTION_TYPES.map(([k, l]) => `<option value="${k}" ${st.type === k ? 'selected' : ''}>${l}</option>`).join('')}
+                    </select>
+                    <div>${valField}</div>
+                    <button type="button" class="hud-sq" data-abuse-step-del="${idx}" title="Schritt entfernen" style="border-color:rgba(239,68,68,0.55);color:#fca5a5">✕</button>
+                  </div>`;
+                }).join('')}
+              </div>
+            </div>
+
+            <div style="margin-top:14px;padding:12px;border-radius:14px;background:rgba(2,6,23,0.65);border:1px solid #334155">
+              <div class="mono" style="font-size:10px;font-weight:800;color:#94a3b8;text-transform:uppercase;margin-bottom:6px">Vorschau-Timeline</div>
+              <div id="abuse-preview-list" style="display:flex;flex-wrap:wrap;gap:6px">${previewHtml || '<span class="mono" style="font-size:11px;color:#64748b">Noch keine Schritte</span>'}</div>
+            </div>
+
+            <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end">
+              ${draft.id ? `<button type="button" class="btn btn-slate" id="abuse-cancel-edit" style="padding:10px 14px;font-size:12px">Neu statt Bearbeiten</button>` : ''}
+              <button type="button" class="btn btn-slate" id="abuse-reset-draft" style="padding:10px 14px;font-size:12px">↺ Zurücksetzen</button>
+              <button type="button" class="btn btn-emerald" id="abuse-test-now" style="padding:10px 16px;font-size:12px">▶ In 3 Sek. live testen</button>
+              <button type="button" class="btn btn-abuse" id="abuse-save-btn" style="padding:10px 20px;font-size:13px">${draft.id ? 'Änderungen speichern' : '⚡ Plan speichern'}</button>
+            </div>
+          </div>
+
+          <div class="panel" style="padding:20px">
+            <h2 class="display" style="font-size:18px;font-weight:900;text-transform:uppercase">Geplante &amp; laufende Admin Abuses (${schedules.length})</h2>
+            <div style="margin-top:12px;display:flex;flex-direction:column;gap:12px">
+              ${schedules.length ? schedules.map((s) => {
+                const steps = parseAbuseSteps(s.stepsJson).sort((a, b) => a.delaySec - b.delaySec);
+                const maxDelayMs = steps.reduce((m, st) => Math.max(m, st.delaySec * 1000), 0);
+                const endMs = s.startAtMs + maxDelayMs + s.durationMin * 60000;
+                const isLive = s.active && nowMs >= s.startAtMs && nowMs <= endMs;
+                const isEnded = nowMs > endMs;
+                const statusBadge = !s.active
+                  ? '<span class="badge" style="background:rgba(100,116,139,0.25);color:#cbd5e1">PAUSIERT</span>'
+                  : isLive
+                  ? '<span class="badge" style="background:rgba(244,63,94,0.3);border:1px solid #fde047;color:#fde047">● LIVE</span>'
+                  : isEnded
+                  ? '<span class="badge" style="background:rgba(51,65,85,0.5);color:#94a3b8">BEENDET</span>'
+                  : `<span class="badge" style="background:rgba(16,185,129,0.22);border:1px solid rgba(52,211,153,0.6);color:#6ee7b7">GEPLANT · in ${fmtCountdown(s.startAtMs - nowMs)}</span>`;
+                const confirming = state.adminAbuseConfirmDelete === s.id;
+                return `<div class="abuse-card ${isLive ? 'live' : !s.active ? 'paused' : ''}">
+                  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
+                    <div>
+                      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+                        <span class="display" style="font-size:18px;font-weight:900;color:#fff">${esc(s.title)}</span>
+                        ${statusBadge}
+                      </div>
+                      <div class="mono tabular" style="font-size:11px;color:#94a3b8;margin-top:2px">Start: ${esc(fmtDateTimeDe(s.startAtMs))} · Dauer: ${s.durationMin} Min.</div>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px">
+                      <button type="button" class="btn ${s.active ? 'btn-amber' : 'btn-emerald'}" data-abuse-toggle="${esc(s.id)}" data-abuse-active="${s.active ? '0' : '1'}" style="padding:7px 11px;font-size:11px">${s.active ? '⏸ Pausieren' : '▶ Aktivieren'}</button>
+                      <button type="button" class="btn btn-cyan" data-abuse-edit="${esc(s.id)}" style="padding:7px 11px;font-size:11px">Bearbeiten</button>
+                      <button type="button" class="btn ${confirming ? 'btn-amber' : 'btn-red'}" data-abuse-del="${esc(s.id)}" style="padding:7px 11px;font-size:11px">${confirming ? 'Wirklich löschen?' : 'Löschen'}</button>
+                    </div>
+                  </div>
+                  <div style="display:flex;flex-wrap:wrap;gap:6px">
+                    ${steps.map((st) => `<span class="abuse-chip">+${st.delaySec}s · ${esc(describeAbuseStep(st))}</span>`).join('')}
+                  </div>
+                </div>`;
+              }).join('') : `<p style="font-size:13px;color:#94a3b8">Noch kein Admin Abuse geplant. Wähle oben ein Preset oder lege deinen ersten Plan an!</p>`}
+            </div>
+          </div>
+        </div>`;
     } else {
       body = `
         <form id="ban-form" class="panel" style="margin-top:20px;padding:18px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;border-color:rgba(239,68,68,0.5)">
@@ -3972,8 +4992,8 @@
           <div><div class="mono" style="font-size:10px;color:#94a3b8">GESAMT-SIEGE</div><div class="mono" style="font-size:22px;font-weight:900;color:#34d399">${fmtNum(totalWins)}</div></div>
         </div>
         <div style="margin-top:18px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px">
-          ${[['cheats', 'Coins, Level & Skins'], ['events', `Events (${enabled.length}/${GAME_EVENTS.length})`], ['broadcast', 'Owner-Nachricht'], ['bans', `Spieler, Bans & Chats`]].map(([k, l]) =>
-            `<button type="button" class="btn ${state.adminTab === k ? 'btn-red' : 'btn-slate'}" data-admin-tab="${k}" style="padding:10px 18px;font-size:12px">${l}</button>`).join('')}
+          ${[['cheats', 'Coins, Level & Skins'], ['events', `Events (${enabled.length}/${GAME_EVENTS.length})`], ['abuse', `⚡ Admin Abuse (${getAbuseSchedules().filter((s) => s.active).length})`], ['broadcast', 'Owner-Nachricht'], ['bans', `Spieler, Bans & Chats`]].map(([k, l]) =>
+            `<button type="button" class="btn ${state.adminTab === k ? (k === 'abuse' ? 'btn-abuse' : 'btn-red') : (k === 'abuse' ? 'btn-indigo' : 'btn-slate')}" data-admin-tab="${k}" style="padding:10px 18px;font-size:12px">${l}</button>`).join('')}
         </div>
         ${state.adminMsg ? `<p class="alert-ok" style="margin-top:14px">${esc(state.adminMsg)}</p>` : ''}
         ${body}
@@ -4152,6 +5172,39 @@
     };
     const qp = document.getElementById('quick-play-btn');
     if (qp) qp.onclick = () => startGame(state.account.unlockedLevel, null, null);
+    const menuMute = document.getElementById('menu-mute-btn');
+    if (menuMute) menuMute.onclick = () => {
+      soundFx.muted = !soundFx.muted;
+      renderApp();
+    };
+    const rndLvl = document.getElementById('menu-random-level');
+    if (rndLvl) rndLvl.onclick = () => {
+      const maxLvl = Math.max(1, Math.min(100, state.account.unlockedLevel));
+      startGame(1 + Math.floor(Math.random() * maxLvl), null, null);
+    };
+    const bestChase = document.getElementById('menu-best-chase');
+    if (bestChase) bestChase.onclick = () => {
+      const maxLvl = Math.max(1, Math.min(100, state.account.unlockedLevel));
+      let pick = maxLvl;
+      let lowest = 101;
+      for (let i = 1; i <= maxLvl; i++) {
+        if (!state.account.completedLevels.includes(i)) {
+          const p = state.account.bestProgress[i] || 0;
+          if (p < lowest) { lowest = p; pick = i; }
+        }
+      }
+      startGame(pick, null, null);
+    };
+    const rndSkin = document.getElementById('menu-random-skin');
+    if (rndSkin) rndSkin.onclick = () => {
+      const owned = state.account.ownedSkins || [0];
+      if (owned.length <= 1) { state.screen = 'shop'; state.shopPreviewId = state.account.equippedSkin; renderApp(); return; }
+      const others = owned.filter((id) => id !== state.account.equippedSkin);
+      const nextId = others[Math.floor(Math.random() * others.length)];
+      soundFx.playBuy();
+      state.account = updateAccount(state.account.username, (a) => ({ ...a, equippedSkin: nextId }));
+      renderApp();
+    };
     const skinBtn = document.getElementById('skin-action-btn');
     if (skinBtn) skinBtn.onclick = () => {
       const s = getSkinById(state.shopPreviewId);
@@ -4258,6 +5311,98 @@
       await window.SJCloud.adminUpdateAppState({ broadcastId: '', broadcastText: '', broadcastAtMs: 0 });
       state.adminMsg = 'Owner-Nachricht beendet.'; renderApp();
     };
+    // Admin Abuse Planner live inputs (update draft without losing focus)
+    const updateAbusePreview = () => {
+      const box = document.getElementById('abuse-preview-list');
+      const d = state.adminAbuseDraft;
+      if (!box || !d) return;
+      const baseMs = Date.parse(d.startLocal) || Date.now();
+      box.innerHTML = d.steps.length
+        ? d.steps.map((st) => `<div class="abuse-chip"><span>${fmtClockAt(baseMs + (Number(st.delaySec) || 0) * 1000)} (+${Number(st.delaySec) || 0}s)</span><span style="color:#fde047">→</span><span>${esc(describeAbuseStep(st))}</span></div>`).join('')
+        : '<span class="mono" style="font-size:11px;color:#64748b">Noch keine Schritte</span>';
+    };
+    const abTitle = document.getElementById('abuse-title');
+    if (abTitle) abTitle.oninput = (e) => { if (state.adminAbuseDraft) state.adminAbuseDraft.title = e.target.value; };
+    const abStart = document.getElementById('abuse-start');
+    if (abStart) abStart.oninput = (e) => { if (state.adminAbuseDraft) { state.adminAbuseDraft.startLocal = e.target.value; updateAbusePreview(); } };
+    const abDur = document.getElementById('abuse-duration');
+    if (abDur) abDur.oninput = (e) => { if (state.adminAbuseDraft) state.adminAbuseDraft.durationMin = Math.max(1, Math.min(240, parseInt(e.target.value, 10) || 15)); };
+    document.querySelectorAll('[data-abuse-step-delay]').forEach((inp) => {
+      inp.oninput = (e) => {
+        const i = Number(inp.dataset.abuseStepDelay);
+        if (!state.adminAbuseDraft?.steps[i]) return;
+        state.adminAbuseDraft.steps[i].delaySec = Math.max(0, Math.min(3600, parseInt(e.target.value, 10) || 0));
+        updateAbusePreview();
+      };
+    });
+    document.querySelectorAll('[data-abuse-step-type]').forEach((sel) => {
+      sel.onchange = (e) => {
+        const i = Number(sel.dataset.abuseStepType);
+        const st = state.adminAbuseDraft?.steps[i];
+        if (!st) return;
+        st.type = e.target.value;
+        st.value = st.type === 'message' ? 'Gleich geht es los!'
+          : (st.type === 'event_on' || st.type === 'event_off') ? 'meedy_festival'
+          : st.type === 'boost' ? 3
+          : st.type === 'fx_flash' ? 'confetti' : '';
+        renderApp();
+      };
+    });
+    document.querySelectorAll('[data-abuse-step-val]').forEach((inp) => {
+      const handler = (e) => {
+        const i = Number(inp.dataset.abuseStepVal);
+        const st = state.adminAbuseDraft?.steps[i];
+        if (!st) return;
+        st.value = st.type === 'boost' ? (Number(e.target.value) || 2) : e.target.value;
+        updateAbusePreview();
+      };
+      inp.oninput = handler;
+      inp.onchange = handler;
+    });
+    const abAdd = document.getElementById('abuse-add-step');
+    if (abAdd) abAdd.onclick = () => {
+      if (!state.adminAbuseDraft) state.adminAbuseDraft = createDefaultAbuseDraft();
+      if (state.adminAbuseDraft.steps.length >= 20) return;
+      const lastDelay = state.adminAbuseDraft.steps.reduce((m, s) => Math.max(m, Number(s.delaySec) || 0), 0);
+      state.adminAbuseDraft.steps.push({ delaySec: lastDelay + 2, type: 'message', value: 'Weiter gehts!' });
+      renderApp();
+    };
+    const abReset = document.getElementById('abuse-reset-draft');
+    if (abReset) abReset.onclick = () => { state.adminAbuseDraft = createDefaultAbuseDraft(); state.adminMsg = ''; renderApp(); };
+    const abCancel = document.getElementById('abuse-cancel-edit');
+    if (abCancel) abCancel.onclick = () => { state.adminAbuseDraft = createDefaultAbuseDraft(); state.adminMsg = 'Bearbeitung abgebrochen – neuer Plan bereit.'; renderApp(); };
+    const saveAbuseDraft = async (overrideStartMs) => {
+      if (!isAdmin(state.account) || !window.SJCloud) return;
+      const d = state.adminAbuseDraft || createDefaultAbuseDraft();
+      const startAtMs = overrideStartMs || Date.parse(d.startLocal);
+      if (!Number.isFinite(startAtMs) || startAtMs <= 0) {
+        state.adminMsg = 'Bitte wähle eine gültige Startzeit.'; renderApp(); return;
+      }
+      const cleanSteps = parseAbuseSteps(d.steps);
+      if (!cleanSteps.length) {
+        state.adminMsg = 'Bitte füge mindestens einen Schritt hinzu.'; renderApp(); return;
+      }
+      const res = await window.SJCloud.adminSaveAbuseSchedule({
+        id: overrideStartMs ? '' : d.id,
+        title: (d.title || 'Admin Abuse').trim(),
+        startAtMs,
+        durationMin: Math.max(1, Math.min(240, Number(d.durationMin) || 15)),
+        active: true,
+        stepsJson: JSON.stringify(cleanSteps),
+      });
+      if (!res?.ok) { state.adminMsg = res?.error || 'Konnte nicht gespeichert werden.'; renderApp(); return; }
+      soundFx.playWin();
+      state.adminAbuseDraft = createDefaultAbuseDraft();
+      state.adminMsg = overrideStartMs
+        ? '⚡ Live-Test gestartet! Erste Aktion läuft in 3 Sekunden auf allen Geräten!'
+        : `⚡ Admin Abuse „${d.title}“ geplant für ${fmtDateTimeDe(startAtMs)} – läuft automatisch, auch wenn du offline bist!`;
+      renderApp();
+    };
+    const abSave = document.getElementById('abuse-save-btn');
+    if (abSave) abSave.onclick = () => saveAbuseDraft(0);
+    const abTest = document.getElementById('abuse-test-now');
+    if (abTest) abTest.onclick = () => saveAbuseDraft(Date.now() + 3000);
+
     const banForm = document.getElementById('ban-form');
     if (banForm) banForm.onsubmit = (e) => {
       e.preventDefault();
@@ -4547,6 +5692,61 @@
       window.SJCloud.updatePlayerLocalAndRemote(target.uid, { banned: false, banReason: '' });
       state.adminMsg = `Spieler "${target.username}" wurde entbannt.`; renderApp(); return;
     }
+    if (el.dataset.abusePreset && isAdmin(state.account)) {
+      const pr = ABUSE_PRESETS.find((x) => x.id === el.dataset.abusePreset);
+      if (!pr) return;
+      if (!state.adminAbuseDraft) state.adminAbuseDraft = createDefaultAbuseDraft();
+      state.adminAbuseDraft.title = pr.title;
+      state.adminAbuseDraft.durationMin = pr.durationMin;
+      state.adminAbuseDraft.steps = pr.steps.map((s) => ({ ...s }));
+      state.adminMsg = `Preset „${pr.label}“ geladen! Zeit anpassen & speichern.`;
+      renderApp(); return;
+    }
+    if (el.dataset.abuseQuicktime && isAdmin(state.account)) {
+      if (!state.adminAbuseDraft) state.adminAbuseDraft = createDefaultAbuseDraft();
+      const qt = el.dataset.abuseQuicktime;
+      const targetMs = qt === '1m' ? Date.now() + 60000
+        : qt === '5m' ? Date.now() + 300000
+        : nextSaturday2013();
+      state.adminAbuseDraft.startLocal = toDateTimeLocal(targetMs);
+      renderApp(); return;
+    }
+    if (el.dataset.abuseStepDel !== undefined && isAdmin(state.account)) {
+      const i = Number(el.dataset.abuseStepDel);
+      if (state.adminAbuseDraft?.steps) state.adminAbuseDraft.steps.splice(i, 1);
+      renderApp(); return;
+    }
+    if (el.dataset.abuseToggle && isAdmin(state.account) && window.SJCloud) {
+      const nextActive = el.dataset.abuseActive === '1';
+      await window.SJCloud.adminToggleAbuseSchedule(el.dataset.abuseToggle, nextActive);
+      state.adminMsg = nextActive ? 'Admin Abuse aktiviert.' : 'Admin Abuse pausiert.';
+      renderApp(); return;
+    }
+    if (el.dataset.abuseEdit && isAdmin(state.account)) {
+      const s = getAbuseSchedules().find((x) => x.id === el.dataset.abuseEdit);
+      if (!s) return;
+      state.adminAbuseDraft = {
+        id: s.id,
+        title: s.title,
+        startLocal: toDateTimeLocal(s.startAtMs),
+        durationMin: s.durationMin,
+        steps: parseAbuseSteps(s.stepsJson),
+      };
+      state.adminMsg = `Bearbeite „${s.title}“ – unten speichern.`;
+      renderApp(); return;
+    }
+    if (el.dataset.abuseDel && isAdmin(state.account) && window.SJCloud) {
+      const id = el.dataset.abuseDel;
+      if (state.adminAbuseConfirmDelete !== id) {
+        state.adminAbuseConfirmDelete = id;
+        state.adminMsg = 'Klicke erneut auf „Wirklich löschen?“, um diesen Plan dauerhaft zu entfernen.';
+        renderApp(); return;
+      }
+      await window.SJCloud.adminDeleteAbuseSchedule(id);
+      state.adminAbuseConfirmDelete = '';
+      state.adminMsg = 'Admin Abuse Plan gelöscht.';
+      renderApp(); return;
+    }
   });
 
   // Real-time cross-device cloud sync (broadcasts, lobby events, bans, chats, friend & race requests)
@@ -4586,6 +5786,32 @@
     }
   };
   window.addEventListener(DB_CHANGE_EVENT, handleDbSync);
+
+  // 1-second offline-capable Admin Abuse runner (executes scheduled messages, events, boosts & FX live!)
+  let lastAbuseSig = '';
+  const abuseTick = () => {
+    const abuse = getActiveAbuseState(Date.now());
+    syncBroadcastBanner();
+    if (abuse.fxEvent && !firedAbuseFxKeys.has(abuse.fxEvent.key)) {
+      firedAbuseFxKeys.add(abuse.fxEvent.key);
+      triggerAbuseFx(abuse.fxEvent.kind);
+    }
+    const clockEl = document.getElementById('abuse-countdown-clock');
+    if (clockEl) {
+      if (abuse.liveSchedule) clockEl.textContent = `noch ${fmtCountdown(abuse.liveEndMs - Date.now())}`;
+      else if (abuse.upcomingSchedule) clockEl.textContent = `in ${fmtCountdown(abuse.upcomingSchedule.startAtMs - Date.now())}`;
+    }
+    if (abuse.stateSignature !== lastAbuseSig) {
+      const prevSig = lastAbuseSig;
+      lastAbuseSig = abuse.stateSignature;
+      if (prevSig && state.account && state.screen !== 'playing') {
+        const active = document.activeElement;
+        const typing = active && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName);
+        if (!typing) renderApp();
+      }
+    }
+  };
+  setInterval(abuseTick, 1000);
 
   // Boot! Wait for Firebase Auth + Firestore live listeners.
   renderApp();

@@ -168,6 +168,23 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "pairId", "members", "authorUid", "authorName", "clanTag", "clanColor", "skinId", "text", "createdAt"]
+    },
+    "AbuseSchedule": {
+      "title": "AbuseSchedule",
+      "description": "Timed automated Admin Abuse sequence (messages, events, coin boosts, FX) executed on all clients at the scheduled timestamp even when the admin is offline.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "startAtMs": { "type": "number" },
+        "durationMin": { "type": "number" },
+        "active": { "type": "boolean" },
+        "stepsJson": { "type": "string", "minLength": 2, "maxLength": 4000 },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "startAtMs", "durationMin", "active", "stepsJson", "createdBy", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -206,6 +223,10 @@
     "/friendMessages/{msgId}": {
       "schema": { "$ref": "#/entities/FriendMessage" },
       "description": "Direct messages between two players scoped by members."
+    },
+    "/abuseSchedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/AbuseSchedule" },
+      "description": "Scheduled automated Admin Abuse sequences managed by admin and executed live on all verified player devices."
     }
   }
 }
