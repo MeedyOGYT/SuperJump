@@ -595,15 +595,898 @@
 
   <div id="profile-modal-root"></div>
 
+<script type="module">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
+  import {
+    getAuth,
+    onAuthStateChanged,
+    createUserWithEmailAndPassword,
+    signInWithEmailAndPassword,
+    sendEmailVerification,
+    sendPasswordResetEmail,
+    reload,
+    signOut as fbSignOut,
+  } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+  import {
+    getFirestore,
+    collection,
+    doc,
+    getDocFromServer,
+    getDocs,
+    setDoc,
+    updateDoc,
+    deleteDoc,
+    writeBatch,
+    query,
+    where,
+    limit,
+    onSnapshot,
+    serverTimestamp,
+    increment,
+  } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
+
+  // Exact public config from firebase-applet-config.json (works on Web AND Electron file://)
+  const FIREBASE_CONFIG = {
+    projectId: 'gen-lang-client-0453752966',
+    appId: '1:280219982429:web:2bf74a0e505abbbde54bb4',
+    apiKey: 'AIzaSyCNg2SH2gf5WVe49diBwDXixhmgHNOIDmE',
+    authDomain: 'gen-lang-client-0453752966.firebaseapp.com',
+    firestoreDatabaseId: 'ai-studio-superjumpgodot4s-46d589c7-a097-4181-a2fa-dd7f3a8282ed',
+    storageBucket: 'gen-lang-client-0453752966.firebasestorage.app',
+    messagingSenderId: '280219982429',
+    measurementId: '',
+    oAuthClientId: '280219982429-3ja3cbn8qqrdnhq9afjsu7lamt85u5gd.apps.googleusercontent.com',
+    recaptchaSiteKey: '',
+  };
+  const ADMIN_EMAIL = 'meedyog.123@web.de';
+  const ALL_EVENT_IDS = [
+    'weihnachten', 'halloween', 'silvester', 'sommerfest', 'ostern', 'eiszeit',
+    'vulkan', 'sternenregen', 'herbststurm', 'fruehling', 'sturmflut', 'meedy_festival',
+  ];
+  const DEFAULT_EVENT_IDS = ['weihnachten'];
+  const OperationType = {
+    CREATE: 'create', UPDATE: 'update', DELETE: 'delete',
+    LIST: 'list', GET: 'get', WRITE: 'write',
+  };
+
+  const app = initializeApp(FIREBASE_CONFIG);
+  const auth = getAuth(app);
+  const db = getFirestore(app, FIREBASE_CONFIG.firestoreDatabaseId);
+
+  function handleFirestoreError(error, operationType, path) {
+    const u = auth.currentUser;
+    const errInfo = {
+      error: error instanceof Error ? error.message : String(error),
+      authInfo: {
+        userId: u?.uid, email: u?.email, emailVerified: u?.emailVerified,
+        isAnonymous: u?.isAnonymous, tenantId: u?.tenantId,
+        providerInfo: u?.providerData?.map((p) => ({ providerId: p.providerId, email: p.email })) || [],
+      },
+      operationType,
+      path,
+    };
+    console.error('Firestore Error: ', JSON.stringify(errInfo));
+    return errInfo;
+  }
+
+  // Mandatory startup connection probe
+  async function testConnection() {
+    try {
+      await getDocFromServer(doc(db, 'test', 'connection'));
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('the client is offline')) {
+        console.error('Please check your Firebase configuration.');
+      }
+    }
+  }
+  testConnection();
+
+  const tsToIso = (val) => {
+    if (!val) return new Date().toISOString();
+    if (typeof val === 'string') return val;
+    if (typeof val.toDate === 'function') return val.toDate().toISOString();
+    if (typeof val.seconds === 'number') return new Date(val.seconds * 1000).toISOString();
+    return new Date().toISOString();
+  };
+  const safeId = (s) => String(s || '').replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 128);
+  const pairIdOf = (a, b) => (a < b ? `${safeId(a)}_${safeId(b)}` : `${safeId(b)}_${safeId(a)}`).slice(0, 128);
+  const mkDocId = (prefix) => safeId(`${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+
+  let authReady = false;
+  let currentUser = null;
+  let isAdminFlag = false;
+  let playersLoaded = false;
+  let currentClubTag = '';
+  let unsubs = [];
+  let clubUnsub = null;
+  let lastError = '';
+
+  const cache = {
+    appState: {
+      enabledEvents: DEFAULT_EVENT_IDS,
+      globalCoinBoost: 1,
+      broadcastId: '',
+      broadcastText: '',
+      broadcastSender: 'MeedyOG',
+      broadcastAtMs: 0,
+    },
+    playersByUid: {},
+    friendships: {},
+    raceRequests: {},
+    activeRaces: {},
+    clubMessages: {},
+    friendMessages: {},
+  };
+
+  function emitChange() {
+    window.dispatchEvent(new CustomEvent('sj-db-change'));
+  }
+
+  function clearListeners() {
+    unsubs.forEach((fn) => { try { fn(); } catch {} });
+    unsubs = [];
+    if (clubUnsub) { try { clubUnsub(); } catch {} clubUnsub = null; }
+    currentClubTag = '';
+  }
+
+  function resetCache() {
+    cache.playersByUid = {};
+    cache.friendships = {};
+    cache.raceRequests = {};
+    cache.activeRaces = {};
+    cache.clubMessages = {};
+    cache.friendMessages = {};
+    playersLoaded = false;
+  }
+
+  function playerFromDoc(id, d) {
+    const uid = String(d.uid || id);
+    return {
+      uid,
+      username: String(d.username || 'Spieler').slice(0, 20),
+      usernameLower: String(d.usernameLower || d.username || 'spieler').toLowerCase().slice(0, 20),
+      coins: Math.max(0, Number(d.coins) || 0),
+      unlockedLevel: Math.max(1, Math.min(100, Number(d.unlockedLevel) || 1)),
+      completedLevels: Array.isArray(d.completedLevels) ? d.completedLevels.slice(0, 100) : [],
+      bestProgress: d.bestProgress && typeof d.bestProgress === 'object' ? { ...d.bestProgress } : {},
+      ownedSkins: Array.isArray(d.ownedSkins) && d.ownedSkins.length ? d.ownedSkins.slice(0, 60) : [0],
+      equippedSkin: Math.max(0, Math.min(59, Number(d.equippedSkin) || 0)),
+      completedEvents: Array.isArray(d.completedEvents) ? d.completedEvents.slice(0, 20) : [],
+      totalLevelWins: Math.max(0, Number(d.totalLevelWins) || 0),
+      clanName: String(d.clanName || '').slice(0, 24),
+      clanTag: String(d.clanTag || '').slice(0, 5),
+      clanColor: String(d.clanColor || '#F59E0B').slice(0, 20),
+      raceWins: Math.max(0, Number(d.raceWins) || 0),
+      raceLosses: Math.max(0, Number(d.raceLosses) || 0),
+      banned: Boolean(d.banned),
+      banReason: String(d.banReason || '').slice(0, 200),
+      isOwner: Boolean(d.isOwner),
+      createdAt: tsToIso(d.createdAt),
+    };
+  }
+
+  function syncClubListener(clanTag) {
+    const clean = String(clanTag || '').trim().toUpperCase().slice(0, 5);
+    if (clean === currentClubTag) return;
+    if (clubUnsub) { try { clubUnsub(); } catch {} clubUnsub = null; }
+    currentClubTag = clean;
+    if (!clean || !currentUser || !currentUser.emailVerified) return;
+    const q = query(collection(db, 'clubMessages'), where('clanTag', '==', clean), limit(60));
+    clubUnsub = onSnapshot(q, (snap) => {
+      const list = [];
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        list.push({
+          id: docSnap.id,
+          sender: String(d.authorName || ''),
+          authorUid: String(d.authorUid || ''),
+          clanTag: String(d.clanTag || ''),
+          clanColor: String(d.clanColor || '#38BDF8'),
+          skinId: Number(d.skinId) || 0,
+          text: String(d.text || ''),
+          timestamp: tsToIso(d.createdAt),
+        });
+      });
+      list.sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp));
+      cache.clubMessages[clean.toLowerCase()] = list;
+      emitChange();
+    }, (err) => {
+      handleFirestoreError(err, OperationType.LIST, 'clubMessages');
+    });
+  }
+
+  function startListeners(user) {
+    clearListeners();
+    const uid = user.uid;
+
+    // 1. Global App State (events, globalCoinBoost, owner broadcast)
+    unsubs.push(onSnapshot(doc(db, 'appState', 'global'), (snap) => {
+      if (snap.exists()) {
+        const d = snap.data();
+        cache.appState = {
+          enabledEvents: Array.isArray(d.enabledEvents)
+            ? d.enabledEvents.filter((id) => ALL_EVENT_IDS.includes(id))
+            : DEFAULT_EVENT_IDS,
+          globalCoinBoost: [1, 2, 3, 5, 10].includes(Number(d.globalCoinBoost)) ? Number(d.globalCoinBoost) : 1,
+          broadcastId: String(d.broadcastId || ''),
+          broadcastText: String(d.broadcastText || ''),
+          broadcastSender: String(d.broadcastSender || 'MeedyOG'),
+          broadcastAtMs: Number(d.broadcastAtMs) || 0,
+        };
+      }
+      emitChange();
+    }, (err) => {
+      handleFirestoreError(err, OperationType.GET, 'appState/global');
+    }));
+
+    // 2. Public non-PII players list (bounded to 100)
+    unsubs.push(onSnapshot(query(collection(db, 'players'), limit(100)), (snap) => {
+      const next = {};
+      snap.forEach((docSnap) => {
+        next[docSnap.id] = playerFromDoc(docSnap.id, docSnap.data());
+      });
+      cache.playersByUid = next;
+      playersLoaded = true;
+      const me = next[uid];
+      syncClubListener(me?.clanTag || '');
+      emitChange();
+    }, (err) => {
+      playersLoaded = true;
+      handleFirestoreError(err, OperationType.LIST, 'players');
+      emitChange();
+    }));
+
+    // 3. Friendships & friend requests involving me
+    unsubs.push(onSnapshot(query(collection(db, 'friendships'), where('members', 'array-contains', uid), limit(100)), (snap) => {
+      const next = {};
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        next[docSnap.id] = { id: docSnap.id, ...d, createdAt: tsToIso(d.createdAt) };
+      });
+      cache.friendships = next;
+      emitChange();
+    }, (err) => {
+      handleFirestoreError(err, OperationType.LIST, 'friendships');
+    }));
+
+    // 4. Race requests involving me
+    unsubs.push(onSnapshot(query(collection(db, 'raceRequests'), where('members', 'array-contains', uid), limit(50)), (snap) => {
+      const next = {};
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        next[docSnap.id] = { id: docSnap.id, ...d, createdAt: tsToIso(d.createdAt) };
+      });
+      cache.raceRequests = next;
+      emitChange();
+    }, (err) => {
+      handleFirestoreError(err, OperationType.LIST, 'raceRequests');
+    }));
+
+    // 5. Active live PvP races involving me (cross-device!)
+    unsubs.push(onSnapshot(query(collection(db, 'activeRaces'), where('members', 'array-contains', uid), limit(30)), (snap) => {
+      const next = {};
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        next[docSnap.id] = { id: docSnap.id, ...d, startedAt: tsToIso(d.startedAt) };
+      });
+      cache.activeRaces = next;
+      emitChange();
+    }, (err) => {
+      handleFirestoreError(err, OperationType.LIST, 'activeRaces');
+    }));
+
+    // 6. Direct messages involving me
+    unsubs.push(onSnapshot(query(collection(db, 'friendMessages'), where('members', 'array-contains', uid), limit(100)), (snap) => {
+      const grouped = {};
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        const pid = String(d.pairId || '');
+        if (!grouped[pid]) grouped[pid] = [];
+        grouped[pid].push({
+          id: docSnap.id,
+          sender: String(d.authorName || ''),
+          authorUid: String(d.authorUid || ''),
+          clanTag: String(d.clanTag || ''),
+          clanColor: String(d.clanColor || '#E879F9'),
+          skinId: Number(d.skinId) || 0,
+          text: String(d.text || ''),
+          timestamp: tsToIso(d.createdAt),
+        });
+      });
+      Object.values(grouped).forEach((arr) => arr.sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp)));
+      cache.friendMessages = grouped;
+      emitChange();
+    }, (err) => {
+      handleFirestoreError(err, OperationType.LIST, 'friendMessages');
+    }));
+  }
+
+  function buildSnapshotDb() {
+    const accounts = {};
+    const bannedUsernames = [];
+    const myUid = currentUser?.uid || '';
+    const friendshipsList = Object.values(cache.friendships);
+
+    Object.values(cache.playersByUid).forEach((p) => {
+      if (p.banned) bannedUsernames.push(p.username);
+      const friends = [];
+      if (p.uid === myUid) {
+        friendshipsList.forEach((fs) => {
+          if (fs.status !== 'accepted') return;
+          const isA = fs.memberA === myUid;
+          const otherUid = isA ? fs.memberB : fs.memberA;
+          const other = cache.playersByUid[otherUid];
+          if (!other) return;
+          friends.push({
+            uid: other.uid,
+            pairId: fs.id,
+            username: other.username,
+            clanTag: other.clanTag,
+            clanColor: other.clanColor,
+            skinId: other.equippedSkin,
+            level: other.unlockedLevel,
+            winsAgainst: isA ? (Number(fs.winsA) || 0) : (Number(fs.winsB) || 0),
+            lossesAgainst: isA ? (Number(fs.winsB) || 0) : (Number(fs.winsA) || 0),
+          });
+        });
+      }
+      accounts[p.username] = { ...p, friends };
+    });
+
+    const friendRequests = friendshipsList
+      .filter((fs) => fs.status === 'pending')
+      .map((fs) => ({
+        id: fs.id,
+        fromUid: fs.fromUid,
+        toUid: fs.toUid,
+        from: cache.playersByUid[fs.fromUid]?.username || fs.fromName,
+        to: cache.playersByUid[fs.toUid]?.username || fs.toName,
+        createdAt: fs.createdAt,
+      }));
+
+    const raceRequests = Object.values(cache.raceRequests)
+      .filter((rr) => rr.status === 'pending')
+      .map((rr) => ({
+        id: rr.id,
+        fromUid: rr.fromUid,
+        toUid: rr.toUid,
+        from: cache.playersByUid[rr.fromUid]?.username || rr.fromName,
+        to: cache.playersByUid[rr.toUid]?.username || rr.toName,
+        levelId: Number(rr.levelId) || 1,
+        createdAt: rr.createdAt,
+      }));
+
+    const activeRaces = {};
+    Object.values(cache.activeRaces).forEach((r) => {
+      activeRaces[r.id] = {
+        id: r.id,
+        levelId: Number(r.levelId) || 1,
+        playerAUid: r.playerAUid,
+        playerBUid: r.playerBUid,
+        playerA: cache.playersByUid[r.playerAUid]?.username || r.playerAName,
+        playerB: cache.playersByUid[r.playerBUid]?.username || r.playerBName,
+        progressA: Number(r.progressA) || 0,
+        progressB: Number(r.progressB) || 0,
+        attemptA: Number(r.attemptA) || 1,
+        attemptB: Number(r.attemptB) || 1,
+        joinedA: Boolean(r.joinedA),
+        joinedB: Boolean(r.joinedB),
+        finishedA: Boolean(r.finishedA),
+        finishedB: Boolean(r.finishedB),
+        settledA: Boolean(r.settledA),
+        settledB: Boolean(r.settledB),
+        winnerUid: String(r.winnerUid || ''),
+        winner: String(r.winnerName || ''),
+        startedAt: r.startedAt,
+      };
+    });
+
+    const friendChats = {};
+    const me = cache.playersByUid[myUid];
+    Object.entries(cache.friendMessages).forEach(([pid, list]) => {
+      const fs = cache.friendships[pid];
+      if (fs && me) {
+        const otherUid = fs.memberA === myUid ? fs.memberB : fs.memberA;
+        const otherName = cache.playersByUid[otherUid]?.username || (fs.fromUid === myUid ? fs.toName : fs.fromName);
+        const x = me.username.toLowerCase(), y = String(otherName || '').toLowerCase();
+        const key = x < y ? `${x}::${y}` : `${y}::${x}`;
+        friendChats[key] = list;
+      }
+      friendChats[pid] = list;
+    });
+
+    const b = cache.appState;
+    const ownerBroadcast = b.broadcastId && b.broadcastText ? {
+      id: b.broadcastId,
+      text: b.broadcastText,
+      sender: b.broadcastSender || 'MeedyOG',
+      timestamp: new Date(b.broadcastAtMs || 0).toISOString(),
+      active: true,
+    } : null;
+
+    return {
+      version: 6,
+      lastUser: me?.username || '',
+      accounts,
+      bannedUsernames,
+      enabledEvents: b.enabledEvents,
+      clubChats: cache.clubMessages,
+      friendChats,
+      ownerBroadcast,
+      friendRequests,
+      raceRequests,
+      activeRaces,
+      globalCoinBoost: b.globalCoinBoost,
+    };
+  }
+
+  onAuthStateChanged(auth, (user) => {
+    authReady = true;
+    currentUser = user || null;
+    isAdminFlag = Boolean(user && user.emailVerified && String(user.email || '').toLowerCase() === ADMIN_EMAIL);
+    lastError = '';
+    if (user && user.emailVerified) {
+      startListeners(user);
+    } else {
+      clearListeners();
+      resetCache();
+    }
+    emitChange();
+  });
+
+  function mapAuthError(err) {
+    const code = err?.code || '';
+    if (code === 'auth/operation-not-allowed') {
+      return 'E-Mail/Passwort-Login ist in der Firebase-Konsole noch nicht aktiviert (Authentication → Anmeldemethode → E-Mail/Passwort).';
+    }
+    if (code === 'auth/email-already-in-use') return 'Diese E-Mail-Adresse ist bereits registriert.';
+    if (code === 'auth/invalid-email') return 'Bitte gib eine gültige E-Mail-Adresse ein.';
+    if (code === 'auth/weak-password') return 'Das Passwort muss mindestens 6 Zeichen lang sein.';
+    if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+      return 'E-Mail oder Passwort ist falsch.';
+    }
+    if (code === 'auth/too-many-requests') return 'Zu viele Versuche. Bitte kurz warten.';
+    if (code === 'auth/network-request-failed') return 'Keine Verbindung zum Server.';
+    return `Anmeldung fehlgeschlagen: ${err?.message || err}`;
+  }
+
+  function sanitizeBestProgress(bp) {
+    const out = {};
+    if (!bp || typeof bp !== 'object') return out;
+    Object.entries(bp).slice(0, 100).forEach(([k, v]) => {
+      const id = String(parseInt(k, 10));
+      if (id !== 'NaN') out[id] = Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+    });
+    return out;
+  }
+
+  window.SJCloud = {
+    isReady: () => authReady,
+    isPlayersLoaded: () => playersLoaded,
+    getAuthUser: () => currentUser,
+    isAdminUser: () => isAdminFlag,
+    getLastError: () => lastError,
+    getMyUid: () => currentUser?.uid || '',
+    getMyPlayer: () => (currentUser ? cache.playersByUid[currentUser.uid] || null : null),
+    findPlayerByName: (name) => {
+      const t = String(name || '').trim().toLowerCase();
+      return Object.values(cache.playersByUid).find((p) => p.usernameLower === t || p.username.toLowerCase() === t) || null;
+    },
+    getSnapshotDb: buildSnapshotDb,
+    needsProfile: () => Boolean(currentUser && currentUser.emailVerified && playersLoaded && !cache.playersByUid[currentUser.uid]),
+
+    async signInEmail(email, password) {
+      lastError = '';
+      const cleanEmail = String(email || '').trim();
+      try {
+        await signInWithEmailAndPassword(auth, cleanEmail, String(password || ''));
+        return { ok: true };
+      } catch (err) {
+        const msg = mapAuthError(err);
+        lastError = msg;
+        emitChange();
+        return { ok: false, error: msg };
+      }
+    },
+
+    async registerEmail(email, password) {
+      lastError = '';
+      const cleanEmail = String(email || '').trim();
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, cleanEmail, String(password || ''));
+        try {
+          await sendEmailVerification(cred.user);
+        } catch (vErr) {
+          console.warn('Verification email error:', vErr);
+        }
+        return { ok: true };
+      } catch (err) {
+        const msg = mapAuthError(err);
+        lastError = msg;
+        emitChange();
+        return { ok: false, error: msg };
+      }
+    },
+
+    async resendVerificationEmail() {
+      if (!auth.currentUser) return { ok: false, error: 'Nicht angemeldet.' };
+      try {
+        await sendEmailVerification(auth.currentUser);
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: mapAuthError(err) };
+      }
+    },
+
+    async refreshAuthUser() {
+      if (!auth.currentUser) return { ok: false, error: 'Nicht angemeldet.' };
+      try {
+        await reload(auth.currentUser);
+        currentUser = auth.currentUser;
+        if (currentUser.emailVerified) {
+          await currentUser.getIdToken(true);
+          isAdminFlag = String(currentUser.email || '').toLowerCase() === ADMIN_EMAIL;
+          lastError = '';
+          startListeners(currentUser);
+          emitChange();
+          return { ok: true, verified: true };
+        }
+        emitChange();
+        return { ok: true, verified: false };
+      } catch (err) {
+        return { ok: false, error: mapAuthError(err) };
+      }
+    },
+
+    async resetPassword(email) {
+      const cleanEmail = String(email || '').trim();
+      if (!cleanEmail) return { ok: false, error: 'Bitte gib zuerst deine E-Mail-Adresse ein.' };
+      try {
+        await sendPasswordResetEmail(auth, cleanEmail);
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: mapAuthError(err) };
+      }
+    },
+
+    async signOut() {
+      clearListeners();
+      resetCache();
+      await fbSignOut(auth);
+      emitChange();
+    },
+
+    async createProfile(rawUsername) {
+      if (!currentUser || !currentUser.emailVerified) return { ok: false, error: 'Bitte zuerst deine E-Mail bestätigen.' };
+      const username = String(rawUsername || '').trim();
+      if (username.length < 3 || username.length > 20) return { ok: false, error: 'Der Spielername muss 3 bis 20 Zeichen lang sein.' };
+      if (!/^[a-zA-Z0-9_\- äöüÄÖÜß]+$/.test(username)) return { ok: false, error: 'Nur Buchstaben, Zahlen, Leerzeichen, _ und - erlaubt.' };
+      const lower = username.toLowerCase();
+      const taken = Object.values(cache.playersByUid).some((p) => p.usernameLower === lower && p.uid !== currentUser.uid);
+      if (taken) return { ok: false, error: 'Dieser Spielername ist bereits vergeben.' };
+      const owner = isAdminFlag;
+      const uid = currentUser.uid;
+      const playerDoc = {
+        uid, username, usernameLower: lower,
+        coins: 150, unlockedLevel: 1, completedLevels: [], bestProgress: {},
+        ownedSkins: [0], equippedSkin: 0, completedEvents: [], totalLevelWins: 0,
+        clanName: '', clanTag: '', clanColor: '#F59E0B',
+        raceWins: 0, raceLosses: 0,
+        banned: false, banReason: '', isOwner: owner,
+        createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+      };
+      const privateDoc = {
+        uid, email: String(currentUser.email || '').slice(0, 160),
+        createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+      };
+      try {
+        const batch = writeBatch(db);
+        batch.set(doc(db, 'players', uid), playerDoc);
+        batch.set(doc(db, 'playerPrivate', uid), privateDoc);
+        await batch.commit();
+        cache.playersByUid[uid] = playerFromDoc(uid, { ...playerDoc, createdAt: new Date().toISOString() });
+        emitChange();
+        return { ok: true, account: buildSnapshotDb().accounts[username] };
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, `players/${uid}`);
+        return { ok: false, error: 'Profil konnte nicht gespeichert werden.' };
+      }
+    },
+
+    updatePlayerLocalAndRemote(uid, patch) {
+      const cur = cache.playersByUid[uid];
+      if (!cur) return;
+      const cleanPatch = {};
+      const allowed = isAdminFlag
+        ? ['username', 'usernameLower', 'coins', 'unlockedLevel', 'completedLevels', 'bestProgress', 'ownedSkins', 'equippedSkin', 'completedEvents', 'totalLevelWins', 'clanName', 'clanTag', 'clanColor', 'raceWins', 'raceLosses', 'banned', 'banReason']
+        : ['username', 'usernameLower', 'coins', 'unlockedLevel', 'completedLevels', 'bestProgress', 'ownedSkins', 'equippedSkin', 'completedEvents', 'totalLevelWins', 'clanName', 'clanTag', 'clanColor', 'raceWins', 'raceLosses'];
+      allowed.forEach((k) => {
+        if (patch[k] !== undefined) cleanPatch[k] = patch[k];
+      });
+      if (cleanPatch.coins !== undefined) cleanPatch.coins = Math.max(0, Math.min(999999999, Math.round(Number(cleanPatch.coins) || 0)));
+      if (cleanPatch.unlockedLevel !== undefined) cleanPatch.unlockedLevel = Math.max(1, Math.min(100, Math.round(Number(cleanPatch.unlockedLevel) || 1)));
+      if (cleanPatch.completedLevels !== undefined) cleanPatch.completedLevels = Array.from(new Set(cleanPatch.completedLevels.map((x) => Math.round(Number(x))))).slice(0, 100);
+      if (cleanPatch.ownedSkins !== undefined) cleanPatch.ownedSkins = Array.from(new Set(cleanPatch.ownedSkins.map((x) => Math.round(Number(x))))).filter((x) => x >= 0 && x <= 59).slice(0, 60);
+      if (cleanPatch.equippedSkin !== undefined) cleanPatch.equippedSkin = Math.max(0, Math.min(59, Math.round(Number(cleanPatch.equippedSkin) || 0)));
+      if (cleanPatch.completedEvents !== undefined) cleanPatch.completedEvents = Array.from(new Set(cleanPatch.completedEvents.map(String))).slice(0, 20);
+      if (cleanPatch.bestProgress !== undefined) cleanPatch.bestProgress = sanitizeBestProgress(cleanPatch.bestProgress);
+      if (cleanPatch.clanName !== undefined) cleanPatch.clanName = String(cleanPatch.clanName || '').slice(0, 24);
+      if (cleanPatch.clanTag !== undefined) cleanPatch.clanTag = String(cleanPatch.clanTag || '').toUpperCase().slice(0, 5);
+      if (cleanPatch.clanColor !== undefined) cleanPatch.clanColor = String(cleanPatch.clanColor || '#F59E0B').slice(0, 20);
+      if (cleanPatch.banReason !== undefined) cleanPatch.banReason = String(cleanPatch.banReason || '').slice(0, 200);
+      if (!Object.keys(cleanPatch).length) return;
+      cache.playersByUid[uid] = { ...cur, ...cleanPatch };
+      if (uid === currentUser?.uid && cleanPatch.clanTag !== undefined) syncClubListener(cleanPatch.clanTag);
+      updateDoc(doc(db, 'players', uid), { ...cleanPatch, updatedAt: serverTimestamp() })
+        .catch((err) => handleFirestoreError(err, OperationType.UPDATE, `players/${uid}`));
+    },
+
+    async adminUpdateAppState(patch) {
+      if (!isAdminFlag) return;
+      const next = {
+        enabledEvents: patch.enabledEvents !== undefined ? patch.enabledEvents.slice(0, 20) : cache.appState.enabledEvents,
+        globalCoinBoost: patch.globalCoinBoost !== undefined ? Number(patch.globalCoinBoost) : cache.appState.globalCoinBoost,
+        broadcastId: patch.broadcastId !== undefined ? safeId(patch.broadcastId).slice(0, 64) : cache.appState.broadcastId,
+        broadcastText: patch.broadcastText !== undefined ? String(patch.broadcastText).slice(0, 220) : cache.appState.broadcastText,
+        broadcastSender: patch.broadcastSender !== undefined ? String(patch.broadcastSender).slice(0, 40) : cache.appState.broadcastSender,
+        broadcastAtMs: patch.broadcastAtMs !== undefined ? Number(patch.broadcastAtMs) : cache.appState.broadcastAtMs,
+      };
+      cache.appState = next;
+      emitChange();
+      try {
+        await setDoc(doc(db, 'appState', 'global'), { ...next, updatedAt: serverTimestamp() });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, 'appState/global');
+      }
+    },
+
+    async adminGiftAllCoins(amt) {
+      if (!isAdminFlag) return 0;
+      const amount = Math.max(0, Math.round(Number(amt) || 0));
+      if (!amount) return 0;
+      const uids = Object.keys(cache.playersByUid);
+      try {
+        const batch = writeBatch(db);
+        uids.forEach((u) => {
+          batch.update(doc(db, 'players', u), { coins: increment(amount), updatedAt: serverTimestamp() });
+        });
+        await batch.commit();
+        return uids.length;
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, 'players');
+        return 0;
+      }
+    },
+
+    async adminDeletePlayer(uid) {
+      if (!isAdminFlag || !uid) return;
+      const target = cache.playersByUid[uid];
+      if (!target || target.isOwner) return;
+      try {
+        const batch = writeBatch(db);
+        batch.delete(doc(db, 'players', uid));
+        batch.delete(doc(db, 'playerPrivate', uid));
+        await batch.commit();
+        delete cache.playersByUid[uid];
+        emitChange();
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, `players/${uid}`);
+      }
+    },
+
+    async adminClearCollection(colName) {
+      if (!isAdminFlag) return;
+      try {
+        const snap = await getDocs(query(collection(db, colName), limit(200)));
+        if (snap.empty) return;
+        const batch = writeBatch(db);
+        snap.forEach((d) => batch.delete(d.ref));
+        await batch.commit();
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, colName);
+      }
+    },
+
+    async sendFriendRequest(targetUid, targetName) {
+      const me = this.getMyPlayer();
+      if (!me || !targetUid || targetUid === me.uid) return;
+      const pid = pairIdOf(me.uid, targetUid);
+      const [memberA, memberB] = me.uid < targetUid ? [me.uid, targetUid] : [targetUid, me.uid];
+      const payload = {
+        id: pid, memberA, memberB, members: [memberA, memberB],
+        fromUid: me.uid, toUid: targetUid, fromName: me.username, toName: targetName,
+        status: 'pending', winsA: 0, winsB: 0,
+        createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+      };
+      try {
+        await setDoc(doc(db, 'friendships', pid), payload);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, `friendships/${pid}`);
+      }
+    },
+    async acceptFriendship(pairId) {
+      try {
+        await updateDoc(doc(db, 'friendships', pairId), { status: 'accepted', updatedAt: serverTimestamp() });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `friendships/${pairId}`);
+      }
+    },
+    async deleteFriendship(pairId) {
+      try {
+        await deleteDoc(doc(db, 'friendships', pairId));
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, `friendships/${pairId}`);
+      }
+    },
+    async recordFriendshipWin(otherUid, won) {
+      const me = this.getMyPlayer();
+      if (!me || !otherUid) return;
+      const pid = pairIdOf(me.uid, otherUid);
+      const fs = cache.friendships[pid];
+      if (!fs || fs.status !== 'accepted') return;
+      const isA = fs.memberA === me.uid;
+      const winnerIsA = won ? isA : !isA;
+      const patch = winnerIsA ? { winsA: (Number(fs.winsA) || 0) + 1 } : { winsB: (Number(fs.winsB) || 0) + 1 };
+      try {
+        await updateDoc(doc(db, 'friendships', pid), { ...patch, updatedAt: serverTimestamp() });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `friendships/${pid}`);
+      }
+    },
+
+    async sendRaceRequest(targetUid, targetName, levelId) {
+      const me = this.getMyPlayer();
+      if (!me || !targetUid || targetUid === me.uid) return;
+      const rid = mkDocId('rr');
+      const payload = {
+        id: rid, fromUid: me.uid, toUid: targetUid, fromName: me.username, toName: targetName,
+        members: [me.uid, targetUid], levelId: Math.max(1, Math.min(100, Number(levelId) || 1)),
+        status: 'pending', raceId: '', createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+      };
+      try {
+        await setDoc(doc(db, 'raceRequests', rid), payload);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, `raceRequests/${rid}`);
+      }
+    },
+    async acceptRaceRequest(reqId) {
+      const rr = cache.raceRequests[reqId];
+      const me = this.getMyPlayer();
+      if (!rr || !me) return null;
+      const raceId = mkDocId('race');
+      const raceData = {
+        id: raceId, levelId: Number(rr.levelId) || 1,
+        playerAUid: rr.fromUid, playerBUid: rr.toUid,
+        playerAName: rr.fromName, playerBName: rr.toName,
+        members: [rr.fromUid, rr.toUid],
+        progressA: 0, progressB: 0, attemptA: 1, attemptB: 1,
+        joinedA: false, joinedB: true, finishedA: false, finishedB: false,
+        settledA: false, settledB: false, winnerUid: '', winnerName: '',
+        startedAt: serverTimestamp(), updatedAt: serverTimestamp(),
+      };
+      try {
+        const batch = writeBatch(db);
+        batch.set(doc(db, 'activeRaces', raceId), raceData);
+        batch.update(doc(db, 'raceRequests', reqId), { status: 'accepted', raceId, updatedAt: serverTimestamp() });
+        await batch.commit();
+        cache.activeRaces[raceId] = { ...raceData, startedAt: new Date().toISOString() };
+        delete cache.raceRequests[reqId];
+        emitChange();
+        return cache.activeRaces[raceId];
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, `activeRaces/${raceId}`);
+        return null;
+      }
+    },
+    async deleteRaceRequest(reqId) {
+      try {
+        await deleteDoc(doc(db, 'raceRequests', reqId));
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, `raceRequests/${reqId}`);
+      }
+    },
+
+    updateRaceProgress(raceId, pct, attempt, joined = true) {
+      const me = this.getMyPlayer();
+      const r = cache.activeRaces[raceId];
+      if (!me || !r) return;
+      const isA = r.playerAUid === me.uid;
+      const patch = isA
+        ? { progressA: Math.max(0, Math.min(100, Math.round(pct))), attemptA: Math.max(1, Math.round(attempt)), joinedA: Boolean(joined) }
+        : { progressB: Math.max(0, Math.min(100, Math.round(pct))), attemptB: Math.max(1, Math.round(attempt)), joinedB: Boolean(joined) };
+      Object.assign(r, patch);
+      updateDoc(doc(db, 'activeRaces', raceId), { ...patch, updatedAt: serverTimestamp() })
+        .catch((err) => handleFirestoreError(err, OperationType.UPDATE, `activeRaces/${raceId}`));
+    },
+    finishRacePlayer(raceId, won) {
+      const me = this.getMyPlayer();
+      const r = cache.activeRaces[raceId];
+      if (!me || !r) return;
+      const isA = r.playerAUid === me.uid;
+      const patch = isA
+        ? { finishedA: true, settledA: true, progressA: won ? 100 : (Number(r.progressA) || 0) }
+        : { finishedB: true, settledB: true, progressB: won ? 100 : (Number(r.progressB) || 0) };
+      if (won && !r.winnerUid) {
+        patch.winnerUid = me.uid;
+        patch.winnerName = me.username;
+      }
+      Object.assign(r, patch);
+      updateDoc(doc(db, 'activeRaces', raceId), { ...patch, updatedAt: serverTimestamp() })
+        .catch((err) => handleFirestoreError(err, OperationType.UPDATE, `activeRaces/${raceId}`));
+    },
+    forfeitRace(raceId) {
+      const me = this.getMyPlayer();
+      const r = cache.activeRaces[raceId];
+      if (!me || !r) return;
+      const isA = r.playerAUid === me.uid;
+      const oppUid = isA ? r.playerBUid : r.playerAUid;
+      const oppName = isA ? r.playerBName : r.playerAName;
+      const patch = isA ? { settledA: true } : { settledB: true };
+      if (!r.winnerUid) { patch.winnerUid = oppUid; patch.winnerName = oppName; }
+      Object.assign(r, patch);
+      updateDoc(doc(db, 'activeRaces', raceId), { ...patch, updatedAt: serverTimestamp() })
+        .catch((err) => handleFirestoreError(err, OperationType.UPDATE, `activeRaces/${raceId}`));
+    },
+
+    async sendClubMsg(text) {
+      const me = this.getMyPlayer();
+      const tag = String(me?.clanTag || '').trim().toUpperCase().slice(0, 5);
+      const clean = String(text || '').trim().slice(0, 300);
+      if (!me || !tag || !clean) return;
+      const id = mkDocId('cm');
+      try {
+        await setDoc(doc(db, 'clubMessages', id), {
+          id, clanTag: tag, authorUid: me.uid, authorName: me.username,
+          clanColor: me.clanColor || '#38BDF8', skinId: me.equippedSkin || 0,
+          text: clean, createdAt: serverTimestamp(),
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, `clubMessages/${id}`);
+      }
+    },
+    async deleteClubMsg(msgId) {
+      try {
+        await deleteDoc(doc(db, 'clubMessages', msgId));
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, `clubMessages/${msgId}`);
+      }
+    },
+    async sendFriendMsg(otherName, text) {
+      const me = this.getMyPlayer();
+      const other = this.findPlayerByName(otherName);
+      const clean = String(text || '').trim().slice(0, 300);
+      if (!me || !other || !clean) return;
+      const pid = pairIdOf(me.uid, other.uid);
+      const id = mkDocId('fm');
+      const [mA, mB] = me.uid < other.uid ? [me.uid, other.uid] : [other.uid, me.uid];
+      try {
+        await setDoc(doc(db, 'friendMessages', id), {
+          id, pairId: pid, members: [mA, mB],
+          authorUid: me.uid, authorName: me.username,
+          clanTag: me.clanTag || '', clanColor: me.clanColor || '#E879F9',
+          skinId: me.equippedSkin || 0, text: clean, createdAt: serverTimestamp(),
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, `friendMessages/${id}`);
+      }
+    },
+    async deleteFriendMsg(msgId) {
+      try {
+        await deleteDoc(doc(db, 'friendMessages', msgId));
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, `friendMessages/${msgId}`);
+      }
+    },
+  };
+</script>
+
 <script>
 (() => {
   'use strict';
 
   const LOGO_SRC = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBAUEBAYFBQUGBgYHCQ4JCQgICRINDQoOFRIWFhUSFBQXGiEcFxgfGRQUHScdHyIjJSUlFhwpLCgkKyEkJST/2wBDAQYGBgkICREJCREkGBQYJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCT/wAARCAFAAUADASIAAhEBAxEB/8QAHQAAAAcBAQEAAAAAAAAAAAAAAAECAwQFBgcICf/EAFUQAAEDAwEFBAUGBwoLCQEAAAEAAgMEBREGBxIhMVETQWGBCCJxkaEUIzJCUrFydJKys8HRFRYmM0NTYmSCoiQnN0RjZXN1o8LhFyU1NjhFVMPwg//EABwBAAIDAQEBAQAAAAAAAAAAAAMEAQIFBgAHCP/EAD0RAAEDAgQBCgUCBQQCAwAAAAEAAgMEEQUSITFRBhMiQWFxgZGhsRQywdHwQuEHFSNSciQlM2Jz8TRjov/aAAwDAQACEQMRAD8A8vIBHhBdGhBBBAIiei9ey8jyAkEkoIIZddeQQQAJOACSeis6Kzufh9QS0fYHM+1EhgfM7KwK8cTnmzQoVLRzVb92JuepPILQW+zwUmHu+dl+0eQ9gT7BFTRYAbGxvcFFnuLnAshy0fa7yugpqCGmGeTVy1YoYoBmfqVPqK6KlGCd5/2R+tVNTWTVTvXOGjk0cgmeJPFEizTufp1Kk1U+TTYIYQRospVLIAIIZwk7yi6hGgSAMk4CQ6QN8T0TLnF/P3IL5g3ZVLkuScngzh4pnCW1hccNBJ8FKipA3jJxP2UvZ0huUFx6yVHhpnzcRwb1KnQUzIvojj3uPNONx3cksKQ9sfyb8UlLVW0Yja0N5Jxoyia1OAIDnk7rOc4k3KDQjQ5A5PAKL8ubLL2NMO0d3v8AqtH61QlQ1hdspSCAGO/KC8qoInOaxpc4gAcye5Rqu5Q0uW535Psju9qpaqsmq3Zkd6vc0cgqF9kxDTOfqdArCrvIGWUwyftkfcFVPe6Rxc9xc48yUlBCJJ3WlHE1gs1BADPADJT0FJJPxAw37RVnT0kcHIZd9o81ZrCVV8zW96iU1tc/1pstH2RzKsoo2xN3WNDR0CMBKARQ0BIySudulNCW0ZQZHlOtaArJYlE1nVOtCJoyltCkIRKx6HJESi5oJdZdFdAnKJGg1pccNBJ6BD1JXkSep6SSoPqjDe9x5KTTW8fSl4/0QrFgDB3ADuWnTYcX9KTQJiKC+rkmjooqYZaMv+0eaffUNj4D1nJh8pPAcAmltNDY25YxZOCQMGViVJI+U5ccptKwiwhO11KCSSiRYSsInENGSUN2mqqiwkF4HLmkukLuA5Ikq6UdSEX8Eec80ku6I8Eo2ROecNGShFxOyrcprdT0VM543neq3qU41kcX0sPd07ggXueeJ8kMlrN9ShPmDe9OM3IxusHn3lKbxSWNTzGID5XO3WfLKXbo2MynWsQY3gimqIqZuZHYPcBzKpfilblxsE6Ao9VcIaXIJ33/AGW/rVfU3SWfLY/m2eHM+ahBpJwBknuCGZOoJmKl63p+WqqbhIIhyJ4Mby81c0dKykiDG8SeLndSmrfRCkjLn47Rw9Y9B0TVXdmR5ZBh7vtHkP2qWi2pUSEyHm4xoFNmnjp2b8rw0fEqnq7vJNlkOY2de8qJLLJM8vkcXO6lIwqucSjw0zWau1KSglYUmChfJ6z8tb8SoYwu0CZLgBcqMxjpHbrASVPpre1vrS+sencpUUDYm4a0AJ0BNMp7alKyTE6BJa3A4BKASmtynWQkovNnqShKbYwlPsjwnGxhqPCqWWQHPuiAwjAQ5JL5WRDLnY/WqKlidk6BhJknjhHrHj0HNQZK578iMbo696baCTklVzcEQQ9blRBBGxjnnDRkqbBRBvF+HHp3BVhp3ynoreawu2UeGmfNx+i3qVPgp2RD1Rx695TrIiQSBwHelgALbpqJsevWm44g3VADCInKUiwnexFSCEMJWEN1UIUWSMI8JUm7AMynBPJo+kf2KLLM6XgBut6BLTTtj0O6G97Wb7pT5gODOJ69yZ9ZxyeKU1meaW1iz3PdIdUqXlxSA1KDU41mUkzNZwZhx69yk5Wi7lBcBujEYaMvO6PiURmJG6wbrfiU3xecuOSlsalnzk6N0CBJMToETW5T0bEbGeCea0AZPBASbnoMYnC5kTd57g0dSos1e2PhEN93U8lXyySTO3nuLj9yjNZeZCXb6BTKi6ni2AYH2jz8lAc5zyXOJcTzJR7qLCoblNsY1mjUlT6URUTe2n4ykeqzvA6qEDunI5hA5cSSSSe8qzW2VnMLhZPVVfLU5BO6z7I/Wo3NLDMq0tmm7hcgHxQFkX87J6rfLr5JiKmkldlaLlM09K95yRNuexVAaSnYqaSY+qOHU8lqamwUFmpg6Zxqqp/BgPBo8cd/mq9sY6LQOFOiNpd+CtVwOpjkf83solPRMi443ndSpTY8J1sadZEmWU4boAspzid0wI04yEnuUllPnu4KQyIN5BEFPdBJUWOnwOKdDABgcE9u8E1I9rASSAFDow0IBN0gjATMkzWA5IAHeVHnrwctj4+KhuL5DlxJWZNKNmqzISdSpEtdnIiH9oqP6zzvOJJ8UbWJxrEpqUcZW7ImNTzGomtTrGryE5ygQwBg3Wt/6qxit25H2tSezZ3N+sVYspaa2xdo71n/AGjzJ8FXVFQ+pfvO5dw6LrGU7YhrvwXammbAOnq7h901JJvnDWhjByaEjCVhDC8Qlzcm6QjwnYoHzO3WNJKTPU01FluRUTD6oPqt9p71R5axuZ5sF7KAMztAg2Elpe4hkY5vdwCjS17WZbTAj/SOHHyHco1RVS1bt6V+ccgOAHsCQ1uVkT15d0Y9Bx6/2SEtV1RocXEkkknmT3pxjUbWJwANGScJJo6yks9yia1G97Yhx4noE0+oPJnDxTOC4qHTgaMVsyW+V0nDkOgRtagxmE41qWuXG5QXORsanWMSC9kY4nj0TL53vyB6o8FOyHYuUl9RHFwHrO6DuUSWeSX6R4dBySQEC1RYlEawBIwglYScK7YyUVrSURKLGU9FTyTSNjjY573HDWtGST4BbezbKLlNE2rvk8VlpHcR23GZ4/oxjj78JqKkc82aE/S0Ms7ssbblYMRk8FrLFszvl2jFTNE23UZ49vVerkeDeZ+C6BbKfTmmWj9xbWKiqb/n1b6789Wt5NRVdfVXCQvqZnyHoTwHsC6CkwBx6U2gXX0HJcfNUnwH3VPSaTsdlI7IG4VDf5aYeqD4N5fenbhWMpKd9TOfVbyaO89wClO3WMc97g1jRlzjyA6rE3q7G6VXq5bAzhG09/ifErcdzVHHliGq1MSnhwunywtAJ2H1PFQ6qqlrqh08py53IdwHcAiY1OQ0c8v0IXu8cYCnQWapd9PcZ7Tn7lnR0skhzWJXzz4WoqHFwaST1qHGzKkxxgd2VMfb4KVmZpnOceTWjGU2yMEkhu6OmcozqMx/Ok6ykdTaSkX4daJjMhOCPgU3PUw0gzI71u5o5lVVTXz1eWj5uP7I7/aUjPOyPTcrKcS7ZSay4xRZZH844dOQVXLJLO7Lznw7k9FSudyCn01okk5MJWU8SznsVDKyPcqpbAeiW2A9FqKfTUzxwjPuTk2mKiJpJidj2L38ufa9kqcSiva6ywiI7kYZ4K1nt7oSQWlVtTUR0+Rned0CUkhLN0xHJznyogxMT3GGnBA+cf0HL3qDVVk02Rndb9kKJhJudwTsdNfV60lRO+okL3n2DuCawlgZ4AZKmwWx7ml857Jg4nPPH6l2gaXarrmxvmcbaqAyNz3brQST3BPyQQUUfa1kob0YOZTVbfqeka6G3sa53IyHl/1+5UMs8lRIZJXue88ySs2pxCOLox9I+n7peaeKHRvSd6fup9ZeJJ2mKAdhD0bzd7SoDQiaMp5jFhSzvldmebrHmndIbvKDWJ1rEWWxjLj5Jp8zncB6oQr2S2pTxlazgOJTTnF5y4pDRnkFZWqxXC7v3aSmfI3vfyYPaTwVmRvlOVoTFPSyTODImkk8FXhuUtsa2zNGW6x0bq6+VJlDeUUXAOP2c8yfcsxcrj8ul3mQx08LeEcMYw1g/WepTM1CYG/1TY8FoV+ESULB8SQHnZu5txPD3UMYA4pJkPJvDxQwSgGpK3BYuiSG54lHhL3UMYV2REqwudk3uoJ6CmnqpBFTxPlefqtGSrqi0yxmH3GfH+hhILvN3IeWVqUmFzTmzG3T9NQyzbDTj1KhgppaqZsMEb5ZHHAYxpJPkFq7XoEMIlvta2iZz+TwgSTu8COTfM+SsaWVlFGYqGFlIwjBMf0ne13MpbHLqaXk21ovMfALpKPC4GaydI+Q+59Fc26uorCwx2C3xULiMGpf85UP/tnl7AAm3zy1EjpJpHyPdzc85J81CjKkxDK2o6aKAWjbZdVSANAa0WHYpDAnmMycc1GkqaekbvVNRDCP9I8NVTedQxvg+S26XfMgxJKARgdB7eqE6Vt7A3KemrYaVhdIdR1dZ8ExqK6NrHGhp3EwsPzjmnhIR3ewKNQ0DIgHlgB7uCbpadkDBJKWtHdvHCeN1o2nAna93RnrH4IsUcbOlIRmXGyT89KaipIBO3YrBgUaruLKcmKLD5fg32qurLwS3che2EHm97g0+XFRY623U7cyXCDe6NDnn4D9aFV4hFECC4DxCzcRx7m2mOmFzxt7KeM8Zp38e9zlHnr3yDcpmlo+2Rx8k1++CwNOZjcKxw5NY1kTfiSfgn5dTMoqUVUGki2AuDWz1skr2E9PVDW58FyVVisLj8/kuKldPI7MWkk8bD3KhRUUkjzvZLieZ71orRoi43EB0NHO9vUMOPeotRruKLTtLU2mKCjvtRMYZW08YxExvIsDs4L95o/snqte7Y5rW5t/hHrOCEkDeg7aaoezPcWgBoPhlI/GQtNo2FxWZVTSRszTPbELka6k24D90xHpK22ob13u1tocc2y1LN78kEn4J0ap2e2ccbjPXvHdS07iD5uwFnv+y610e0e36ZqLjV1dJNRvqpZY2NheS1j3bo+lgeoOJ6rZ0egtHUuHRadZM4fWrKmSU+4Fo+CLDUVU9xE0Cy2sG5ES45D8RHMXM46NHlYlU8u2zT9L6tu03LKe51TOG/BoP3o6LbCaiZjrtpyGO2SHcc+KN4cM94c7gT4d611LR0dBwoLbbqID/wCPSsaffjPxTV1pmXaklpa1vbwyDDmPOR5dD4ptlHUHV79fFdVF/B6j5s53dK3Fx17ydPJZ3VtihqaVlxtUrKignG9HNHyPgehHeFzGvpDE9wIwtnoavlsGt6jSL5n1FtrJDCY5OOHluWPHRw4AnvCh6mtjKeslDsHBPDuQXMNUw/3DdfPYKabDqx2Hym9tj2XI17RZYY0z5DwGB1Kdjp2Q8uLupU6fAJHcopSraZkZ4ldZAwALQVNXb7G3j85Pjg0cXf8AQLM3K9VNyJD3bkXdG3l59VBe8vcXOcXE8yTxKbJyl6vEZJuiNG8FoVWIvlGRoyt4D68UrOUpoyktCcBaznxPRZt1lOKcY3HEoOnA4M4nqmyXP58uiNrF4XOyHbihguOTxKs7Pp243l+KSnc5meMruDG+f7FbWFuk6TdkuFTPVTDjuugcIx5d/n7ls4dZafDGsZWsjaBgN7NzQPLC2qHDI39KZ4HZddhg2AUk1pKyoa0cA4X+w9VAs2z2gogJK93yyXnu8ox5cz5rQV1bR2WgdPMWwwRjDWtAGT3NA6qG7V9jbE+QXGJ26M7rQd4+AGOaxNRNdtdXdkNLTyP4kQwN5Rt73OPIeJK6C8NMzLTgX/N11mJYzheA0h+Cylx4EHxcf3UK+Xupv1YZpctjbwiiB4MH7epUGGllqJBFDE+WQ8mMaXE+QXW7XozRWmqRjtQ19LWVo4yN7Y7jT0DG8T7TzTN42oUNtjdR6QttPSjl8p7ENJ/BaPvd7ljOonzOzO1JXwSp5ST19Q50MbnknVx0b5/YLBO0ZdqamFVcYWWyA8n1juzc78Fn0neQVRLFHG4hjy9o5OxjPkrC5VNyu1S+qrJJ5pXn1pZifvPcmGNttOd6srmPP83Ec+8hWGGsb85A7SQFtUVLNKLykD0Hr+diiw081U/cgic89+By9p7lbUmn4mevWSF5/m4zgebv2Jl+qaGnZ2dNDI5g5AAMCjDU1ZVSCGjo2ukdya0GRx8gnYpcIpdZZM54AG354rdiZSw7nMVoo92GPsoWNij+ywYz7evmjzgZPAeKZtmgtqGo/Wt+l746M8nikdEz8pwA+KOxbHtaam13VaIkEFHeqWD5TPHW1Hqxsww/SZvZOHt4BFk5aUkQywRmw7h7XR3YiP0hFJdaGn/jauFp6B2T8FEl1db4f4ts0x8Buj4rslp9CS7SFpu2r6GnH1m0lK+X3Fxb9y2do9DDRNIQ65Xi+V7hza18cLD5BpPxWJUct6h+kYDfC/v9lQ4nN+kALy3Nrqp4impYYvF5Lz+oKuqNT3er9V9bKAfqxncHuC65tz9Hms2Xzfvn08HV+nGyNc9k4D30bi4YbID9OMnADvHB7ieo6Du1k1DpyivVmtlvoBM3dkhp6ZjOxlbwezIGefEeBCz24rVVpsZT+dgXNcouVNRhsImkDnNJtobAd68t22w6kuDt+hsNxrJDykbSySfHGFcT7PNoEFBUV9TaKukpqeJ00j5HMj3WtGTwznkvVr5pX/Sle4eLiVnNecNFX/8A3fP+YUYNmaw/1Dbs0XAx/wAQp552RRRABxA1JO57LLzzpLZPqbW9qbd6Wqt8FG6V0QlrKndJc3GcNAJ7wru9bC6mwafuF1qtS0sslJA6bsKaCQh+O7edu49uCt/sRP8Aivovx+q/5FabQf8AyTfvxKT7kOKDnIOdc43sU3X8pqxmJ/BssG5gNtbEhct2R7MNP6xsNZeb1Nci6nrBTMgpZGMDhuB2SS0nvPJa/UmzPRdm0reKmisTvlMVHK+OaeqklcxwacEDIbnyTPo/OA0PdR/rRv6ELVa246Pvg/qM35pU0tPG+nMjhc6pTF8WrG4v8M2Qhgc3QacFE2V0tHRbO9PVVNQUMdVPDK+Wp+TRmV5EzwMvIzyAUnaLa59WaPudBLJJPM2Lt6cOcTiSP1gB0yN4eaj7MHf4tdOeEM36d60rXbrg4cwcpulp2PpgLbhYeKV00WKPkDj0HkjwK83bHLA2/wCv7a2aPfpaJxrpweRZH6wB9rt0ea9LSudNI+R/F73Fzj1JWQ0DodmkblqasEe6yuqxFSHH+bj5w48N5zW/2FsG8UPDYTGwuduT7I/K3FW1tS0RHotAt46/suaXVoZtwtPjapv0Uy0DRhqoL8d3bdZj1tc36OZXRmAbzWphIJMv+S/Sv8JwTgbPD2WWo9oVPX6uh05DRTB76k0zpnvADSM5IHfyWm394ZXItOH/ABxU5/1o77yuosnO6iYTUS1Bl5w3sbBdfycrp6wz88b5XWGnVqudUUgi2zwvJ4Nrmn+6pWp6kTVMjh3lU1dN2G098o5tqQf7iXdKjtJDxVaEWZM7/sQvieMwXxmSThcf/oqpmPEqMQn5DkpmRzWN3nEAdUs4jcrQh2VMXZQaO8pOUBxXOZkEpe93DglMblJaFIhjLirsYXKjjYJUcWVLhoJJRkMOOquLJYo3wS3G4SOprdTYM0uMkk8mNHe93cPM8AV0XSOgdqet7XDX6VtNvstjmJFNPP2THOaDje3i0yO/Cxg93BOOENMAZz4LPMssri2AXtuToPY6rl0OnK+o/iaKolHVkZI9+EU9imoj/hclPTeEs7A78kHPwXfqX0RNZ3hw/fLr6FrDxcyBstR5esWD4LO7bfRzsOyrZ+L7SXe519wdWxU+ZgxkQa4PJ9UDOfVH1kMY5Aw2jjv3lORQSgdN3kuPt/ciFu9Ncd/+jBC53xO6FIpr9QQH5NQUtyqXTENLBKI+0PcN1ocT7F7X0rsD2ZWy30c8WkbdPK6FjzJVh1RvEtBziQkfBefdSUVLa/S+oaShpoKSmju1A1kMEYYxgMUfJo4DmhHlHUOuGAN7h97q7qVjvm1WNtOiNod942fZ7W9m76Mk1I8N/KlIapGgtlevtpN1vNqt9ZQ26azSiCtbPJ2QjeXObujs2newWOXvjHJeePRlOdo21kc/+9R+mqFnPxerlBzPPmrtp427BZu1+hRXzvEl91pE097aWkdIT/ae4fctfQ+hnoOnppGVVyv1XM9paJDMxgYcfSDQzu8SQuv631pa9n+mqrUV5M/yGlLA/sI995LnBowMjvIUPZvtEte03Txv9np6yCk+USU7W1TWteSzGThpIwc9VnGaR2pKMAAvMezvYlNobb9btOapoaG722opqmekllibJDUsaw4cWOzhwPMHkeWRgr1xbrLbLSzct1uo6JvLdp4Gxj+6Auaat/8AURoLxtdxH91dQuD3xUFTIxxa9sT3Bw7iGniqvcXHVSE+cYPevO2kjj0x9Wgd9r/+unXmO77Utc33IuWrr3UNPNjqx7WfkggfBdM9D2R8u12d8j3Pe611BLnHJPrxogjLWkqLr2rV1UVDST1UxIigjdI/AycNBJ4ewLn2zbbxpfalfqyz6fp7mHUlN8pfPUxNjY4bwbgDeJzx7wFttQxvlsNyjY1z3upZWhrRkkljuAC81eiLs91ZpfVF1ut8sFwtlFU20RRSVcfZlz+0Y7G6fW5AnkhACxKldY9JcE7EtT+EcH6eNeQNEbZLjobTzrPRWykqM1D5+2ne7hvBoxujH2evevYHpKf5EdU/7KH9PGvn91TlI9zblpSdbRQVkfNVDczd7L1nss1bX600qbvcmU7JzVSxbsDC1oa0NxzJ6lWGuuOjL8P6hP8AmFZL0fnf4vcdK+b7mLW61O9o6+j+oT/mFdLES6nueC+GVsEcGNmOIWaJBYDq1Cx+xA52Z0g6V1SfzFa7QT/Ai/fiUn3Km2HHOzqAdK2f/kVztBH8CL9+JSfci04tR+BWnXG+PH/yD3CyXo/v/ghdGf6xaf8AhBbDWgzpC9/iM35hWM9H7/yvdfx9v6MLaazb/BO9/iM35hU0f/w/AouMH/fXf5t+igbLnZ2baf8ACKYf8d60u8srspOdnNj8GTD/AIz1oKq4QUdTRU853TXTGnidnlJuOc0ee6R7SEzRuDadhPALOxVjpMQnDRc5nehKmCVxDQSSGjAHROseqm8XSKzWmtuc5+apYXSkdcDgPM4Hmp0MxfDE9wAL42POOpaCfvTBLc2Qb7rNdA7m+c6r28Vz3UZxtpsh62yb9HMrEv8AVVTqaTG2KyOz/wC2zfmTKV2x6pjBWazf5fRfr3+EYtgbb9nsq+26SsVrvzdQb1xqrgJzUNa57I4WPJPDABc4DPUKx7lCq75aqDIrLpRwOHNjpAXfkjJWS1TtEojQPprLNJJPL6rpiwtDG95GeJP3I3PUVA15YRc6kXuSV2jqvC8HjkcxwBOpANyT3LPXeqZJryolika9on+k05HBuCjqpt5xOVT2un3D8rkyMfQHU9U5UTueTx4LMp5jHSudILF7iQOxfD6uYT1L5rbknzJKcnrGtyGDePXuVfLI6Q5e7JRuKbKw55nPOp0UAkpkJTUkcE5ExzzutBJPcEsxt9ERLjblafR2npL9d6WiZ6gmlbGZCMhuTjKq6K24IdMf7I/Wt/s+eyn1BbeTQKiPgPat6jonDpv0WVisr4oXFu9lf7KdF0+2XXjrXO75LpbT47Z1EHfOVOXbvrEfWeR6x7mjdHVeyZZrfYraZJpKW30FJEAXPc2KKGNowOJwGtAwvLHoYne1dq4/1eL9K5d920Wqtvey3Uttt1JLWVdRROZDBE3ee92RgAdVxtbM6WYlxWpTRNijDGDRXmmtZae1eyqk0/dqS5x0kgimkpn77GvIzje5Hh0yuTemJ62yMY7rnT/myLkWzuxekFs+tFZbNL6VlpI6yYTvlnihMgcG7vDtH4AwOi5nr7aLtC1HJPZtZXi5SGnm+doahoibHI3POMAAEZPd3oLI+loUa6+htk/8GofxeP8AMC8ha1OPTGpP98W79HEvXtlObNQ/i8f5gXj/AF0cemFSn/XNt/MiURbleK9mrzx6Mn+Ufax/vUfp6hehyvO/oy8NpW1kf60H6eoVWfKV5bb0m6GquWxu90tFTTVVRJJTBkUMZe9x7dnIDiVD9FixXXT2yyOjvFtq7dUmunkENVE6N+6d3B3XccHBXXzxUK6Xm3WOjlrbpW09HTxNL3yTPDAGgZJ4qoOllK5nq7/1E6B/3ZcfzV1eWJk0b45BvMeC1w6g815c0ZtbG1f0mbPV0kPY2mgpaynoQ5uHvaYnEyO6FxAOO4Y78r0/VzOp6WeZjQ50cbnAHkSASpcCNCvBYe47MNE6Z0rd3WjStmpJGUM5bK2lYZARG765Bd8V5g9Dr/K1J/uqf86NQ9S+lltF1DTVFJG61WynqI3RPZTUu8S1wII3pC7uJ4jCleh4SNrbh/quo/OjRgwtYbqF7eQHBVmp3yR6cuz4nvY9tHMWuYcFp7N2CPFZbYhtCj2kbPLbd3yh1fEwUtc3vbOwAOP9oYcPByXtpdSuC+lXtvluNVV7O7K2SKkp3htzmewtdPI0hwjaDx3AQCXfWOMcOJ80L1d6Ymy4T08G0C2wfOQ7tLcw0c2co5T7D6hPQt6LyoIZTEZhE8xggF+6d0H2p6C2XRUd2r0dsBfjQBH9fm/NYtbrB2dJXwf1Cf8ARuWP2BcdBPHSvm/NYthq1h/epe/xCo/RuXUU4/0o7l8MxUD+eP8A/IPcLIbChnZ5F+Oz/wDIr3aC3+A9+/EZPuVNsFbvbO4z/XZ/uYr/AGhMxobUH4hL9y9Af9JbsKLXu/35w/8AsHuFiPR5bvaXu3hXN/Rrcazi/gle/wARn/MKxPo6f+WLx4VrP0a3esiDpO9j+oT/AKMr1Gf9L4H6ouNkjHnD/s32Czuybjs5s3gJv0rlU7bKqai0zQVVO8xzQXKKSN45tcGvIPvVnsqlDNm9lH+3/SuVFtwk7TR8PhWx/mPVyD/L79gTlKy/KA325x3uVVbWNfU150baIqF7Q+8MFXUsaf4sMJBYf/6B3k0LrDJA2ngH+gi/MavI3E9/IL1XNMWxwjP8hF+jah4RI6edxdwC0eU2FxUdPDBFtd587ew08FhNUyH/ALWLI4f/AAJR/dlT/a8eaiXpvb7VrAOJ3qKUf3ZU47LDxBC6jBGjNMP+30X3n+GUmTBWNH5oFyXUUTpdS3FjBlzql+B5lMxWx4cDMWho5gHJKn3Zn8Ma4dKmT9aKc4XNwUkJD55BchxHYuRxKRzal4HE+6amlyMAYAGAB3KM4pxyZceaXqql0jrlJsCQUkoyiDcrOJujDRSKO0zVID3fNx/aPM+wK0ipYqUbsbcdXHmVPkwAquqrmtJbHhx69wXWRUsFI2534rbdBHA3tUgytjGSQFdaRry2+0DgcAVDD/eCyIkc92XEkq1sYqJK2FlI17py8CMM5l2eGF6KfPJYbLm8SaHscuq+ifrewaV1veaS93COhddY2Q0skvCN0gkJ3S7k0nPDPA8s5xn2fkdV81J9Nz3y/utulqGsu1SGl0kdHE6Xjn1i0AEloyOJ4eS6vFaPSKsGi6isnuN4s9ltFK6TE9YxkjY2jOAAS84HAA8uS4GsgDJXNDgderbwT0LszAV7U3R0Xn70wdHWOo0G7VLqCJt5paiGBtWz1XvjcSCx2PpDpnl3d6Hof6lvmpbHqSovl3r7nMysia19XO6UtHZnIG8TgexXXpcf5G638cpvzylALOsirrNj/wDBaD8Wi/MC8f6+/wDWDS/75tv5kS9gWIf9yUH4tF+YFwvUOwHU1+2+jXzKu2U9ogrqOqaySRxmlbEyMOAaG4HFp5lTGQCbqF6CK87+jVw2pbWm5/8Ac8/8edeiF539GwY2rbWv95f/AHzqGfKVK3fpJ3e42PY9fK61V1TQVbHU7Wz08hje0OmYCA4cRkEheB665V10mM9fWVNXKeck8rpHe9xK92+lP/kSv34dL+nYvBaZpmgtVSuueijw21Wf/YVX6Fy92zwieGSJxID2lpI8RheCfRkudDZ9sFqrblWU1FSxwVW/NUSNjY3MLsZcSAF6uvXpI7LrJvNk1VTVcjfqUUb58+bQW/FCnac+ikbKhsfoj7M7VuOq6a5XZ7eJ+WVZa0n2Rhqx+gtP2vS3pa3q0WWihoaCC1fNwQjDW5ihJ95JKsb36amkqUubZ9P3i4EfWmLKdp+Lj8Fwuo2+3mHapc9ototdFS1tdTCmFPUF0zI27jG5yN0k+oD04rzGPIN164XurU/HTl1GedHN+jcvGHoqbS26L10bJcKgR2u+hsLnPdhsVQP4t3hnJafwh0VNePSK2q6qZJT/ALuyQQSNLHRUVNHG3B4Eb2CfiuZz0tRb5WCQGOTAc0g8R5jvTMdFLzZkLTl4208143tcL6F6q19apqSottPSR3JsrTHIJm/MkHmCD9L7l5+25nGzqVrQ1jflkHqtAaPrdwV7s51SzWulqW5OcDWx/wCD1jR3StH0vY4Yd5notO+hp6lgZVUtNVMDg8MnibI0OHJ2HAjI6roIaSFtORD+oblfFa/H6oYoySvH/E75R9ON+JXOvR9bnQcv4/L+axbbVbP4K3r8QqP0bld8XNa3gGtGGta0AAeAHALIbU9UUGl9I1vyol89dDJS08LT6z3OaQT7Gg5J9nVFH9KDK47BY7qh2JYsJYWm73ggeKpdgDc7O2fjs33NW3u9oprzbKu21hlFPVxOhkMRAfunngkHB8lzD0edWW42iXS8j+yr2TPqIg48J2kDIb4jHEdOPVdgkbwVaQh0IaicpBNTYvK8ixzZh9CFm9P6Usuj6GWhsdJNTxTSCSV0s5lc9wGAeIAHDoExqzjpi9D+oVH6Ny0MsL8ElpDep4D3rjO2TaS2jin0xZ5munkbuVtQwghjTziaR3kfSPcOHVHkfFBCWhFwmGqxWva/5nXBJPAW1KvNl/8Ak4sp/wBv+mcqTbNx0g38dj/Neoeitp2mNO6Etturpq2SupzNvwwQZxvSFw9YkDkVnNf7TaLVdqFsorbPTsEzZu1mlBJwCMboHj1QvjIvgeZv0rWXY0mFVf8AN3VBjIZncbnTS517Vz1eqJopJIYOzY5xNPD9EZ/k2rywrut1lqa6sbFUXm4Ssa0MEbZSGgAYAw3A5JPDqv4V5da910uOYQ/EebDHBuW9/Gy6dd6qntu1XT09bPFTwxUkvaPlcGtZlso4nu5hM3LV2moX+td45MfVp43SH34A+K5L8hq5iXuY7jzLzj70421SnnIwDw4rUp6yujc98MdsxvqP/S6nBMQkwikFMwg26z9rqdU1sVy1TVVkG8Ip5pJGbwwcEHmhMckpmno20sgk7QucM93DiMKVTUdTX1MdPTQyTzSu3WRxty5x8AFSPOyAseNSSfOyy6mcSPMhPaoT0yQStTqrRNw0kKJlyMbZ6qEzdkw5MQDsYJ5E+xZ4QFx48FmyMcDqg09THKwSRm4PWowb3c1Jhoy7jId0dO9OxsZHyHHql7yGGgKzpDsE3V3CSpyB6jPsjv8AaoZKVglA7rBklaz3ueczitZ73PN3FHGO8rT6GlEWprYf6wxZTtsnhwV5pObs75QuJ5TN+9M0b2l1gsuubmicOwru/oRNb+6usXYG8IqUA44gb0v7AvUF7slBqK0VdoucHb0NZE6GeLeLd9h5jIII8l4u9GjaxpnZbUalqdRTVTflrKdsEdPAZHPLXSF3QD6Q5kLpl39Nuwwl4tGlLnV44NdVTsgB8m75XCTMcZDYJ9uy7vpPQ+nNEUktJpu0UtshmcHyNhBy8gYBJJJJwuNemHrGz0ehGaVfUh12r54p44GcSyJjiS9/QE8B1OehXObr6ausKjeFssFkomnkZu0ncP7zR8FwvUupLpq6+Vl7vNU+qrquQySyO+AA7gBgADkAvRwm9ypuvfWxraxp/aXpqF1tl7GvooWR1dDKR2kJAA3v6TDjg4ew4PBaG9bQ9IadDv3W1PZ6JzebJqtgf+TnPwXzVhqJqYuMMskRc0tcWOLcg8wcdyQ1rnH1QSfAK/w1zoozL19tr9KizUtgfatn1z+W3OrzHJXRxuayjZ3lpcBvPPIEcBz54XD9jO26o2RvvlRHaG3apuohG9NUGMMLC8kngS7O/wBRyXNm0k7uPZuA6ngnG0Dz9JzR8U7Fh8hbYNKoZGjrXUNo/pKav2kWOqsFdSWmittSWF8dNE4vO64OHruce8DkAuTqdHb4/rPc72cFoLVoivr2drFQtih/nqp24z48T5BadNg0x2sPX2VoWSVDskLS49gWRTtLR1NdKIaaCWeQ8mxtLj8F0al0dZ6Uh1fM+5PHKKIdjAD+c74KzbI2niMFLDDSw/zcDAwefefNatNyVnldd5yt9fL910VPyekIvUOy9g1P29SsLSaErDh1fNFSD+bHrye4cB5lWtPpy20fFkBmePrzne+HL71eP4pqUsgYZJnBjPHv9i6yi5PUNL0i3MeJ19Nk7/LqeIdEeJ1/b0UIwsjaScNaOgwFn9QRirp+0Y3jDxHUjvVhXXane7jMwNHJrTlV76+KQFrI3PB4HPAIuKTU00DqZzhYj/1twKw6yeLVoOiutjOtRpLVTIKqTdt1y3aeoyeDHZ9STyJ4+BK9EXnXGl9Pbzbje6GF45xiTff+S3JXj2WPsp3sByAU5GF8viqHwgxr59jXJOmxOoFS9xbpY2trw3+y9FXX0g9O0u8220NfcHdziBCw+ZyfguL601VcNa3uW51vqNxuQwA5bAzuaPvJ7ykaYsNRfrnT2+mZvzVDxGweJ/Uu3n0fbRHRdk+7T/LMcXiMdmD7OePNMBsk46R0We1mD8npAQLOOlzcm3sPALzvSz1NvqoqqllkgnheHxyMOHMcORBWsuO2TXNeN119kgHSmjZF8QMq/wBT7FdRWcPlpacXGAcd+l9YgeLef3rAGldQzOE9I17mnBZICCEH4d7Da9gt+GegxECUBslttASPPZRq+/Xe6OPy6511WT/PTuf95UNlNM/lG7HUjCum1dI/g2NsB6EAD3pTIXzvDWFvHkS4Ae8pyLDWybPzdy0mSZbMYyyqG26U/SLW/FOstzB9N7j7OC01NpqV4Dp52tHSMZ+PJW9FY6CAg9gJHD60nrfDkt6l5NE9J7bd5+i2qbB6yfezR2rH0dofVO3aakfMeoaSPfyWioNF1suO3lipm9B6zvhw+K08GGtDWgADkAOCqb3qhtEHU1EWvqOTn8xH+0/ctr4SCjZmcbd2i3hgOH0MXP17y7s2v2Ab+qi3G2WPT0eJe0rqwjLYnvw0eLgOQ8FmppnTSF5DW5+qxuAPABE98k8hc5zpJHnJJOS4lbPTml9PUG7W6uvNJE36TbfBJ2kh/D3M7vsHHxCwKmuMrsrdAuIxnFoj0o48jBs1ouT39ZPfoFUaT0TddW1G7RxdnTtOJKmQERs8PE+A+C7zozQ1q0hBiljMtU4YkqpB67vAfZHgPPKx1Rtl05aYWU1ntlTNHEN1jWtbBG0eA4n4Khr9u19ny2ioaCjb3EtMrviQPgkzIxvXdfOsShxnFf6bWc3HwJtfv6/C1lO294F2tZPfSu/PK5IXcVcak1dd9VTxz3aqE74mlkeGNYGgnJGAFSZSE8gcdF1uDUT6OjZTyEEtHVtulbxRFyTlGEtdallHkna3g3BPwUdzi45JyiRZV3zOedU+XEpxpUqhq30lRHPGRvRuDhnllQ2lKDkennyG6E5txZKkoXuf8167Tx54wiFBIPpPjHnlGJSBjKHaE96v8PRudmIOvVfT7qQ51rIxQsH0pvcE5HT07OPrOPiVe2LR9Rf7fJVUlXCJIn7j4pARjhkHPjx9yj12krzQZdLQylg+vH64+CcFHExokji046lOnCq0xCfIch6wLj0+qrB2LeUbPaQp9Ha7lWj/AAWhne3q1mB7+SgwT1FDUNlhe6KZh4HHEeRWtte0eaPdjudOJWjh2sXB3u5H4IbJQDbZMYTQ0M0mWvlLB2C4876eSjxaJuIidPWz01FCwbznSO3i0ewftVCIflFZ8no+0qMu3Y/Vw5/jjuVtqzVjr0/5LSFzKFvHiMGQ9T4dAqWlr6ii3jTyGJzhguaBvY6ZVufbm6R0V8Xjw2OcQ0QJY3d17k92wt4LcWGyUtkAq6tsdTWji0E/NQn/AJnfAKRXakpS8uqq+Nzh3B29jyC53NVTVBzLLJIf6TiU1laTcfZA3LBH4ko7Mf5iLmaWMNb79p4lbSfWNCz+KZNL5bo+KrqjWVQ/IhpomeLiXH9SzmUYSkvKGqfs63ckZcaq5P1W7lYzajuk2R8qLB0jAaoMs0s7syyvkPV7iUGxklKIZEMuPHoOaQfWTS6yOJ7ys6Sokk+dxPiiijLjjCe3ZpJGUdHE+eolO61sbS52egA5lbLRWym/avayplH7lWx3+cTNO9IP6DebvbwC7vo/QNh0ZBu2uk/wgjD6ubDppPPuHgMBS0uc2zNO37LkMY5VUmHksHTeP0jYd56u7UrkWifR+rq0x1mqJX0MJwRRxEGZ/wCEeTPZxPsWV2kV9qfqA2mw0sNNarXmnjEQ/jZM+vI483EkYyTyau+7UNWt0dpGqqo3gVlQPk9IO/tHD6X9kZPuXmK1W+Srma4tc/eOGjveUlLC1pEUY160vybrqvEc+I1jrNGjWjQdp7eFz2rs3o76a36iu1LUM+apG9hBn60juZ8m/nLsxdkkk5JVbp6xR6Q0zbrEzHaxx9tUkfWmdxPu5e5S95P08dm3XzvlLW/GVznDYaBPgkHIJB8FWXzTFi1MwsvVqp6s4wJgNyVvseOKnB5Sw8FFLL7rFgqJqd2eFxB7Fx/Uvo4w1O/Npi7tDuYo7h6pPg2QDB8wPauR6j0fqTRdSYLvbaqiycNc9uYn/guHqnyK9e80tz+1p30s7IqmmeMPgnYJI3DxaeCWdAQczCu3wzl3PFZlY3MOPWvGFLd5ad3B8kJ6sPD3K9otTVQHERVLBzPI/D9i7ZqrYRpTUAfNazLYKt3HEQ7SncfwDxb5HyXF9XbJ9V6JLqiekNRRtPCtoiZI8eOOLf7QCcgxWpp9HEkfngvo+D8qqeot8JPldwP2KO46nmng7GljdBvDD3E5PsH7VRclCiucjeEoD/HkVYUdaymnZNJS09Wwceym3t135JB+KrU4gas5if2WrXVVTUOzzm56v2Te8BzwPan6SgrK125R0dTUE90MTnfcF0LTe0jSVLuMq9JUtC8c5qaJso9uHesPeV1Cw6v09eWhlsutK95H8Tvdm/8AJOCgMia79S4zEsdqaQE/Cutxvp6X915ur7fW2qf5PXUk9LNuh3ZzMLXYPI4PcoZce9em9Y6KodXW809Z81URgmCoA9aI/rae8frXnbUWnq/TdykoLhD2cjOLXD6Mje5zT3goU0JZtsmsDx6HEmW+V43H1HZ7KqLkWUMIYSZXRIBLCSAnGheAUFVaLKCMN6oYBKdRBGggrHRQhlAFBADK8HFeC2OzW6ijvzKSV+7BXDsDnkH/AFD+Vw8yuolpa4gghwOCOi5BoixOvd9gic57IIT28728C1jTk48ScAeJXYqiY1E8kxaGmRxcQOQyV2GBPeYiHbL6xyFkmNM9jh0AdO/rCg1droa8EVVJBPnvewE+/mqSr2fWSoyYo5qZx/m35HuOVpUFrvpopPnaCurqcLpKn/miB8NfPdc/rNmMzcmjro3jubK0tPvGVRVuiL5R5PyJ0rR9aFwf8BxXXUiWSOFhkleyNg5ueQAPMpCbCYHDTRc9V8i8OkBcy7PHT1v7rhM8E1M8smifE4dz2kH4pDV1i7aw05G10VRNHXH+bjj7Qe88PisPda60XBzhQWQUpPKTtSD+SOC5urooo/kkB/Oy6+d4xg9LRXMVS13Zrf0uPMhUbWEp4MaxuXnA+9LaDvtigYZJXHADRnj0A7yul6K2I1dydHXamfJSwuwW0jD888f0j9QeHP2JFkZcbNFyuKrsSp6KPnKh2Uep7gsFp/T141XWfI7NRPlI+nJyZGOrncm/eu26I2M2jTpZWXTcutwGHDfb8zEf6LT9I+LvcFoqm7aU0BQNpJqqitcEY9Smj4yOPXcGXE+J96wGofSDZHvRadtJeeQqa44HtEbT958kyBFFrIblcRU4ji2M3joIyyI9e1+930Hquzxx8C9xwGjiTyAWW1Ftb0fpvejnujKuob/IUQ7V2ehI9UeZXnLUeu9S6nLhdLtUSxH+QYdyIf2G4HvWcwgy1rj8oRaD+HzPnrZb9jdB5n7BbjaNtBm2kXqldFTPpKKnYY4YHP3jknLnnHDJ4eQW52H6TjumoBcaqMGitbROQRwc4fRHv4+S5Lp+kMkhlx37rf1r1XoGxt05oikgLd2prz8pm67v1R+tXpmEtL3blafKCoiwuiFPTiwAsB+fmquJpnTzPlecue4krMbQ9VfvQ0nW3NjgKnd7GmB45ldwBx4cT5LTbq8/+kLqR1XfaSwxOPZUMfayjrK8ZHubj8opmql5qI27gvnnJrDv5jiLI36tHSd3D7mw8Vm9O7X9Z2isBbcprkyR43qer+dDyTyB5tz4Feo4pHPja57DG4tBcwnO6ccR5LzLsR0x++DWkNTMzepbYPlUmRwLwcMH5XH+yV6bwl8ODi0ucdFt8vPhWVLIYGAOAu4gW32B8vVLa/Cca/K5ltn2gVmjbVSUtpnbDcq15IfuhxjibzIB4ZJwB7CqPZXtlvOo75S2C8UsNQ+drt2rhbuOaWtLsvaOBHDmMIzqmMSc2d1hQ8mKyagOIMAy6m19bDc8PVdrHFGMgHB58D4pDHZCqtX6hj0tpq4XiQjNNETG0/WkPBg/KIRXWAuVgQQvllbFH8ziAO8rzDtZht1PtAvMVrYyOnbMAWsADRJujfwO4b2VQRbzYWB3PCZLpa+tfLM8vkkcZJHHvJOSfetHY9KVuoGSSwyRQwxuDC+TPE4zwASNLTvlcSwbr9L4dh88rY6OEF7wAO02G6o98pTXE8e8cvBb2k2ZUrMGqr5pD0iYGj3nKkV1m0tpqDtaml7aQj1I5Hl73nwHLHjyWiMImAzSENHaV045GVrIzLUlsbRuXH7XWfsm0TU9hDWUl1mkhb/IVHzrPc7iPIhaO57S7XrG1i3amtDopW8Yq2iO8YXddx3d1GeKxd0u0lzkAEMNNTtPqQQtDWt9vU+JUE4SLnZCWtdcLg6zCaIz85GLkHRwGU+n18QiljayR7WSCRoJAeAQHDrg8UjCWUbInP8AAdSljqmr23SApMFI+TifUb1KXCyOLiBk9Snu1Uho60F8h2as8Ghv7URSykFWIsNFrJKGEEEIhVQS4m7xSMK60vBRTXSJ1xnihpIfnZTIcbwHJo65OB71aGPM8Ao1NEZZAwdfFdL0VZhZbE0vZu1VZiaXI4tZ9RnuO8fEjorxY26bT6CFzhQ08tW/7b/UZ+37lk7lr6+V+81tSKWM/VgG78ea6wYpS0sYjYc1uC+qs5R4XhVO2mhdnLf7es9Zvtr2XXVay40dvZv1lVDTt/0jwPgs1cdpdopctpGTVjxyLRuN954/BcvkklneZJXukcebnHJPmU5TUFTVnEEL5PEDh70g/GqmY5YG29T+eC5+r5c1kxy0rA31P29FpbhtKvNXltMIaNh+w3ed7z+xZyqrq24v36upmnd1keSrKPTboY+2rqhkDBzA4lR5aijgO5RwEn+ck4uPlyCVqqepa3PWPt2E6+X3suWrq2tn1qpCewn6dXomqej9UveQ1g5ucr2w6auGpXPbbmMho4uFRW1DhHDEP6TjwHsHEqmjpKupIe9hwOI3+A9yn1U9ZVxxw1VU+SKIYjgb6scf4LRwHt5rND+po0XOTucRZrhfzt4fuuh2rUOhNnMWbY2TUN4Aw6ra3djaejXH6I/BBJ6qhv8Atc1TfN+OCoba6cjHZ0fquI8Xn1vdhZmnt8k8jY4o3ve44DWtyT7Aug6c2HajuzWT10cdopncd+sOHkeEY4+/CtmkcMo0HYsJ9LQUzjU1RzP/ALnm/kNh4BcxMMkz3PeXPe7i5zjkn2lWtk0Ve9RSdna7dUVXHBc1uGN9rjwHvXoawbH9I2INfPBLeKlv16r1YwfBg/XlbBrWRRCGCOOGJow2ONoa0ewBGiph1rDxHlzFFdlK3MeJ2/PJcPsXo+PIbLqK5shHM09IN53sLzwHkCsbtbt9hsV4p7DYaFkIo48zylxfJLI/jhzj0GOAxzK9G3u5QWm3VdwqDiGkidK/2AZx58vNeSqiunvd6qLjVOLpZpHTPP8ASJ5f/uiLOxjWBoGpR+StdXYlM+rqX9Bg0A0Fz72HG+4W32VaZF+1Lb7aRmIO35T0aOLivS1W8TTuLAGxtw1jRyDRwAXLdgFl7C1XO/vbh0zvkcLvAYLyPgPIrqACIzs6ly3LKvMtVzI/Tv3pvcWW1fs007rQ9rcqVzKsN3G1cDtyQDuB7nAeIWt3Ue6rPa14s4XXK0tbNSyCWBxa7iFlNC6Bt2grdNSUEk076iTtJZ5gA52BgDA5AcfeVpA0k46p4hI3MHIUsAa3K1eqKuWplM07ruO5XkvalqY6p1nX1bH71NA75NT/AOzYSM+ZyfNdG9HPS5bHcNSzs+l/gdNkd3AyO/NHvWg1RsBsF8qZKu3VU9pnkeXva1vaxOJOThpILfI48FvNNafpNMWSjs9FvGClZuhzgN55zkuOO8kkrPhpniXPIvoOM8qKJ+Eto6EkEgNIItYDfs1207VZtGAuL+kZqXdgt+nYX8XH5XUAdOIYD/ePuXaXObGxz3uDWtBLnHkAOZXkbXt9fqnVdfcQSWzzbsQ6MHqtHuATNS7o24rL5C4f8RXmocNIxfxOg+pVVbaclpfjJecALsNhtotVqgpceuG7z/Fx4n9nksBpilp21zJal7I6Wjb2sjncuHIeZ7lK1Hrae471NQb9PSng5/J8n7B4LYonxUcWd+/5dfpjkzX0mFwPxCoN3u0a3rI6z2DYX7Cr3UetoLaH01AW1FUOBfzZGf1nwXP6mrnrp3VFTK+WV/NzjklMowMrJrK+Sod0jpwXP41ygqsUfeU2aNmjYfc9qMI8I2tSg1IbrBJSWgDuSgUCE2+Vre/J8FBNlFrp3eSH1LW5GcnoFHdI5/fgeCDWKhcepWEY61FKSUspJCZIWiUhBDGEWcoLrBUQzhFlBGBlC1cvI2tLyAOJPAK7o9J1cwDp3MgHQ8Xe4J7S9q7af5VI3LIvo573f9FpKytprfEZKiQMHcO93sC7DCMDhdD8RVmw8vNbFDh7Hx89ObBQKTTdFTcXMMzh3ycR7ki4X6moQYKZrZpRw3W/Qb7f2BVNxv1VciYqcGGA9wPrOHiVDhEVOM47R3hyHmiVOMRQAxUDQ0f3W9v3QqnEo4gWUrfH8+qkiGqusvaVMrndAOAHs6KZEyht/Bga+To3iferXTuhtS6pa19LSGno3fy82Y48eHe7yBXUdM7G7Hat2W5l10nHHdd6kIP4I4nzPkufIfI4vtc8SuBxXlBTUxPPyXd/aNT4/uuVWmy3rU8xhtdDLLxwTGPVb+E88Auiad2HtaWzX64eJp6PifN54e4FdNIpLVSBrzTUNLGOAJbFG0fALNXPaxo+0bzTdPlkjfqUcZk/vcG/FeMcbdZHarjJuUGI13QoIiB2C589h+arS2KxWrTjN20W+no3YwZWjeld7Xnj7laAlxLnEuJ7yeK4xdPSExltosYHSSrmz/db+1Y+67YdY3TeaLp8jYfq0kYj+PF3xQzVRN+VKs5J4tWHPUEN/wAjc+l16VqKmCjiMtTNFBGOb5Xhg95WWuu1nRNoyJ79BO8fydG0zO944fFeZK6urLjIZKyqnqXn600hefiVAfG5zt0AknkBzKXdWOPyhb1FyAp261Mpd3C33XU9qe2a36rsbrJY6Osgikla6eeo3QZGNyQ0NBOBnB8lzO3YbA53V3HyU2m0LqeupZKqmsF0lgjbvukFO7GPDhx8lSB8kJdGQQM+s08OKCJnZsz12uH0NLTQGmpLWB11ub9q7Jsu2zUWlLa6wXmkmkoO1MsVTBguiLuYLTzGeORx58Cu12PUVo1JTfKbPcaeuj5kRu9dn4TfpN8wvGjJWu78HxUuiramgqGVNJUTU87OLZYnljm+wjimI5yNlz+M8j6aucZWkseevcHvH2K9o5QXnjTO3rUFr3YbxFFeKccC93zc4H4Q4O8x5rrGmNqmltT7kdPXikq3f5tV4jfnoDndd5FNMma5fN8S5K19DdzmZm8W6+Y3C16CCJFXNoYCGEMIKVKxW1/Uf739GVLY37tRXf4LHx4gEeufyfvXma3x9tUPlP0YxnzK6Jt51L+6eqBbIn5htrOzIB4GR3Fx+4eSxNDTGChbketJ65/UgtHOS9jdV9r5LUPwOGNLvmk1Pjt6JqRx4jJx0TOFIezJKSI0OW5K6JrtE0GJbY082NNS1cUXAeu7oOXvS1gN1IJdoEtrE1JOxmQDvHoFGkqZJuBOG9AktaqF/BEEfFLfK5/gOgSQMpTW5TrIsqlrq1wE2yPKfjhTkcXgpMcKuGID5VREJt7g3h3oPlzwbwHVNoz39TVqkocTzQAQwlNaghhKpdEApFJTunmZG36TjgJMcaWZGxjHf4I0eVjg52yqH6rST3uC10zaOg3ZXsGDIfo57z4rOzzy1cxkme6WRxxk/cme1Dz6+d3o1Wtu1JU2j1rZBTUkv8/2Ykl8nOzjyATtVir6nRxs0bAfnui1dXNKLDYbDYfnmtDpzZbfr3G2oqGNtdCeJmqvVyOobzPngLbW+i2aaGIfVXGC51rOO8R25B8GNy0efvXIbhe7ldnl9wr6qrce+aUu+B4KIHYGEqKljflGvaucqcMqKvSeYtbwZp5k3J9F2y6beqGIFlqs885HBslVII2/ktyfiFjrrti1bct5sVbHQRn6tJGGn8o5d8Vhmbz3BrQXOPJoGSfJaiybNNV33DoLVLBE7+Vqvmm/HifIIL6iaXRt/BLMwbCqBud7Wjtcb+/0VFWXKsuEplrKqepkP1ppC8/FMbxPEnAXXrTsKpKYCXUF7GBxMVPiMflv/YtZbLRs50vh0brGyZv8rU1DJpB5uJx5BUFJIdXkDvS8/KekjGWmY6Q/9Rp5/YFcNsukr7fyBbLTWVQP12RkM/KPD4rd2bYDfazD7pX0NtYebQTPIPJvD4rpsu0vR9MzEmoaN4HJse88D3BRX7Y9FQjhcppf9nTPP3gIzaaFvzPusGp5Q41NpTUxaP8AEk+oA9FFs+wnSNAA6ufcLrIOfaPEMZ/st4/FbW1acsViaBarJbqIj68cIL/yjxWKk27aQjzuC5SeynA+9yhzekFpxv8AF266P8ox/wAyK3mG7LCqKflFWaSNdY9Ww8l0yed5B3pHe/Cw2sNA6d1XvyV1GGVRHCrg9SXzPJ3mCsxU+kJanZ3LHXv8XVDB+oqtn9IKnIIj04/2urP2NTAnpyLP1RMP5PY1Tyc7EwtdxzAfVZTU2xq9WjtJ7Y4XSmbxwwbswHizv8ifYsG4TU0jo5GvY9pw5jxgg+IPJdWl29VLz6mnqYHu3ql5/Us5qLaLHqWMtr9NWt0mMCbeeJG+xwIPv4JGaOnOsLiCvpGGVGKgBlbECOIIv5beyyEdS08HDCeDmuHAghMRUc1S/dp4ZJXHk2Npcfgp79J6hp6V1Y+y3KOnbzldTvDR54QGl/C62nujabFwC0emNqWp9KbkdLXmppG/5rVZkZjw72+RXXNL7etP3fcgu7H2epPDfed+An8IcW+Y815wbM8cHDKVvtdy4IrJi3YrCxPkxQV9zKyzv7m6H7HxC9r09RDVwMnp5o5oXjLZI3BzXDwI4FQ7/eIbBZa261BHZ0sLpMHvI5DzOB5ryZpzWV+0rP2lnuM9M3OXRZ3on+1h4FX2rNreotZWxtsrG0lPS5a6RtOwtMpHLeJJ4Z44CYFUCNtVxB5ATsqW2eHRX16jbu/dZqaSe+3l0kzi+WplL5HeJJLj96u6iMF260YA4AJjStDvCetcODR2bD1J5/8A7xUitq4oM49Z3QLRpYskBkdu5d9PJeQRMGjVEdCok1XFCSGnfd0CZqqyWfIJ3W/ZChkLPnk10TcUPW5KmqpZuBOG/ZHJIa1GG5TrGJEgkpm4aLBJYxPMiS42J5kas1qA56bbEno4kZLIm7z3Bo6lQp7uGgtp2/23fqCsbN3VGte/RqsnOip2b8r2sHj3qtqr24gspm7g+27n5dFWySvmeXyPLndSkIbpCdk1HSNGrtSnN3gjDU6GJQjA5pxsJKcypoMR8GjJKD5QODeKZJLuJKpJK1mjdSqEJbpSchvDxSPaiQBSL3FxuV4CyUClgpsFGCqi6iycBS43hpBMbX+DicfBM5QDlNyFXKr2h1fdrW3FtlgoP6VPAxr/AMogu+KTV6tv9fn5Ve7jL4OqHY+BVLvIAleMj7WugfCxZsxaL8baqQ+pklOZZHSHq9xP3ohJjkAEwClAoVyiZQE/2x6ou2KbbgJbXhvIALwuoyhOMbLKcRxvf7Gkp9lrrJObGxjrI8N/WmWzu+073pxk5COwM/UhOLh8qlxadDuM9ypYx0YHPPwGPip0Gm7K3jPcK2bwiiawe8k/cqptSUsVZ6lORugb+m/ml3iY7Ot5LR01t0vTn/w2epI756k49zQFc0V1s1Bg0titMbh9Z0Akd73ZWFFW7qnG1bupTkdTE3Zg8khLRPk+d5PiV1Gn17Uwt3YpWwt6QsawfABPN1vJOfnaiR/tcSuWNrHdU7HXOB5lOx17R1BZj8BhJvbVdCrLVpfUJLq2iYyZ3OaE7j/eOfmqKr2R0c7t+2X+JkfeyrjO8B4Fuc+4Kliur28nH3qWy/SsbgPPvV3fCzfO2x7FeOCtp9IZTbgdR6qUzZfb6Uf4VezJjmIYcfFx/Ump9N2Cjzusmnx/OSc/IYUWa9yvzl596hS17n96u1tHGOiweOqZjbWON5ZD4aeym1dY1sIhha2KNgw1jBgBUU78kpyWoJ71Fe/OUvU1QdoFoQQ5E0/mU3upw8SgAsh5ungbImsTzGJLcDieATb6xrAQwbx69yFoN1WxdspgDWNLnENA7yo01za3LYG5P2ncvcoMsz5Tl7iU0SqOl6gispxu7VKlmfK7ekeXHxTaCCFumQANESNBKawkZ5KwaTsrKZI9kIx39O9RHzOkyOQ6BIJJOSclAJiapc/QaBS510AhlDKMAuS4F1REjASg0BFhEEXFesi4II8IKS1eRIIYRqhYoRBGDhEeCJBcpSt5AFIRodiosl7yNrk3xRhTZesng5KD0yMpQCkKhAToeUtr0yAlKwKoQnhJhKEh6qOEsFXDlXKFIbKQliXxUUPQ3yiB6pkUwT470fyg9VD3ijDiriUqOaCl9uUky+KjhxQyVbnioyBOl6QXJOUReBzUc4rBqVlJdMG+KZdJlNkqheitZxS3yufzPBIJSS5JyhF10UNR5SSUSNQAroBGBngAlxwueMngE81gYMBMxQF2p2Vg1NtiDeJ4lKwl4RYTIjDRYK1lFQAJOAMlOR07n8Twan2sawYaMIEVM52p0CqG3TLYccXe5KxhLPFJwjiMN0CmyRhEl4RYUFirZJwiwlHAGSmy7ogus3dVRnARE5RZQS7nEryARokaHlUIkAjxlLaxWEZXrpICU1qW1icbGp5oqhemg0pYandwNGSQB4pp0zRwaM+JUFlt1UEnZHjASchILi7mUYQyeCmyXlDKS1KAyvBQjCMBGGpYYrtuq3SQEYCcbGUrcDRlxwPFXAVMybDSgcNGSUiSpA4MGfEqO55cck5KguAVmsJ3Tzph9VNF+UguRZVMxRmtslbySXIsosryuEEEE9DTOk4nLW9eqJHG55s0KQLppjC84aCSpUdMG8XYJ+CdYxsbcNGP1pWFpw0gZq7UozWJGEW6nGsLjhoJPQKXDbjzmOP6I5pxkDpDZoRmRufsoLInSHDWklSoqEN4ycT0HJTgxkbcNAaAmZJQODfemm0jWau1RxA1mrlXYSHdEspOEo/VJlIwhhK3Uh8rWcOZ6IDgGi5VUMc00+UDgOKS57n8+XRJwkpJ76NVCiJLufFDCUAjDSl7EqLJGEYanBGlthJ7kRsJKkNTIaltjUllOU8ylJ7k7FQud1KwjKiNh8E62HwUp0TIG70rg0eKiTV7Rwhb/ad+xHkhigH9Q68OtQ6MDdObjY27zyGjqUxJWNGRG3PiVGe90hy9xcfFEOSzJanNowWCDkCU6RzzlxJQCJGAld91KMcUsBBoTrGqMqoSktanWMSmR57lJjiAGTjHVEaxAc+yaZET3J4RBoLjgAd5TM1wihy2Mdo7r3BV81TLOcyOJHTuCkua1Q2N799Aps1cxmWxDePU8lCfM+Q5c7KbyhlCLiUyyMN2SsososolAV7JSJEgpsvIJTGOkdusBJT9PRPm9Z3qs695U+OFkTd1jcD71o02Hvl6TtAitjJ1UaGjaz1n4c74BPEJzCmUtonqAHPHZMPe4cT7AtuGkDRkjCZjhc85WC6rw0ngBkqbT2mSQb0p7NvTvVxBQwUo+bZl32ncSlOCfjw8DV60o8Py6yKJHTxwNxG0Dqe8puV7YxlxwhU1jIyWsw53wCr3vc9xc45KtJI1gysUSytZ0WJUszn8uATSNBJEk6lJOJO6i4SXuawZcUh8/cweaYwTxOSVkS1IGjNUoTwS3zOfwHqhNgJYZlLbEUmQ55uVUNJTQalBmVIZAT3J6OkJ7kVlMXIrYSVDbESnmQE9ysIbe49ymxUGB9FaUGGudumY6RxVVHRk9ykx0PDiptRLTULczyBp7mji4+SqKq+ySZbTM7Jv2jxcf2JmR1NSaPNzwG6s9sUPznXgp0jaekbvTPazoO8+Srqi7k5bTs3B9p3E+5V7nue4uc4uceZJyUSyajFZH9GPoj180lJUk6NFgje90ji57i5x7ykI0MLJJJ1KXQRogEoBeavINCW1qDWp2NmVcBDJQYxSI4spl08cXD6TugUeWokl4E4b9kcl64Cplc5TX1kUIwz5x3hyUKapln+m7h9kck0gqFxKI2NrUEEEFVEQQRoYUheRIIYwpdLbpJsOflkfXvPsRYYXyuysFypaCdAo8cT5XbrGlxVjT29kXrSYe/4BSooWQt3Y27o+9SqS3VNc7EMZIHNx4NHmujo8KbHq/V3om4ack2AuVDUujtVTWes1u5H9t3AeXVXtFYaemAfL89J4j1R5KeQcclvR0V9Xrep8HcelMbdirKS1U9JhwHaSD67u72DuUhwTzm+Cr664x0uWNw+Tp3D2pohkTeAWg8RU7OAS5pGQsL3uDQqaruDpstjyxnxKZnnkqHl8jiT9yaws2aoLtBssKorHSaN0CJElYRYSZCRRIwEeEmSRkLd57gP1qpIaLu2Xrr//2Q==';
-  const STORAGE_KEY = 'superjump_accounts_v2';
   const ADMIN_USERNAME = 'MeedyOG';
   const DB_CHANGE_EVENT = 'sj-db-change';
-  const MAX_CHAT_MESSAGES = 100;
   const BROADCAST_DURATION_MS = 5000;
   const SECRET_SKIN_ID = 59;
   const SECRET_SKIN_CODE = 'MEEDY-777';
@@ -889,78 +1772,33 @@
     },
   };
 
-  // --- Save Store (localStorage) ---
+  // --- Cloud Save Store (Firebase Firestore via window.SJCloud) ---
   const allEventIds = () => GAME_EVENTS.map((e) => e.id);
   const createEmptyDb = () => ({
-    version: 5, lastUser: '', accounts: {}, bannedUsernames: [],
+    version: 6, lastUser: '', accounts: {}, bannedUsernames: [],
     enabledEvents: ['weihnachten'], clubChats: {}, friendChats: {}, ownerBroadcast: null,
     friendRequests: [], raceRequests: [], activeRaces: {}, globalCoinBoost: 1,
   });
-
-  function fallbackHash(input) {
-    let h1 = 0xdeadbeef ^ input.length, h2 = 0x41c6ce57 ^ input.length;
-    for (let i = 0; i < input.length; i++) {
-      const ch = input.charCodeAt(i);
-      h1 = Math.imul(h1 ^ ch, 2654435761);
-      h2 = Math.imul(h2 ^ ch, 1597334677);
-    }
-    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(16, '0');
-  }
-  async function hashPassword(password, username) {
-    const salted = `superjump:${username}:${password}`;
-    try {
-      if (window.crypto && window.crypto.subtle) {
-        const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(salted));
-        return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
-      }
-    } catch {}
-    return fallbackHash(salted);
-  }
   function loadDb() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return createEmptyDb();
-      const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== 'object' || !parsed.accounts) return createEmptyDb();
-      const accounts = {};
-      for (const [k, acc] of Object.entries(parsed.accounts)) {
-        accounts[k] = {
-          ...acc,
-          totalLevelWins: typeof acc.totalLevelWins === 'number'
-            ? acc.totalLevelWins
-            : Array.isArray(acc.completedLevels) ? acc.completedLevels.length : 0,
-        };
-      }
-      return {
-        version: parsed.version ?? 5,
-        lastUser: typeof parsed.lastUser === 'string' ? parsed.lastUser : '',
-        accounts,
-        bannedUsernames: Array.isArray(parsed.bannedUsernames) ? parsed.bannedUsernames : [],
-        enabledEvents: Array.isArray(parsed.enabledEvents) ? parsed.enabledEvents : allEventIds(),
-        clubChats: parsed.clubChats && typeof parsed.clubChats === 'object' ? parsed.clubChats : {},
-        friendChats: parsed.friendChats && typeof parsed.friendChats === 'object' ? parsed.friendChats : {},
-        ownerBroadcast: parsed.ownerBroadcast && typeof parsed.ownerBroadcast === 'object' ? parsed.ownerBroadcast : null,
-        friendRequests: Array.isArray(parsed.friendRequests) ? parsed.friendRequests : [],
-        raceRequests: Array.isArray(parsed.raceRequests) ? parsed.raceRequests : [],
-        activeRaces: parsed.activeRaces && typeof parsed.activeRaces === 'object' ? parsed.activeRaces : {},
-        globalCoinBoost: [1, 2, 3, 5, 10].includes(Number(parsed.globalCoinBoost)) ? Number(parsed.globalCoinBoost) : 1,
-      };
-    } catch { return createEmptyDb(); }
+    if (window.SJCloud && typeof window.SJCloud.getSnapshotDb === 'function') {
+      return window.SJCloud.getSnapshotDb();
+    }
+    return createEmptyDb();
   }
-  function saveDb(db) {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch {}
+  function saveDb() {
     window.dispatchEvent(new CustomEvent(DB_CHANGE_EVENT));
   }
   const getAllAccounts = () => Object.values(loadDb().accounts).sort((a, b) => {
-    if (a.username === ADMIN_USERNAME) return -1;
-    if (b.username === ADMIN_USERNAME) return 1;
+    const ao = Boolean(a.isOwner || a.username === ADMIN_USERNAME);
+    const bo = Boolean(b.isOwner || b.username === ADMIN_USERNAME);
+    if (ao && !bo) return -1;
+    if (bo && !ao) return 1;
     return a.username.localeCompare(b.username, 'de');
   });
   const getAccountByName = (name) =>
     Object.values(loadDb().accounts).find((a) => a.username.toLowerCase() === String(name || '').trim().toLowerCase()) || null;
-  const isAdmin = (acc) => Boolean(acc && acc.username === ADMIN_USERNAME);
+  const isOwnerAccount = (acc) => Boolean(acc && (acc.isOwner === true || acc.username === ADMIN_USERNAME));
+  const isAdmin = (acc) => Boolean(acc && (acc.isOwner === true || (window.SJCloud && window.SJCloud.isAdminUser())));
   const getEnabledEvents = () => loadDb().enabledEvents ?? allEventIds();
   const getGlobalCoinBoost = () => loadDb().globalCoinBoost || 1;
   const getBannedNames = () => loadDb().bannedUsernames ?? [];
@@ -973,9 +1811,10 @@
     const cur = db.accounts[username];
     if (!cur) return null;
     const next = fn({ ...cur });
-    db.accounts[username] = next;
-    db.lastUser = username;
-    saveDb(db);
+    if (window.SJCloud && cur.uid) {
+      window.SJCloud.updatePlayerLocalAndRemote(cur.uid, next);
+      return loadDb().accounts[next.username || username] || next;
+    }
     return next;
   };
   const normalizeClubKey = (tag) => String(tag || '').trim().toLowerCase();
@@ -984,82 +1823,34 @@
     const y = String(b || '').trim().toLowerCase();
     return x < y ? `${x}::${y}` : `${y}::${x}`;
   };
-  const mkMsg = (acc, text) => ({
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    sender: acc.username, clanTag: acc.clanTag, clanColor: acc.clanColor,
-    skinId: acc.equippedSkin, text: text.trim().slice(0, 300), timestamp: new Date().toISOString(),
-  });
   const getClubMsgs = (tag) => { const k = normalizeClubKey(tag); return k ? (loadDb().clubChats[k] || []) : []; };
   const sendClubMsg = (acc, text) => {
-    const k = normalizeClubKey(acc.clanTag);
-    if (!k || !text.trim()) return getClubMsgs(acc.clanTag);
-    const db = loadDb();
-    db.clubChats[k] = [...(db.clubChats[k] || []), mkMsg(acc, text)].slice(-MAX_CHAT_MESSAGES);
-    saveDb(db); return db.clubChats[k];
+    if (!acc || !text.trim() || !window.SJCloud) return getClubMsgs(acc?.clanTag);
+    window.SJCloud.sendClubMsg(text);
+    return getClubMsgs(acc.clanTag);
   };
-  const delClubMsg = (req, tag, id) => {
-    const k = normalizeClubKey(tag); if (!k) return [];
-    const db = loadDb();
-    db.clubChats[k] = (db.clubChats[k] || []).filter((m) => m.id !== id || (req !== ADMIN_USERNAME && m.sender !== req));
-    saveDb(db); return db.clubChats[k];
+  const delClubMsg = (_req, _tag, id) => {
+    if (window.SJCloud && id) window.SJCloud.deleteClubMsg(id);
+    return [];
   };
   const getFriendMsgs = (a, b) => loadDb().friendChats[normalizePairKey(a, b)] || [];
   const sendFriendMsg = (acc, friend, text) => {
-    if (!friend || !text.trim()) return getFriendMsgs(acc.username, friend);
-    const k = normalizePairKey(acc.username, friend);
-    const db = loadDb();
-    db.friendChats[k] = [...(db.friendChats[k] || []), mkMsg(acc, text)].slice(-MAX_CHAT_MESSAGES);
-    saveDb(db); return db.friendChats[k];
+    if (!friend || !text.trim() || !window.SJCloud) return getFriendMsgs(acc?.username, friend);
+    window.SJCloud.sendFriendMsg(friend, text);
+    return getFriendMsgs(acc.username, friend);
   };
-  const delFriendMsg = (req, friend, id) => {
-    const k = normalizePairKey(req, friend);
-    const db = loadDb();
-    db.friendChats[k] = (db.friendChats[k] || []).filter((m) => m.id !== id || (req !== ADMIN_USERNAME && m.sender !== req));
-    saveDb(db); return db.friendChats[k];
+  const delFriendMsg = (_req, _friend, id) => {
+    if (window.SJCloud && id) window.SJCloud.deleteFriendMsg(id);
+    return [];
   };
 
-  async function registerAccount(rawUser, password) {
-    const username = rawUser.trim();
-    if (username.length < 3 || username.length > 20) return { ok: false, error: 'Der Username muss zwischen 3 und 20 Zeichen lang sein.' };
-    if (!/^[a-zA-Z0-9_-]+$/.test(username)) return { ok: false, error: 'Nur Buchstaben, Zahlen, _ und - sind erlaubt.' };
-    if (password.length < 4) return { ok: false, error: 'Das Passwort muss mindestens 4 Zeichen lang sein.' };
-    const db = loadDb();
-    if ((db.bannedUsernames || []).some((n) => n.toLowerCase() === username.toLowerCase())) return { ok: false, error: 'Dieser Name wurde von MeedyOG gesperrt.' };
-    if (Object.keys(db.accounts).some((n) => n.toLowerCase() === username.toLowerCase())) return { ok: false, error: 'Dieser Username ist bereits vergeben.' };
-    const account = {
-      username, passwordHash: await hashPassword(password, username),
-      coins: 150, unlockedLevel: 1, completedLevels: [], completedEvents: [],
-      ownedSkins: [0], equippedSkin: 0, clanName: '', clanTag: '', clanColor: '#F59E0B',
-      createdAt: new Date().toISOString(), bestProgress: {}, banned: false, banReason: '',
-      friends: [], raceWins: 0, raceLosses: 0, totalLevelWins: 0,
-    };
-    db.accounts[username] = account;
-    db.lastUser = username;
-    saveDb(db);
-    return { ok: true, account };
-  }
-  async function loginAccount(rawUser, password) {
-    const username = rawUser.trim();
-    const db = loadDb();
-    const acc = db.accounts[username];
-    if (!acc) return { ok: false, error: 'Account nicht gefunden. Bitte registrieren.' };
-    if (acc.banned) return { ok: false, error: acc.banReason ? `Gebannt von MeedyOG: ${acc.banReason}` : 'Dieser Account wurde von MeedyOG gebannt.' };
-    const expected = await hashPassword(password, username);
-    if (acc.passwordHash !== expected) return { ok: false, error: 'Falsches Passwort.' };
-    db.lastUser = username; saveDb(db);
-    return { ok: true, account: acc };
-  }
-  // --- Friend Requests (must be accepted by recipient!) ---
-  const makeFriendEntry = (acc) => ({
-    username: acc.username, clanTag: acc.clanTag || '', clanColor: acc.clanColor || '#38BDF8',
-    skinId: acc.equippedSkin || 0, level: acc.unlockedLevel || 1, winsAgainst: 0, lossesAgainst: 0,
-  });
+  // --- Friend Requests (cross-device via Firestore, must be accepted by recipient!) ---
   const getIncomingFriendRequests = (username) =>
     (loadDb().friendRequests || []).filter((r) => r.to.toLowerCase() === String(username || '').toLowerCase());
   const getOutgoingFriendRequests = (username) =>
     (loadDb().friendRequests || []).filter((r) => r.from.toLowerCase() === String(username || '').toLowerCase());
 
-  function sendFriendRequest(fromName, rawTarget) {
+  async function sendFriendRequest(fromName, rawTarget) {
     const targetName = String(rawTarget || '').trim();
     if (targetName.length < 3 || targetName.length > 20) return { ok: false, error: 'Name muss 3 bis 20 Zeichen lang sein.' };
     if (targetName.toLowerCase() === fromName.toLowerCase()) return { ok: false, error: 'Du kannst dich nicht selbst hinzufügen.' };
@@ -1072,61 +1863,40 @@
     if ((sender.friends || []).some((f) => f.username.toLowerCase() === target.username.toLowerCase())) {
       return { ok: false, error: `${target.username} ist bereits in deiner Freundesliste.` };
     }
-    db.friendRequests = db.friendRequests || [];
-    // If target already sent us a request, accept mutually!
-    const reverse = db.friendRequests.find((r) => r.from.toLowerCase() === target.username.toLowerCase() && r.to.toLowerCase() === fromName.toLowerCase());
+    const reverse = (db.friendRequests || []).find((r) => r.from.toLowerCase() === target.username.toLowerCase() && r.to.toLowerCase() === fromName.toLowerCase());
     if (reverse) {
       return acceptFriendRequest(fromName, reverse.id);
     }
-    if (db.friendRequests.some((r) => r.from.toLowerCase() === fromName.toLowerCase() && r.to.toLowerCase() === target.username.toLowerCase())) {
+    if ((db.friendRequests || []).some((r) => r.from.toLowerCase() === fromName.toLowerCase() && r.to.toLowerCase() === target.username.toLowerCase())) {
       return { ok: false, error: `Anfrage an ${target.username} wurde bereits gesendet.` };
     }
-    db.friendRequests.push({
-      id: `fr-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      from: sender.username, to: target.username, createdAt: new Date().toISOString(),
-    });
-    saveDb(db);
-    return { ok: true, pending: true, target: target.username, account: db.accounts[fromName] };
-  }
-  function acceptFriendRequest(username, reqId) {
-    const db = loadDb();
-    db.friendRequests = db.friendRequests || [];
-    const req = db.friendRequests.find((r) => r.id === reqId && r.to.toLowerCase() === username.toLowerCase());
-    if (!req) return { ok: false, error: 'Anfrage nicht mehr vorhanden.' };
-    const a = db.accounts[req.from], b = db.accounts[req.to];
-    db.friendRequests = db.friendRequests.filter((r) => r.id !== reqId);
-    if (a && b) {
-      if (!(a.friends || []).some((f) => f.username.toLowerCase() === b.username.toLowerCase())) {
-        a.friends = [...(a.friends || []), makeFriendEntry(b)];
-      }
-      if (!(b.friends || []).some((f) => f.username.toLowerCase() === a.username.toLowerCase())) {
-        b.friends = [...(b.friends || []), makeFriendEntry(a)];
-      }
+    if (window.SJCloud && target.uid) {
+      await window.SJCloud.sendFriendRequest(target.uid, target.username);
     }
-    saveDb(db);
-    return { ok: true, accepted: true, target: req.from, account: db.accounts[username] };
+    return { ok: true, pending: true, target: target.username, account: loadDb().accounts[fromName] };
   }
-  function declineFriendRequest(username, reqId) {
+  async function acceptFriendRequest(username, reqId) {
     const db = loadDb();
-    db.friendRequests = (db.friendRequests || []).filter((r) => !(r.id === reqId && r.to.toLowerCase() === username.toLowerCase()));
-    saveDb(db);
+    const req = (db.friendRequests || []).find((r) => r.id === reqId && r.to.toLowerCase() === username.toLowerCase());
+    if (!req) return { ok: false, error: 'Anfrage nicht mehr vorhanden.' };
+    if (window.SJCloud) await window.SJCloud.acceptFriendship(reqId);
+    return { ok: true, accepted: true, target: req.from, account: loadDb().accounts[username] };
   }
-  function cancelFriendRequest(username, reqId) {
-    const db = loadDb();
-    db.friendRequests = (db.friendRequests || []).filter((r) => !(r.id === reqId && r.from.toLowerCase() === username.toLowerCase()));
-    saveDb(db);
+  async function declineFriendRequest(_username, reqId) {
+    if (window.SJCloud && reqId) await window.SJCloud.deleteFriendship(reqId);
   }
-  function removeFriendMutual(username, friendName) {
+  async function cancelFriendRequest(_username, reqId) {
+    if (window.SJCloud && reqId) await window.SJCloud.deleteFriendship(reqId);
+  }
+  async function removeFriendMutual(username, friendName) {
     const db = loadDb();
-    const a = db.accounts[username];
-    if (a) a.friends = (a.friends || []).filter((f) => f.username.toLowerCase() !== friendName.toLowerCase());
-    const bKey = Object.keys(db.accounts).find((k) => k.toLowerCase() === friendName.toLowerCase());
-    if (bKey) db.accounts[bKey].friends = (db.accounts[bKey].friends || []).filter((f) => f.username.toLowerCase() !== username.toLowerCase());
-    saveDb(db);
-    return db.accounts[username] || null;
+    const me = db.accounts[username];
+    const fr = (me?.friends || []).find((f) => f.username.toLowerCase() === String(friendName || '').toLowerCase());
+    if (window.SJCloud && fr?.pairId) await window.SJCloud.deleteFriendship(fr.pairId);
+    return loadDb().accounts[username] || null;
   }
 
-  // --- Real PvP Race Requests & Live Sync (NO Bots!) ---
+  // --- Real PvP Race Requests & Live Cross-Device Sync (NO Bots!) ---
   const getIncomingRaceRequests = (username) =>
     (loadDb().raceRequests || []).filter((r) => r.to.toLowerCase() === String(username || '').toLowerCase());
   const getOutgoingRaceRequests = (username) =>
@@ -1140,101 +1910,59 @@
   const getPendingSocialCount = (username) =>
     getIncomingFriendRequests(username).length + getIncomingRaceRequests(username).length + getActiveRacesForUser(username).length;
 
-  function sendRaceRequest(fromName, toName, levelId) {
+  async function sendRaceRequest(fromName, toName, levelId) {
     const db = loadDb();
     const sender = db.accounts[fromName];
     const target = Object.values(db.accounts).find((a) => a.username.toLowerCase() === String(toName || '').toLowerCase());
     if (!sender || !target) return { ok: false, error: 'Spieler nicht gefunden.' };
     if (target.username.toLowerCase() === fromName.toLowerCase()) return { ok: false, error: 'Du kannst kein Race gegen dich selbst starten.' };
     if (target.banned) return { ok: false, error: 'Dieser Spieler ist gebannt.' };
-    db.raceRequests = db.raceRequests || [];
-    const existing = db.raceRequests.find((r) => r.from.toLowerCase() === fromName.toLowerCase() && r.to.toLowerCase() === target.username.toLowerCase());
+    const existing = (db.raceRequests || []).find((r) => r.from.toLowerCase() === fromName.toLowerCase() && r.to.toLowerCase() === target.username.toLowerCase());
     if (existing) return { ok: false, error: `Du hast ${target.username} bereits eine Race-Anfrage gesendet.` };
-    db.raceRequests.push({
-      id: `rr-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      from: sender.username, to: target.username, levelId: Math.max(1, Math.min(100, Number(levelId) || 1)),
-      createdAt: new Date().toISOString(),
-    });
-    saveDb(db);
+    if (window.SJCloud && target.uid) {
+      await window.SJCloud.sendRaceRequest(target.uid, target.username, levelId);
+    }
     return { ok: true, target: target.username };
   }
-  function acceptRaceRequest(username, reqId) {
+  async function acceptRaceRequest(username, reqId) {
     const db = loadDb();
-    db.raceRequests = db.raceRequests || [];
-    db.activeRaces = db.activeRaces || {};
-    const req = db.raceRequests.find((r) => r.id === reqId && r.to.toLowerCase() === username.toLowerCase());
+    const req = (db.raceRequests || []).find((r) => r.id === reqId && r.to.toLowerCase() === username.toLowerCase());
     if (!req) return { ok: false, error: 'Race-Anfrage nicht mehr vorhanden.' };
-    db.raceRequests = db.raceRequests.filter((r) => r.id !== reqId);
-    const raceId = `race-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    const race = {
-      id: raceId, levelId: req.levelId, playerA: req.from, playerB: req.to,
-      progressA: 0, progressB: 0, attemptA: 1, attemptB: 1,
-      joinedA: false, joinedB: true, finishedA: false, finishedB: false,
-      winner: '', startedAt: new Date().toISOString(), updatedAt: Date.now(),
-      settledA: false, settledB: false,
-    };
-    db.activeRaces[raceId] = race;
-    saveDb(db);
+    if (!window.SJCloud) return { ok: false, error: 'Cloud-Verbindung nicht bereit.' };
+    const race = await window.SJCloud.acceptRaceRequest(reqId);
+    if (!race) return { ok: false, error: 'Race konnte nicht gestartet werden.' };
     return { ok: true, race };
   }
-  function declineRaceRequest(username, reqId) {
-    const db = loadDb();
-    db.raceRequests = (db.raceRequests || []).filter((r) => !(r.id === reqId && r.to.toLowerCase() === username.toLowerCase()));
-    saveDb(db);
+  async function declineRaceRequest(_username, reqId) {
+    if (window.SJCloud && reqId) await window.SJCloud.deleteRaceRequest(reqId);
   }
-  function cancelRaceRequest(username, reqId) {
-    const db = loadDb();
-    db.raceRequests = (db.raceRequests || []).filter((r) => !(r.id === reqId && r.from.toLowerCase() === username.toLowerCase()));
-    saveDb(db);
+  async function cancelRaceRequest(_username, reqId) {
+    if (window.SJCloud && reqId) await window.SJCloud.deleteRaceRequest(reqId);
   }
-  function updateActiveRaceProgress(raceId, username, pct, attempt, joined = true) {
-    if (!raceId) return null;
-    const db = loadDb();
-    const r = db.activeRaces?.[raceId];
-    if (!r) return null;
-    const isA = r.playerA.toLowerCase() === username.toLowerCase();
-    if (isA) { r.progressA = pct; r.attemptA = attempt; if (joined) r.joinedA = true; }
-    else { r.progressB = pct; r.attemptB = attempt; if (joined) r.joinedB = true; }
-    r.updatedAt = Date.now();
-    saveDb(db);
-    return r;
+  function updateActiveRaceProgress(raceId, _username, pct, attempt, joined = true) {
+    if (!raceId || !window.SJCloud) return null;
+    window.SJCloud.updateRaceProgress(raceId, pct, attempt, joined);
+    return loadDb().activeRaces?.[raceId] || null;
   }
-  function finishActiveRacePlayer(raceId, username, won) {
-    if (!raceId) return null;
-    const db = loadDb();
-    const r = db.activeRaces?.[raceId];
-    if (!r) return null;
-    const isA = r.playerA.toLowerCase() === username.toLowerCase();
-    if (isA) { r.finishedA = true; r.progressA = won ? 100 : r.progressA; r.settledA = true; }
-    else { r.finishedB = true; r.progressB = won ? 100 : r.progressB; r.settledB = true; }
-    if (!r.winner && won) r.winner = username;
-    r.updatedAt = Date.now();
-    saveDb(db);
-    return r;
+  function finishActiveRacePlayer(raceId, _username, won) {
+    if (!raceId || !window.SJCloud) return null;
+    window.SJCloud.finishRacePlayer(raceId, won);
+    return loadDb().activeRaces?.[raceId] || null;
   }
-  function forfeitActiveRace(raceId, username) {
-    if (!raceId) return;
-    const db = loadDb();
-    const r = db.activeRaces?.[raceId];
-    if (!r) return;
-    const isA = r.playerA.toLowerCase() === username.toLowerCase();
-    const opp = isA ? r.playerB : r.playerA;
-    if (isA) r.settledA = true; else r.settledB = true;
-    if (!r.winner) r.winner = opp;
-    r.updatedAt = Date.now();
-    saveDb(db);
+  function forfeitActiveRace(raceId, _username) {
+    if (!raceId || !window.SJCloud) return;
+    window.SJCloud.forfeitRace(raceId);
   }
   function recordRace(username, oppName, won, reward) {
+    const opp = getAccountByName(oppName);
+    if (window.SJCloud && opp?.uid) {
+      window.SJCloud.recordFriendshipWin(opp.uid, won);
+    }
     return updateAccount(username, (a) => ({
       ...a,
       coins: a.coins + (won ? reward : 0),
       raceWins: (a.raceWins || 0) + (won ? 1 : 0),
       raceLosses: (a.raceLosses || 0) + (won ? 0 : 1),
-      friends: (a.friends || []).map((f) =>
-        f.username.toLowerCase() === oppName.toLowerCase()
-          ? { ...f, winsAgainst: f.winsAgainst + (won ? 1 : 0), lossesAgainst: f.lossesAgainst + (won ? 0 : 1) }
-          : f
-      ),
     }));
   }
   const liveFriendView = (f) => {
@@ -1380,103 +2108,87 @@
     }
   }
 
-  // --- Shared Event Weather Particle Engine (HIGH DENSITY + GLOW + SHAPES) ---
+  // --- Shared Event Weather Particle Engine ---
   function createAmbient(theme, count, W, H, accent, secondary) {
-    const t = theme || 'idle';
-    const palette = t === 'christmas' ? ['#FFFFFF', '#E2E8F0', '#FBBF24', '#EF4444', '#BAE6FD']
-      : t === 'halloween' ? ['#F97316', '#A855F7', '#FED7AA', '#FACC15']
-      : t === 'festival' ? ['#FBBF24', '#F43F5E', '#38BDF8', '#10B981', '#E879F9', '#FFFFFF']
-      : t === 'idle' ? ['#38BDF8', '#E879F9', '#FBBF24', '#FFFFFF']
+    if (!theme) return [];
+    const palette = theme === 'christmas' ? ['#FFFFFF', '#E2E8F0', '#BAE6FD']
+      : theme === 'halloween' ? ['#F97316', '#A855F7', '#FED7AA']
+      : theme === 'festival' ? ['#FBBF24', '#F43F5E', '#38BDF8', '#10B981', '#E879F9']
       : [accent, secondary, '#FFFFFF'];
     const arr = [];
     for (let i = 0; i < count; i++) {
-      let vx = 0, vy = 45 + Math.random() * 65, size = 2.2 + Math.random() * 3.8;
-      if (t === 'christmas') { vx = -18 + Math.random() * 36; vy = 32 + Math.random() * 56; size = 2 + Math.random() * 4.4; }
-      else if (t === 'iceage') { vx = -170 - Math.random() * 90; vy = 70 + Math.random() * 75; size = 2.2 + Math.random() * 3.4; }
-      else if (t === 'storm') { vx = -145; vy = 320 + Math.random() * 190; size = 2.8 + Math.random() * 2.8; }
-      else if (t === 'meteors') { vx = -190 - Math.random() * 130; vy = 115 + Math.random() * 85; size = 2.4 + Math.random() * 3.2; }
-      else if (t === 'volcano') { vx = (Math.random() - 0.5) * 44; vy = -45 - Math.random() * 90; size = 2.2 + Math.random() * 4.2; }
-      else if (t === 'halloween' || t === 'summer') { vx = (Math.random() - 0.5) * 34; vy = -36 - Math.random() * 64; size = 2.4 + Math.random() * 4; }
-      else if (t === 'autumn') { vx = -45 - Math.random() * 45; vy = 42 + Math.random() * 48; size = 3.2 + Math.random() * 4; }
-      else if (t === 'easter' || t === 'spring') { vx = 18 + Math.random() * 32; vy = 30 + Math.random() * 38; size = 2.8 + Math.random() * 3.6; }
-      else if (t === 'newyear') { const a = Math.random() * Math.PI * 2, s = 30 + Math.random() * 92; vx = Math.cos(a) * s; vy = Math.sin(a) * s; size = 2.4 + Math.random() * 3; }
-      else if (t === 'festival') { vx = (Math.random() - 0.5) * 52; vy = 52 + Math.random() * 72; size = 3.2 + Math.random() * 3.6; }
-      else if (t === 'idle') { vx = (Math.random() - 0.5) * 18; vy = -10 - Math.random() * 22; size = 1.6 + Math.random() * 2.6; }
+      let vx = 0, vy = 40 + Math.random() * 60, size = 2 + Math.random() * 3.2;
+      if (theme === 'christmas') { vx = -14 + Math.random() * 28; vy = 28 + Math.random() * 48; size = 2 + Math.random() * 3.4; }
+      else if (theme === 'iceage') { vx = -140 - Math.random() * 80; vy = 60 + Math.random() * 65; size = 2 + Math.random() * 2.6; }
+      else if (theme === 'storm') { vx = -125; vy = 290 + Math.random() * 170; size = 2.4 + Math.random() * 2.2; }
+      else if (theme === 'meteors') { vx = -165 - Math.random() * 110; vy = 95 + Math.random() * 70; size = 2 + Math.random() * 2.6; }
+      else if (theme === 'volcano') { vx = (Math.random() - 0.5) * 34; vy = -38 - Math.random() * 76; size = 2 + Math.random() * 3.2; }
+      else if (theme === 'halloween' || theme === 'summer') { vx = (Math.random() - 0.5) * 28; vy = -30 - Math.random() * 52; size = 2.2 + Math.random() * 3.2; }
+      else if (theme === 'autumn') { vx = -38 - Math.random() * 38; vy = 36 + Math.random() * 42; size = 2.8 + Math.random() * 3.2; }
+      else if (theme === 'easter' || theme === 'spring') { vx = 14 + Math.random() * 26; vy = 24 + Math.random() * 34; size = 2.4 + Math.random() * 3; }
+      else if (theme === 'newyear') { const a = Math.random() * Math.PI * 2, s = 26 + Math.random() * 78; vx = Math.cos(a) * s; vy = Math.sin(a) * s; size = 2 + Math.random() * 2.4; }
+      else if (theme === 'festival') { vx = (Math.random() - 0.5) * 42; vy = 44 + Math.random() * 62; size = 2.8 + Math.random() * 3; }
       arr.push({
         x: Math.random() * W, y: Math.random() * H, vx, vy, size,
-        rot: Math.random() * Math.PI * 2, vrot: (Math.random() - 0.5) * 5,
-        alpha: t === 'idle' ? 0.25 + Math.random() * 0.45 : 0.45 + Math.random() * 0.52,
-        color: palette[i % palette.length], glow: i % 3 === 0, flake: i % 4 === 0,
+        rot: Math.random() * Math.PI * 2, vrot: (Math.random() - 0.5) * 4,
+        alpha: 0.4 + Math.random() * 0.48,
+        color: palette[i % palette.length],
         life: Math.random() * 0.9, maxLife: 0.75 + Math.random() * 0.85,
       });
     }
     return arr;
   }
   function drawAmbient(ctx, theme, list, W, H, dt, elapsed, accent, secondary) {
-    const t = theme || 'idle';
+    if (!theme || !list || !list.length) return 0;
     let lightning = 0;
     for (let i = 0; i < list.length; i++) {
       const p = list[i];
       p.life += dt; p.rot += p.vrot * dt;
-      if (t === 'christmas' || t === 'easter' || t === 'spring' || t === 'idle') p.x += (p.vx + Math.sin(elapsed * 1.9 + i * 0.7) * 24) * dt;
-      else if (t === 'autumn') p.x += (p.vx + Math.sin(elapsed * 2.6 + i) * 44) * dt;
-      else if (t === 'volcano') p.x += (p.vx + Math.sin(elapsed * 3.2 + i) * 20) * dt;
+      if (theme === 'christmas' || theme === 'easter' || theme === 'spring') p.x += (p.vx + Math.sin(elapsed * 1.6 + i) * 18) * dt;
+      else if (theme === 'autumn') p.x += (p.vx + Math.sin(elapsed * 2.2 + i) * 32) * dt;
       else p.x += p.vx * dt;
       p.y += p.vy * dt;
-      if (t === 'newyear') {
+      if (theme === 'newyear') {
         if (p.life >= p.maxLife) {
           const cx = 60 + Math.random() * Math.max(60, W - 120);
-          const cy = 24 + Math.random() * Math.max(40, H * 0.58);
-          const a = Math.random() * Math.PI * 2, s = 34 + Math.random() * 98;
+          const cy = 24 + Math.random() * Math.max(40, H * 0.55);
+          const a = Math.random() * Math.PI * 2, s = 28 + Math.random() * 82;
           p.x = cx; p.y = cy; p.vx = Math.cos(a) * s; p.vy = Math.sin(a) * s;
           p.life = 0; p.maxLife = 0.65 + Math.random() * 0.8;
-          p.color = i % 3 === 0 ? '#FFFFFF' : (i % 2 === 0 ? accent : secondary);
+          p.color = i % 2 === 0 ? accent : secondary;
         }
-      } else if (t === 'volcano' || t === 'halloween' || t === 'summer' || t === 'idle') {
-        if (p.y < -16 || p.x < -16 || p.x > W + 16) { p.x = Math.random() * W; p.y = H + 10; }
-      } else if (t === 'meteors' || t === 'storm' || t === 'iceage') {
-        if (p.y > H + 18 || p.x < -40) { p.x = Math.random() * (W + 180); p.y = -14 - Math.random() * 50; }
+      } else if (theme === 'volcano' || theme === 'halloween' || theme === 'summer') {
+        if (p.y < -14 || p.x < -14 || p.x > W + 14) { p.x = Math.random() * W; p.y = H + 10; }
+      } else if (theme === 'meteors' || theme === 'storm' || theme === 'iceage') {
+        if (p.y > H + 16 || p.x < -36) { p.x = Math.random() * (W + 140); p.y = -12 - Math.random() * 40; }
       } else {
-        if (p.y > H + 14) { p.y = -12; p.x = Math.random() * W; }
-        if (p.x > W + 14) p.x = -12; if (p.x < -14) p.x = W + 12;
+        if (p.y > H + 12) { p.y = -10; p.x = Math.random() * W; }
+        if (p.x > W + 12) p.x = -10; if (p.x < -12) p.x = W + 10;
       }
-      const fade = t === 'newyear' ? Math.max(0, 1 - p.life / p.maxLife)
-        : t === 'idle' ? 0.55 + Math.sin(elapsed * 2.5 + i) * 0.45 : 1;
+      const fade = theme === 'newyear' ? Math.max(0, 1 - p.life / p.maxLife) : 1;
       ctx.save(); ctx.globalAlpha = Math.max(0, p.alpha * fade); ctx.fillStyle = p.color; ctx.strokeStyle = p.color;
-      if (p.glow && t !== 'storm') { ctx.shadowColor = p.color; ctx.shadowBlur = t === 'christmas' || t === 'newyear' ? 12 : 9; }
       ctx.translate(p.x, p.y); ctx.rotate(p.rot);
-      if (t === 'christmas') {
-        if (p.flake && p.size > 3.2) {
-          ctx.lineWidth = 1.4;
-          for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(-p.size * 1.4, 0); ctx.lineTo(p.size * 1.4, 0); ctx.stroke(); ctx.rotate(Math.PI / 3); }
-        } else {
-          ctx.beginPath(); ctx.arc(0, 0, p.size, 0, Math.PI * 2); ctx.fill();
-        }
-      } else if (t === 'halloween' || t === 'volcano' || t === 'summer' || t === 'idle') {
-        ctx.beginPath(); ctx.arc(0, 0, p.size * (t === 'halloween' ? 1.15 : 0.9), 0, Math.PI * 2); ctx.fill();
-      } else if (t === 'iceage') {
-        ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(-p.size * 2.8, -p.size * 1.1); ctx.lineTo(p.size * 2.8, p.size * 1.1); ctx.stroke();
-        if (p.flake) { ctx.beginPath(); ctx.arc(0, 0, p.size * 0.65, 0, Math.PI * 2); ctx.fill(); }
-      } else if (t === 'storm') {
-        ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-5.5, p.size * 5.6); ctx.stroke();
-      } else if (t === 'meteors') {
-        const g = ctx.createLinearGradient(0, 0, p.size * 9, -p.size * 5.5);
-        g.addColorStop(0, p.color); g.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.lineWidth = 2.4; ctx.strokeStyle = g;
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(p.size * 9, -p.size * 5.5); ctx.stroke();
-        ctx.beginPath(); ctx.arc(0, 0, p.size * 0.78, 0, Math.PI * 2); ctx.fill();
-      } else if (t === 'newyear') {
-        ctx.beginPath(); ctx.moveTo(0, -p.size * 1.3); ctx.lineTo(p.size * 0.45, -p.size * 0.45); ctx.lineTo(p.size * 1.3, 0); ctx.lineTo(p.size * 0.45, p.size * 0.45); ctx.lineTo(0, p.size * 1.3); ctx.lineTo(-p.size * 0.45, p.size * 0.45); ctx.lineTo(-p.size * 1.3, 0); ctx.lineTo(-p.size * 0.45, -p.size * 0.45); ctx.closePath(); ctx.fill();
-      } else if (t === 'autumn' || t === 'easter' || t === 'spring') {
-        ctx.beginPath(); ctx.ellipse(0, 0, p.size * 1.6, p.size * 0.75, 0, 0, Math.PI * 2); ctx.fill();
-      } else if (t === 'festival') {
-        ctx.fillRect(-p.size * 1.1, -p.size * 0.55, p.size * 2.2, p.size * 1.1);
+      if (theme === 'christmas' || theme === 'halloween' || theme === 'volcano' || theme === 'summer') {
+        ctx.beginPath(); ctx.arc(0, 0, p.size, 0, Math.PI * 2); ctx.fill();
+      } else if (theme === 'iceage') {
+        ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-p.size * 2.4, -p.size); ctx.lineTo(p.size * 2.4, p.size); ctx.stroke();
+      } else if (theme === 'storm') {
+        ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-4.5, p.size * 5); ctx.stroke();
+      } else if (theme === 'meteors') {
+        ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(p.size * 6.5, -p.size * 4); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, p.size * 0.7, 0, Math.PI * 2); ctx.fill();
+      } else if (theme === 'newyear') {
+        ctx.beginPath(); ctx.arc(0, 0, p.size, 0, Math.PI * 2); ctx.fill();
+      } else if (theme === 'autumn' || theme === 'easter' || theme === 'spring') {
+        ctx.beginPath(); ctx.ellipse(0, 0, p.size * 1.4, p.size * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+      } else if (theme === 'festival') {
+        ctx.fillRect(-p.size, -p.size * 0.5, p.size * 2, p.size);
       } else {
         ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
       }
       ctx.restore();
     }
-    if (t === 'storm' && (Math.sin(elapsed * 2.1) > 0.98 || Math.sin(elapsed * 5.7) > 0.994)) lightning = 0.28;
+    if (theme === 'storm' && Math.sin(elapsed * 2.3) > 0.992) lightning = 0.22;
     return lightning;
   }
 
@@ -1513,9 +2225,11 @@
     profileUsername: null,
     activeEventDef: null,
     raceOpponent: null,
-    authMode: Object.keys(loadDb().accounts).length > 0 ? 'login' : 'register',
-    authUser: loadDb().lastUser || '',
+    authMode: 'login',
+    authEmail: '',
+    authUser: '',
     authErr: '',
+    authInfo: '',
   };
 
   // --- Owner Broadcast Banner (auto-hides after 5 seconds, NO close button needed) ---
@@ -1609,14 +2323,13 @@
     bg.elapsed += dt;
     const pal = getBackdropPalette();
     const skin = getSkinById(state.account ? state.account.equippedSkin : 0);
-    const themeKey = `${pal.eventTheme || 'idle'}|${pal.accentColor}`;
+    const themeKey = `${pal.eventTheme || 'none'}|${pal.accentColor}`;
     if (bg.lastThemeKey !== themeKey) {
       bg.lastThemeKey = themeKey;
-      const pCount = pal.eventTheme === 'storm' ? 175
-        : pal.eventTheme === 'christmas' || pal.eventTheme === 'festival' ? 165
-        : pal.eventTheme === 'newyear' ? 145
-        : pal.eventTheme ? 135 : 58;
-      bg.ambient = createAmbient(pal.eventTheme || 'idle', pCount, bg.W, bg.floorY, pal.accentColor, pal.secondaryColor);
+      const pCount = pal.eventTheme === 'storm' ? 68
+        : pal.eventTheme === 'christmas' || pal.eventTheme === 'festival' ? 56
+        : pal.eventTheme ? 44 : 0;
+      bg.ambient = pal.eventTheme ? createAmbient(pal.eventTheme, pCount, bg.W, bg.floorY, pal.accentColor, pal.secondaryColor) : [];
     }
 
     const ctx = bg.ctx, W = bg.W, H = bg.H, floorY = bg.floorY;
@@ -1720,7 +2433,7 @@
     }
     ctx.globalAlpha = 1;
 
-    const stormFlash = drawAmbient(ctx, pal.eventTheme || 'idle', bg.ambient, W, floorY, dt, bg.elapsed, pal.accentColor, pal.secondaryColor);
+    const stormFlash = pal.eventTheme ? drawAmbient(ctx, pal.eventTheme, bg.ambient, W, floorY, dt, bg.elapsed, pal.accentColor, pal.secondaryColor) : 0;
 
     // 3D synthwave perspective floor grid
     ctx.fillStyle = pal.groundColor; ctx.fillRect(0, floorY, W, H - floorY);
@@ -2015,8 +2728,8 @@
     document.getElementById('app').classList.add('hidden');
     document.getElementById('game-screen').classList.remove('hidden');
     resizeGame();
-    const gCount = ev ? (ev.theme === 'storm' ? 185 : ev.theme === 'christmas' || ev.theme === 'festival' ? 175 : ev.theme === 'newyear' ? 150 : 140) : 34;
-    GAME.ambient = createAmbient(ev ? ev.theme : 'idle', gCount, GAME.viewW, GAME.floorY, ev ? ev.accentColor : GAME.theme.accentColor, ev ? ev.secondaryColor : GAME.theme.secondaryColor);
+    const gCount = ev ? (ev.theme === 'storm' ? 72 : ev.theme === 'christmas' || ev.theme === 'festival' ? 60 : 48) : 0;
+    GAME.ambient = ev ? createAmbient(ev.theme, gCount, GAME.viewW, GAME.floorY, ev.accentColor, ev.secondaryColor) : [];
     GAME.active = true;
     resetGameRun(false);
     if (GAME.activeRaceId) {
@@ -2186,7 +2899,7 @@
       // Real PvP Race sync (NO Bot AI!)
       if (GAME.activeRaceId && !st.finished) {
         const pctNow = Math.min(100, Math.max(0, Math.round(ratio * 100)));
-        if (now - st.lastRaceSync > 120) {
+        if (now - st.lastRaceSync > 420) {
           st.lastRaceSync = now;
           updateActiveRaceProgress(GAME.activeRaceId, state.account.username, pctNow, st.attempt, true);
         }
@@ -2245,7 +2958,7 @@
     for (let gy = floorY % gridSize; gy < floorY; gy += gridSize) { ctx.moveTo(0, gy); ctx.lineTo(viewW, gy); }
     ctx.stroke();
 
-    const sFlash = drawAmbient(ctx, GAME.activeVisualEvent ? GAME.activeVisualEvent.theme : 'idle', GAME.ambient, viewW, floorY, dt, st.elapsed, GAME.activeVisualEvent ? GAME.activeVisualEvent.accentColor : theme.accentColor, GAME.activeVisualEvent ? GAME.activeVisualEvent.secondaryColor : theme.secondaryColor);
+    const sFlash = GAME.activeVisualEvent ? drawAmbient(ctx, GAME.activeVisualEvent.theme, GAME.ambient, viewW, floorY, dt, st.elapsed, GAME.activeVisualEvent.accentColor, GAME.activeVisualEvent.secondaryColor) : 0;
 
     ctx.strokeStyle = theme.accentColor;
     const spInt = (st.speedMult - 1) / GAME.SPEED_RAMP_MAX_BONUS;
@@ -2393,7 +3106,7 @@
     const my = state.account.username.toLowerCase();
     const rows = messages.map((m) => {
       const mine = m.sender.toLowerCase() === my;
-      const canDel = mine || state.account.username === ADMIN_USERNAME;
+      const canDel = mine || isAdmin(state.account) || Boolean(window.SJCloud && m.authorUid && m.authorUid === window.SJCloud.getMyUid());
       return `
         <div class="chat-row ${mine ? 'mine' : ''}">
           <button type="button" data-profile="${esc(m.sender)}" title="Profil von ${esc(m.sender)}" style="flex-shrink:0">${cubeSvg(getSkinById(m.skinId), 38)}</button>
@@ -2433,6 +3146,77 @@
 
   // --- Screen Renderers ---
   function renderAuth() {
+    const cloud = window.SJCloud;
+    const ready = Boolean(cloud && cloud.isReady());
+    const authUser = ready ? cloud.getAuthUser() : null;
+    const playersLoaded = ready ? cloud.isPlayersLoaded() : false;
+    const needsProfile = ready ? cloud.needsProfile() : false;
+    const myPlayer = ready ? cloud.getMyPlayer() : null;
+    const errText = state.authErr || (ready ? cloud.getLastError() : '');
+
+    let cardHtml = '';
+    if (!ready || (authUser && authUser.emailVerified && !playersLoaded)) {
+      cardHtml = `
+        <div style="text-align:center;padding:18px 8px">
+          <div class="display" style="font-size:20px;font-weight:900;color:#fff">Verbinde…</div>
+        </div>`;
+    } else if (authUser && !authUser.emailVerified) {
+      cardHtml = `
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div class="display" style="font-size:21px;font-weight:900;color:#fcd34d;text-align:center">E-Mail bestätigen</div>
+          <p style="font-size:13px;color:#cbd5e1;text-align:center;line-height:1.45">Bestätigungs-Link an <strong style="color:#fff">${esc(authUser.email || '')}</strong> gesendet.</p>
+          ${state.authInfo ? `<p class="alert-ok">${esc(state.authInfo)}</p>` : ''}
+          ${errText ? `<p class="alert-err">${esc(errText)}</p>` : ''}
+          <button type="button" id="verify-check-btn" class="btn btn-emerald" style="width:100%;padding:13px;font-size:14px">Ich habe bestätigt →</button>
+          <button type="button" id="verify-resend-btn" class="btn btn-amber" style="width:100%;padding:11px;font-size:12px">Link erneut senden</button>
+          <button type="button" id="auth-signout-btn" class="btn btn-slate" style="width:100%;padding:10px;font-size:12px">Abmelden</button>
+        </div>`;
+    } else if (myPlayer && myPlayer.banned) {
+      cardHtml = `
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="display" style="font-size:22px;font-weight:900;color:#fca5a5;text-align:center">Account gesperrt</div>
+          <p class="alert-err">${esc(myPlayer.banReason ? `Gebannt von MeedyOG: ${myPlayer.banReason}` : 'Dieser Account wurde von MeedyOG gebannt.')}</p>
+          <button type="button" id="auth-signout-btn" class="btn btn-slate" style="width:100%;padding:13px;font-size:13px">Abmelden</button>
+        </div>`;
+    } else if (needsProfile) {
+      const suggested = state.authUser || (cloud.isAdminUser() ? ADMIN_USERNAME : '');
+      cardHtml = `
+        <form id="profile-setup-form" style="display:flex;flex-direction:column;gap:14px">
+          <div style="text-align:center">
+            <h2 class="display" style="font-size:22px;font-weight:900;color:#fff">Spielername wählen</h2>
+          </div>
+          <div>
+            <label class="field-label" for="sj-username">Dein Name im Spiel</label>
+            <input id="sj-username" class="field" type="text" maxlength="20" value="${esc(suggested)}" placeholder="z. B. JumpPro" autocomplete="off" required />
+          </div>
+          ${errText ? `<p class="alert-err">${esc(errText)}</p>` : ''}
+          <button type="submit" class="btn btn-emerald" style="width:100%;padding:14px;font-size:14px">Profil erstellen &amp; spielen →</button>
+          <button type="button" id="auth-signout-btn" class="btn btn-slate" style="width:100%;padding:10px;font-size:12px">Abmelden</button>
+        </form>`;
+    } else {
+      cardHtml = `
+        <div class="seg-tabs">
+          <button type="button" class="seg-tab ${state.authMode === 'login' ? 'active' : ''}" data-auth-mode="login">Login</button>
+          <button type="button" class="seg-tab ${state.authMode === 'register' ? 'active' : ''}" data-auth-mode="register">Neu</button>
+        </div>
+        <form id="email-auth-form" style="margin-top:16px;display:flex;flex-direction:column;gap:13px">
+          <div>
+            <label class="field-label" for="sj-email">E-Mail</label>
+            <input id="sj-email" class="field" type="email" value="${esc(state.authEmail)}" placeholder="deine@email.de" autocomplete="email" required />
+          </div>
+          <div>
+            <label class="field-label" for="sj-password">Passwort</label>
+            <input id="sj-password" class="field" type="password" minlength="6" placeholder="Mindestens 6 Zeichen" autocomplete="${state.authMode === 'register' ? 'new-password' : 'current-password'}" required />
+          </div>
+          ${state.authInfo ? `<p class="alert-ok">${esc(state.authInfo)}</p>` : ''}
+          ${errText ? `<p class="alert-err">${esc(errText)}</p>` : ''}
+          <button type="submit" id="email-auth-submit" class="btn btn-emerald" style="width:100%;padding:14px;font-size:14px">
+            ${state.authMode === 'register' ? 'Konto erstellen →' : 'Einloggen →'}
+          </button>
+          ${state.authMode === 'login' ? `<button type="button" id="forgot-pw-btn" style="align-self:center;font-size:12px;font-weight:700;color:#7dd3fc;margin-top:2px">Passwort vergessen?</button>` : ''}
+        </form>`;
+    }
+
     return `
       <div class="screen auth-screen">
         <div class="logo-wrap">
@@ -2443,24 +3227,7 @@
           </p>
         </div>
         <div class="panel auth-card">
-          <div class="seg-tabs">
-            <button type="button" class="seg-tab ${state.authMode === 'register' ? 'active' : ''}" data-auth-mode="register">Neu</button>
-            <button type="button" class="seg-tab ${state.authMode === 'login' ? 'active' : ''}" data-auth-mode="login">Login</button>
-          </div>
-          <form id="auth-form" style="margin-top:18px;display:flex;flex-direction:column;gap:14px">
-            <div>
-              <label class="field-label" for="sj-username">Spielername</label>
-              <input id="sj-username" class="field" type="text" value="${esc(state.authUser)}" placeholder="Dein Spielername" autocomplete="username" required />
-            </div>
-            <div>
-              <label class="field-label" for="sj-password">Passwort</label>
-              <input id="sj-password" class="field" type="password" placeholder="Mindestens 4 Zeichen" autocomplete="${state.authMode === 'register' ? 'new-password' : 'current-password'}" required />
-            </div>
-            ${state.authErr ? `<p class="alert-err">${esc(state.authErr)}</p>` : ''}
-            <button type="submit" class="btn btn-emerald" style="width:100%;padding:14px;font-size:14px">
-              ${state.authMode === 'register' ? 'Spiel starten →' : 'Einloggen →'}
-            </button>
-          </form>
+          ${cardHtml}
         </div>
       </div>`;
   }
@@ -2739,7 +3506,7 @@
           </div>
           ${renderChatBoxHtml({
             title: hasClan ? `Club-Chat · [${acc.clanTag}]` : 'Club-Chat',
-            subtitle: hasClan ? `${acc.clanName} · Lokal auf diesem Gerät gespeichert` : 'Erstelle zuerst einen Clan',
+            subtitle: hasClan ? `${acc.clanName} · Live in der Cloud über alle Geräte` : 'Erstelle zuerst einen Clan',
             accentColor: hasClan ? acc.clanColor : '#38BDF8',
             messages: msgs, placeholder: `Nachricht an [${acc.clanTag}]...`,
             emptyText: `Noch keine Nachrichten in [${acc.clanTag}].`,
@@ -2858,7 +3625,6 @@
                   ${Array.from({ length: 100 }, (_, i) => i + 1).map((l) => `<option value="${l}" ${l === state.raceLevel ? 'selected' : ''}>Level ${l}</option>`).join('')}
                 </select>
               </div>
-              <span class="mono" style="font-size:11px;font-weight:800;color:#67e8f9">Keine Bots · Nur echte Annahme</span>
             </div>
 
             ${!friends.length ? `<div class="panel" style="padding:36px;text-align:center"><p class="display" style="font-size:20px;font-weight:900">Noch keine Freunde</p><p style="margin-top:6px;font-size:13px;color:#94a3b8">Sende oben eine Anfrage. Sobald sie angenommen wird, könnt ihr chatten und echte Race-Anfragen schicken (+300 Coins)!</p></div>`
@@ -2885,7 +3651,7 @@
           </div>
           ${renderChatBoxHtml({
             title: selected ? `Chat · ${selected.username}` : 'Freundes-Chat',
-            subtitle: selected ? 'Direktnachrichten · Lokal auf diesem Gerät gespeichert' : 'Wähle einen Freund für den Chat',
+            subtitle: selected ? 'Direktnachrichten · Live in der Cloud über alle Geräte' : 'Wähle einen Freund für den Chat',
             accentColor: '#E879F9', messages: msgs,
             placeholder: selected ? `Nachricht an ${selected.username}...` : '',
             emptyText: selected ? `Starte den Chat mit ${selected.username}!` : 'Sende links eine Freundesanfrage.',
@@ -2893,7 +3659,6 @@
             chatKind: 'friend',
           })}
         </div>
-        <p style="margin-top:14px;text-align:center;font-size:11px;color:#94a3b8">Hinweis: Freundes- &amp; Race-Anfragen synchronisieren lokal zwischen offenen Tabs/Fenstern auf demselben PC (kein externer Server).</p>
       </div>`;
   }
 
@@ -2917,7 +3682,7 @@
           <button type="button" class="btn ${state.lbTab === 'wins' ? 'btn-emerald' : 'btn-slate'}" data-lb-tab="wins" style="padding:12px 22px;font-size:13px">🏆 Meiste Level gewonnen</button>
         </div>
         <p style="margin-top:10px;text-align:center;font-size:12px;color:#cbd5e1">
-          ${state.lbTab === 'coins' ? 'Gesammelte Coins aller Spieler auf diesem Gerät.' : 'Jeder Level-Sieg zählt +1 – auch wenn du ein Level mehrfach gewinnst!'}
+          ${state.lbTab === 'coins' ? 'Gesammelte Coins aller Spieler weltweit.' : 'Jeder Level-Sieg zählt +1 – auch wenn du ein Level mehrfach gewinnst!'}
         </p>
         <div class="lb-list">
           ${ranked.map((p, i) => {
@@ -2932,7 +3697,7 @@
                   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px">
                     ${p.clanTag ? `<span class="mono" style="color:${esc(p.clanColor)};font-size:13px;font-weight:900">[${esc(p.clanTag)}]</span>` : ''}
                     <span class="display truncate" style="font-size:20px;font-weight:900;color:${p.banned ? '#fca5a5' : '#fff'};${p.banned ? 'text-decoration:line-through' : ''}">${esc(p.username)}</span>
-                    ${p.username === ADMIN_USERNAME ? `<span class="badge badge-owner">♛ Owner</span>` : ''}
+                    ${isOwnerAccount(p) ? `<span class="badge badge-owner">♛ Owner</span>` : ''}
                     ${isMe ? `<span class="badge badge-me">Du</span>` : ''}
                   </div>
                   <p class="tabular" style="font-size:12px;color:#94a3b8">Level ${p.unlockedLevel}/100 · ${p.ownedSkins.length}/${SKINS.length} Skins${p.banned ? ' · GEBANNT' : ''}</p>
@@ -3122,7 +3887,7 @@
           <h2 class="display" style="font-size:18px;font-weight:900;text-transform:uppercase">Registrierte Accounts (${all.length})</h2>
           <div style="margin-top:12px;display:flex;flex-direction:column;gap:10px">
             ${all.map((p) => {
-              const self = p.username === ADMIN_USERNAME, b = Boolean(p.banned);
+              const self = isOwnerAccount(p) || (window.SJCloud && p.uid === window.SJCloud.getMyUid()), b = Boolean(p.banned);
               const confirming = state.adminConfirmDelete === p.username;
               return `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;border:1px solid ${b ? 'rgba(239,68,68,0.55)' : '#334155'};background:${b ? 'rgba(69,10,10,0.35)' : '#0e1729'}">
                 <button type="button" data-profile="${esc(p.username)}" style="text-align:left">
@@ -3187,7 +3952,7 @@
     const tag = real?.clanTag ?? fr?.clanTag ?? '';
     const color = real?.clanColor ?? fr?.clanColor ?? '#38BDF8';
     const isSelf = state.account.username.toLowerCase() === targetName.toLowerCase();
-    const isOwner = targetName === ADMIN_USERNAME;
+    const isOwner = isOwnerAccount(real) || targetName === ADMIN_USERNAME;
     const frSent = getOutgoingFriendRequests(state.account.username).some((r) => r.to.toLowerCase() === targetName.toLowerCase());
     const frIncoming = getIncomingFriendRequests(state.account.username).find((r) => r.from.toLowerCase() === targetName.toLowerCase());
     const raceSent = getOutgoingRaceRequests(state.account.username).some((r) => r.to.toLowerCase() === targetName.toLowerCase());
@@ -3220,7 +3985,7 @@
             <div class="stat-box" style="border-color:rgba(217,70,239,0.4)"><div class="mono" style="font-size:18px;font-weight:900;color:#fff">${real.ownedSkins.length}/${SKINS.length}</div><div style="font-size:10px;font-weight:800;color:#94a3b8;text-transform:uppercase">Skins</div></div>
             <div class="stat-box" style="border-color:rgba(244,63,94,0.4)"><div class="mono" style="font-size:18px;font-weight:900;color:#fff">${(real.completedEvents || []).length}/${GAME_EVENTS.length}</div><div style="font-size:10px;font-weight:800;color:#94a3b8;text-transform:uppercase">Events</div></div>
             <div class="stat-box" style="border-color:rgba(129,140,248,0.4)"><div class="mono" style="font-size:18px;font-weight:900;color:#fff">${real.raceWins || 0}S / ${real.raceLosses || 0}N</div><div style="font-size:10px;font-weight:800;color:#94a3b8;text-transform:uppercase">Race Bilanz</div></div>
-          </div>` : `<div style="padding:20px 24px"><div class="stat-box"><p style="font-size:13px;font-weight:700">Kein lokaler Account auf diesem Gerät vorhanden.</p>${fr ? `<p class="mono" style="margin-top:6px;font-size:12px;color:#a5b4fc">Level ${fr.level} · Duell: ${fr.winsAgainst}S / ${fr.lossesAgainst}N</p>` : ''}</div></div>`}
+          </div>` : `<div style="padding:20px 24px"><div class="stat-box"><p style="font-size:13px;font-weight:700">Profil wird gerade aus der Cloud geladen…</p>${fr ? `<p class="mono" style="margin-top:6px;font-size:12px;color:#a5b4fc">Level ${fr.level} · Duell: ${fr.winsAgainst}S / ${fr.lossesAgainst}N</p>` : ''}</div></div>`}
           ${(!isSelf && real && !real.banned) ? `<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:14px 24px;border-top:2px solid #1e293b;background:#070c18">
             <button type="button" class="btn ${raceSent ? 'btn-slate' : 'btn-amber'}" id="profile-race-btn" ${raceSent ? 'disabled' : ''} style="padding:10px 18px;font-size:12px">${raceSent ? 'Race angefragt…' : '⚔ Race-Anfrage senden'}</button>
             ${!fr ? (frIncoming
@@ -3232,15 +3997,15 @@
     document.getElementById('profile-backdrop').onclick = (e) => { if (e.target.id === 'profile-backdrop') { state.profileUsername = null; renderProfileModal(); } };
     document.getElementById('profile-close-btn').onclick = () => { state.profileUsername = null; renderProfileModal(); };
     const rBtn = document.getElementById('profile-race-btn');
-    if (rBtn) rBtn.onclick = () => {
+    if (rBtn) rBtn.onclick = async () => {
       const lvl = Math.max(1, Math.min(100, state.account.unlockedLevel));
-      const res = sendRaceRequest(state.account.username, targetName, lvl);
+      const res = await sendRaceRequest(state.account.username, targetName, lvl);
       state.friendMsg = res.ok ? { ok: true, text: `Race-Anfrage an ${res.target} (Level ${lvl}) gesendet!` } : { ok: false, text: res.error };
       state.profileUsername = null; state.screen = 'friends'; renderProfileModal(); renderApp();
     };
     const aBtn = document.getElementById('profile-add-btn');
-    if (aBtn) aBtn.onclick = () => {
-      const res = frIncoming ? acceptFriendRequest(state.account.username, frIncoming.id) : sendFriendRequest(state.account.username, targetName);
+    if (aBtn) aBtn.onclick = async () => {
+      const res = frIncoming ? await acceptFriendRequest(state.account.username, frIncoming.id) : await sendFriendRequest(state.account.username, targetName);
       if (res.ok) {
         if (res.account) state.account = res.account;
         state.friendMsg = { ok: true, text: res.accepted ? `Du und ${res.target} seid jetzt befreundet!` : `Freundesanfrage an ${res.target} gesendet!` };
@@ -3273,12 +4038,65 @@
     if (cs) cs.scrollTop = cs.scrollHeight;
 
     // Form bindings
-    const authForm = document.getElementById('auth-form');
-    if (authForm) authForm.onsubmit = async (e) => {
+    const emailInput = document.getElementById('sj-email');
+    if (emailInput) emailInput.oninput = (e) => { state.authEmail = e.target.value; };
+    const emailForm = document.getElementById('email-auth-form');
+    if (emailForm) emailForm.onsubmit = async (e) => {
       e.preventDefault();
-      state.authUser = document.getElementById('sj-username').value;
+      if (!window.SJCloud) return;
+      state.authErr = ''; state.authInfo = '';
+      state.authEmail = document.getElementById('sj-email').value.trim();
       const pw = document.getElementById('sj-password').value;
-      const res = state.authMode === 'register' ? await registerAccount(state.authUser, pw) : await loginAccount(state.authUser, pw);
+      const submitBtn = document.getElementById('email-auth-submit');
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Bitte warten…'; }
+      const res = state.authMode === 'register'
+        ? await window.SJCloud.registerEmail(state.authEmail, pw)
+        : await window.SJCloud.signInEmail(state.authEmail, pw);
+      if (!res.ok) { state.authErr = res.error; renderApp(); return; }
+      if (state.authMode === 'register') state.authInfo = 'Bestätigungs-Link gesendet! Bitte prüfe dein Postfach (auch Spam).';
+      renderApp();
+    };
+    const forgotBtn = document.getElementById('forgot-pw-btn');
+    if (forgotBtn) forgotBtn.onclick = async () => {
+      if (!window.SJCloud) return;
+      const email = (document.getElementById('sj-email')?.value || state.authEmail || '').trim();
+      state.authEmail = email; state.authErr = ''; state.authInfo = '';
+      const res = await window.SJCloud.resetPassword(email);
+      if (res.ok) state.authInfo = 'Link zum Zurücksetzen wurde an deine E-Mail gesendet.';
+      else state.authErr = res.error;
+      renderApp();
+    };
+    const verifyCheckBtn = document.getElementById('verify-check-btn');
+    if (verifyCheckBtn) verifyCheckBtn.onclick = async () => {
+      if (!window.SJCloud) return;
+      state.authErr = ''; state.authInfo = '';
+      verifyCheckBtn.disabled = true; verifyCheckBtn.textContent = 'Prüfe…';
+      const res = await window.SJCloud.refreshAuthUser();
+      if (!res.ok) { state.authErr = res.error; renderApp(); return; }
+      if (!res.verified) { state.authErr = 'Noch nicht bestätigt. Bitte klicke zuerst den Link in deiner E-Mail.'; renderApp(); }
+    };
+    const verifyResendBtn = document.getElementById('verify-resend-btn');
+    if (verifyResendBtn) verifyResendBtn.onclick = async () => {
+      if (!window.SJCloud) return;
+      state.authErr = ''; state.authInfo = '';
+      const res = await window.SJCloud.resendVerificationEmail();
+      if (res.ok) state.authInfo = 'Bestätigungs-Link wurde erneut gesendet.';
+      else state.authErr = res.error;
+      renderApp();
+    };
+    const authSignoutBtn = document.getElementById('auth-signout-btn');
+    if (authSignoutBtn) authSignoutBtn.onclick = async () => {
+      state.account = null; state.authErr = ''; state.authInfo = ''; state.authUser = '';
+      if (window.SJCloud) await window.SJCloud.signOut();
+      state.screen = 'auth'; renderApp();
+    };
+    const profForm = document.getElementById('profile-setup-form');
+    if (profForm) profForm.onsubmit = async (e) => {
+      e.preventDefault();
+      const rawName = document.getElementById('sj-username').value;
+      state.authUser = rawName;
+      if (!window.SJCloud) return;
+      const res = await window.SJCloud.createProfile(rawName);
       if (!res.ok) { state.authErr = res.error; renderApp(); return; }
       state.account = res.account; state.authErr = ''; state.screen = 'menu';
       state.worldId = Math.min(5, Math.max(1, Math.ceil(res.account.unlockedLevel / 20)));
@@ -3288,9 +4106,10 @@
       renderApp();
     };
     const logoutBtn = document.getElementById('logout-btn');
-    if (logoutBtn) logoutBtn.onclick = () => {
-      const db = loadDb(); db.lastUser = ''; saveDb(db);
-      state.account = null; state.screen = 'auth'; state.authErr = ''; renderApp();
+    if (logoutBtn) logoutBtn.onclick = async () => {
+      state.account = null; state.screen = 'auth'; state.authErr = ''; state.authUser = '';
+      if (window.SJCloud) await window.SJCloud.signOut();
+      renderApp();
     };
     const qp = document.getElementById('quick-play-btn');
     if (qp) qp.onclick = () => startGame(state.account.unlockedLevel, null, null);
@@ -3353,10 +4172,10 @@
       state.clanDraftName = ''; state.clanDraftTag = ''; state.clanMsg = 'Clan verlassen.'; renderApp();
     };
     const frForm = document.getElementById('friend-add-form');
-    if (frForm) frForm.onsubmit = (e) => {
+    if (frForm) frForm.onsubmit = async (e) => {
       e.preventDefault();
       const val = document.getElementById('friend-input').value.trim();
-      const res = sendFriendRequest(state.account.username, val);
+      const res = await sendFriendRequest(state.account.username, val);
       if (!res.ok) { state.friendMsg = { ok: false, text: res.error }; renderApp(); return; }
       if (res.account) state.account = res.account;
       state.friendInput = '';
@@ -3379,35 +4198,40 @@
     const bcInput = document.getElementById('bc-input');
     if (bcInput) bcInput.oninput = (e) => { state.adminBroadcastDraft = e.target.value; };
     const bcForm = document.getElementById('broadcast-form');
-    if (bcForm) bcForm.onsubmit = (e) => {
+    if (bcForm) bcForm.onsubmit = async (e) => {
       e.preventDefault();
-      if (!isAdmin(state.account)) return;
+      if (!isAdmin(state.account) || !window.SJCloud) return;
       const text = document.getElementById('bc-input').value.trim().slice(0, 220);
       if (!text) return;
-      const db = loadDb();
-      db.ownerBroadcast = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, text, sender: ADMIN_USERNAME, timestamp: new Date().toISOString(), active: true };
-      saveDb(db); soundFx.playWin(); state.adminBroadcastDraft = '';
-      state.adminMsg = 'Owner-Nachricht oben in der Mitte gesendet (blendet nach 5 Sek. automatisch aus)!';
+      await window.SJCloud.adminUpdateAppState({
+        broadcastId: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        broadcastText: text,
+        broadcastSender: state.account.username || ADMIN_USERNAME,
+        broadcastAtMs: Date.now(),
+      });
+      soundFx.playWin(); state.adminBroadcastDraft = '';
+      state.adminMsg = 'Owner-Nachricht live an alle Geräte gesendet (blendet nach 5 Sek. automatisch aus)!';
       renderApp();
     };
     const bcClear = document.getElementById('bc-clear-btn');
-    if (bcClear) bcClear.onclick = () => {
-      if (!isAdmin(state.account)) return;
-      const db = loadDb(); db.ownerBroadcast = null; saveDb(db);
+    if (bcClear) bcClear.onclick = async () => {
+      if (!isAdmin(state.account) || !window.SJCloud) return;
+      await window.SJCloud.adminUpdateAppState({ broadcastId: '', broadcastText: '', broadcastAtMs: 0 });
       state.adminMsg = 'Owner-Nachricht beendet.'; renderApp();
     };
     const banForm = document.getElementById('ban-form');
     if (banForm) banForm.onsubmit = (e) => {
       e.preventDefault();
-      if (!isAdmin(state.account)) return;
+      if (!isAdmin(state.account) || !window.SJCloud) return;
       const target = document.getElementById('ban-name').value.trim();
       const reason = document.getElementById('ban-reason').value.trim();
-      if (!target || target.toLowerCase() === ADMIN_USERNAME.toLowerCase()) { state.adminMsg = 'MeedyOG kann nicht gebannt werden.'; renderApp(); return; }
-      const db = loadDb();
-      const set = new Set(db.bannedUsernames || []); set.add(target); db.bannedUsernames = Array.from(set);
-      const key = Object.keys(db.accounts).find((k) => k.toLowerCase() === target.toLowerCase());
-      if (key) { db.accounts[key] = { ...db.accounts[key], banned: true, banReason: reason }; if (db.lastUser === key) db.lastUser = ''; }
-      saveDb(db); state.adminBanInput = ''; state.adminBanReason = ''; state.adminMsg = `Spieler "${target}" wurde gebannt.`; renderApp();
+      const found = window.SJCloud.findPlayerByName(target);
+      if (!found) { state.adminMsg = `Spieler „${target}“ wurde in der Cloud nicht gefunden.`; renderApp(); return; }
+      if (isOwnerAccount(found) || found.uid === window.SJCloud.getMyUid()) { state.adminMsg = 'Der Owner-Account kann nicht gebannt werden.'; renderApp(); return; }
+      window.SJCloud.updatePlayerLocalAndRemote(found.uid, { banned: true, banReason: reason || 'Verstoß gegen Regeln' });
+      state.adminBanInput = ''; state.adminBanReason = '';
+      state.adminMsg = `Spieler „${found.username}“ wurde auf allen Geräten gebannt.`;
+      renderApp();
     };
     app.querySelectorAll('[data-chat-form]').forEach((form) => {
       form.onsubmit = (e) => {
@@ -3447,10 +4271,10 @@
   }
 
   // Delegated clicks inside #app
-  document.getElementById('app').addEventListener('click', (e) => {
+  document.getElementById('app').addEventListener('click', async (e) => {
     const el = e.target.closest('button');
     if (!el) return;
-    if (el.dataset.authMode) { state.authMode = el.dataset.authMode; state.authErr = ''; renderApp(); return; }
+    if (el.dataset.authMode) { state.authMode = el.dataset.authMode; state.authErr = ''; state.authInfo = ''; renderApp(); return; }
     if (el.dataset.profile) { state.profileUsername = el.dataset.profile; renderProfileModal(); return; }
     if (el.dataset.nav) {
       const target = el.dataset.nav;
@@ -3467,7 +4291,7 @@
     if (el.dataset.previewSkin !== undefined) { state.shopPreviewId = Number(el.dataset.previewSkin); state.shopFeedback = null; renderApp(); return; }
     if (el.dataset.clanColor) { state.clanDraftColor = el.dataset.clanColor; renderApp(); return; }
     if (el.dataset.quickFriend) {
-      const res = sendFriendRequest(state.account.username, el.dataset.quickFriend);
+      const res = await sendFriendRequest(state.account.username, el.dataset.quickFriend);
       if (res.ok) {
         if (res.account) state.account = res.account;
         if (res.accepted) { state.friendSelected = res.target; state.friendMsg = { ok: true, text: `Du und ${res.target} seid jetzt befreundet!` }; soundFx.playWin(); }
@@ -3476,48 +4300,48 @@
       renderApp(); return;
     }
     if (el.dataset.acceptFriend) {
-      const res = acceptFriendRequest(state.account.username, el.dataset.acceptFriend);
-      if (res.ok) { state.account = res.account; state.friendSelected = res.target; state.friendMsg = { ok: true, text: `Du und ${res.target} seid jetzt befreundet!` }; soundFx.playWin(); }
+      const res = await acceptFriendRequest(state.account.username, el.dataset.acceptFriend);
+      if (res.ok) { if (res.account) state.account = res.account; state.friendSelected = res.target; state.friendMsg = { ok: true, text: `Du und ${res.target} seid jetzt befreundet!` }; soundFx.playWin(); }
       else state.friendMsg = { ok: false, text: res.error };
       renderApp(); return;
     }
     if (el.dataset.declineFriend) {
-      declineFriendRequest(state.account.username, el.dataset.declineFriend);
+      await declineFriendRequest(state.account.username, el.dataset.declineFriend);
       state.friendMsg = { ok: true, text: 'Freundesanfrage abgelehnt.' };
       renderApp(); return;
     }
     if (el.dataset.cancelFriend) {
-      cancelFriendRequest(state.account.username, el.dataset.cancelFriend);
+      await cancelFriendRequest(state.account.username, el.dataset.cancelFriend);
       state.friendMsg = { ok: true, text: 'Freundesanfrage zurückgezogen.' };
       renderApp(); return;
     }
     if (el.dataset.selectFriend) { state.friendSelected = el.dataset.selectFriend; renderApp(); return; }
     if (el.dataset.removeFriend) {
-      state.account = removeFriendMutual(state.account.username, el.dataset.removeFriend) || state.account;
+      state.account = (await removeFriendMutual(state.account.username, el.dataset.removeFriend)) || state.account;
       state.friendMsg = { ok: true, text: `${el.dataset.removeFriend} wurde entfernt.` };
       renderApp(); return;
     }
     if (el.dataset.raceFriend) {
-      const res = sendRaceRequest(state.account.username, el.dataset.raceFriend, state.raceLevel);
+      const res = await sendRaceRequest(state.account.username, el.dataset.raceFriend, state.raceLevel);
       state.friendMsg = res.ok
         ? { ok: true, text: `Race-Anfrage an ${res.target} (Level ${state.raceLevel}) gesendet!` }
         : { ok: false, text: res.error };
       renderApp(); return;
     }
     if (el.dataset.acceptRace) {
-      const res = acceptRaceRequest(state.account.username, el.dataset.acceptRace);
+      const res = await acceptRaceRequest(state.account.username, el.dataset.acceptRace);
       if (!res.ok) { state.friendMsg = { ok: false, text: res.error }; renderApp(); return; }
       soundFx.playWin();
       joinLiveRace(res.race.id);
       return;
     }
     if (el.dataset.declineRace) {
-      declineRaceRequest(state.account.username, el.dataset.declineRace);
+      await declineRaceRequest(state.account.username, el.dataset.declineRace);
       state.friendMsg = { ok: true, text: 'Race-Anfrage abgelehnt.' };
       renderApp(); return;
     }
     if (el.dataset.cancelRace) {
-      cancelRaceRequest(state.account.username, el.dataset.cancelRace);
+      await cancelRaceRequest(state.account.username, el.dataset.cancelRace);
       state.friendMsg = { ok: true, text: 'Race-Anfrage zurückgezogen.' };
       renderApp(); return;
     }
@@ -3532,84 +4356,83 @@
     }
     if (el.dataset.lbTab) { state.lbTab = el.dataset.lbTab; renderApp(); return; }
     if (el.dataset.adminTab) { state.adminTab = el.dataset.adminTab; state.adminMsg = ''; state.adminConfirmDelete = ''; renderApp(); return; }
-    if (el.dataset.globalBoost && isAdmin(state.account)) {
+    if (el.dataset.globalBoost && isAdmin(state.account) && window.SJCloud) {
       const m = Number(el.dataset.globalBoost);
       if (![1, 2, 3, 5, 10].includes(m)) return;
-      const db = loadDb();
-      db.globalCoinBoost = m;
+      const patch = { globalCoinBoost: m };
       if (m > 1) {
-        db.ownerBroadcast = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, text: `⚡ Admin Coin-Boost ×${m} ist JETZT aktiv!`, sender: ADMIN_USERNAME, timestamp: new Date().toISOString(), active: true };
+        patch.broadcastId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        patch.broadcastText = `⚡ Admin Coin-Boost ×${m} ist JETZT live für alle aktiv!`;
+        patch.broadcastSender = state.account.username || ADMIN_USERNAME;
+        patch.broadcastAtMs = Date.now();
       }
-      saveDb(db); soundFx.playWin();
-      state.adminMsg = m > 1 ? `Globaler Coin-Boost ×${m} aktiviert!` : 'Globaler Coin-Boost deaktiviert (×1).';
+      await window.SJCloud.adminUpdateAppState(patch);
+      soundFx.playWin();
+      state.adminMsg = m > 1 ? `Globaler Coin-Boost ×${m} live für alle Geräte aktiviert!` : 'Globaler Coin-Boost deaktiviert (×1).';
       renderApp(); return;
     }
-    if (el.dataset.giftAllCoins && isAdmin(state.account)) {
+    if (el.dataset.giftAllCoins && isAdmin(state.account) && window.SJCloud) {
       const amt = Math.max(0, parseInt(el.dataset.giftAllCoins, 10) || 0);
       if (!amt) return;
-      const db = loadDb();
-      let count = 0;
-      Object.keys(db.accounts).forEach((k) => {
-        db.accounts[k] = { ...db.accounts[k], coins: (db.accounts[k].coins || 0) + amt };
-        count++;
+      const count = await window.SJCloud.adminGiftAllCoins(amt);
+      await window.SJCloud.adminUpdateAppState({
+        broadcastId: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        broadcastText: `🎁 Geschenk vom Owner: +${fmtNum(amt)} Coins für alle Spieler!`,
+        broadcastSender: state.account.username || ADMIN_USERNAME,
+        broadcastAtMs: Date.now(),
       });
-      db.ownerBroadcast = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, text: `🎁 Geschenk vom Owner: +${fmtNum(amt)} Coins für alle Spieler!`, sender: ADMIN_USERNAME, timestamp: new Date().toISOString(), active: true };
-      saveDb(db); soundFx.playWin();
-      if (db.accounts[state.account.username]) state.account = db.accounts[state.account.username];
-      state.adminMsg = `+${fmtNum(amt)} Coins an alle ${count} Spieler verschenkt!`;
+      soundFx.playWin();
+      const fresh = loadDb().accounts[state.account.username];
+      if (fresh) state.account = fresh;
+      state.adminMsg = `+${fmtNum(amt)} Coins an alle ${count} Spieler live verschenkt!`;
       renderApp(); return;
     }
-    if (el.dataset.coinMode && isAdmin(state.account)) {
+    if (el.dataset.coinMode && isAdmin(state.account) && window.SJCloud) {
       const amt = Math.max(0, parseInt(state.adminCoinAmount, 10) || 0);
-      const db = loadDb();
-      const key = Object.keys(db.accounts).find((k) => k.toLowerCase() === state.adminCoinTarget.toLowerCase());
-      if (!key) { state.adminMsg = 'Account nicht gefunden.'; renderApp(); return; }
-      const prev = db.accounts[key];
+      const prev = getAccountByName(state.adminCoinTarget);
+      if (!prev || !prev.uid) { state.adminMsg = 'Account nicht gefunden.'; renderApp(); return; }
       const next = el.dataset.coinMode === 'add' ? prev.coins + amt : el.dataset.coinMode === 'remove' ? Math.max(0, prev.coins - amt) : amt;
-      db.accounts[key] = { ...prev, coins: next }; saveDb(db); soundFx.playBuy();
-      if (key === state.account.username) state.account = db.accounts[key];
-      state.adminMsg = `${key}: Neuer Stand ${fmtNum(next)} Coins.`; renderApp(); return;
+      window.SJCloud.updatePlayerLocalAndRemote(prev.uid, { coins: next });
+      soundFx.playBuy();
+      if (prev.uid === window.SJCloud.getMyUid()) state.account = loadDb().accounts[prev.username] || state.account;
+      state.adminMsg = `${prev.username}: Neuer Stand ${fmtNum(next)} Coins.`; renderApp(); return;
     }
-    if (el.dataset.adminLevel && isAdmin(state.account)) {
+    if (el.dataset.adminLevel && isAdmin(state.account) && window.SJCloud) {
       const mode = el.dataset.adminLevel;
-      const db = loadDb();
-      const key = Object.keys(db.accounts).find((k) => k.toLowerCase() === state.adminLevelTarget.toLowerCase());
-      if (!key) { state.adminMsg = 'Account nicht gefunden.'; renderApp(); return; }
+      const prev = getAccountByName(state.adminLevelTarget);
+      if (!prev || !prev.uid) { state.adminMsg = 'Account nicht gefunden.'; renderApp(); return; }
       const nextLvl = mode === 'max' ? 100 : mode === 'reset' ? 1 : Math.max(1, Math.min(100, parseInt(state.adminLevelValue, 10) || 1));
-      db.accounts[key] = {
-        ...db.accounts[key],
+      window.SJCloud.updatePlayerLocalAndRemote(prev.uid, {
         unlockedLevel: nextLvl,
-        completedLevels: mode === 'reset' ? [] : db.accounts[key].completedLevels,
-      };
-      saveDb(db); soundFx.playWin();
-      if (key === state.account.username) state.account = db.accounts[key];
-      state.adminMsg = `${key}: Freigeschaltetes Level auf ${nextLvl}/100 gesetzt.`;
+        completedLevels: mode === 'reset' ? [] : prev.completedLevels,
+      });
+      soundFx.playWin();
+      if (prev.uid === window.SJCloud.getMyUid()) state.account = loadDb().accounts[prev.username] || state.account;
+      state.adminMsg = `${prev.username}: Freigeschaltetes Level auf ${nextLvl}/100 gesetzt.`;
       renderApp(); return;
     }
-    if (el.dataset.adminSkin && isAdmin(state.account)) {
+    if (el.dataset.adminSkin && isAdmin(state.account) && window.SJCloud) {
       const mode = el.dataset.adminSkin;
-      const db = loadDb();
-      const key = Object.keys(db.accounts).find((k) => k.toLowerCase() === state.adminSkinTarget.toLowerCase());
-      if (!key) { state.adminMsg = 'Account nicht gefunden.'; renderApp(); return; }
-      const prev = db.accounts[key];
+      const prev = getAccountByName(state.adminSkinTarget);
+      if (!prev || !prev.uid) { state.adminMsg = 'Account nicht gefunden.'; renderApp(); return; }
       let owned = Array.isArray(prev.ownedSkins) ? [...prev.ownedSkins] : [0];
       let equipped = prev.equippedSkin || 0;
-      if (mode === 'all') { owned = SKINS.map((s) => s.id); state.adminMsg = `${key}: Alle ${SKINS.length} Skins freigeschaltet!`; }
+      if (mode === 'all') { owned = SKINS.map((s) => s.id); state.adminMsg = `${prev.username}: Alle ${SKINS.length} Skins freigeschaltet!`; }
       else if (mode === 'toggle-secret') {
         if (owned.includes(SECRET_SKIN_ID)) {
           owned = owned.filter((id) => id !== SECRET_SKIN_ID);
           if (equipped === SECRET_SKIN_ID) equipped = 0;
-          state.adminMsg = `${key}: Secret Skin „Phantom X“ entfernt.`;
+          state.adminMsg = `${prev.username}: Secret Skin „Phantom X“ entfernt.`;
         } else {
           owned.push(SECRET_SKIN_ID);
-          state.adminMsg = `${key}: Secret Skin „Phantom X“ freigeschaltet!`;
+          state.adminMsg = `${prev.username}: Secret Skin „Phantom X“ freigeschaltet!`;
         }
       } else if (mode === 'reset') {
-        owned = [0]; equipped = 0; state.adminMsg = `${key}: Skins auf Standard zurückgesetzt.`;
+        owned = [0]; equipped = 0; state.adminMsg = `${prev.username}: Skins auf Standard zurückgesetzt.`;
       }
-      db.accounts[key] = { ...prev, ownedSkins: owned, equippedSkin: equipped };
-      saveDb(db); soundFx.playBuy();
-      if (key === state.account.username) state.account = db.accounts[key];
+      window.SJCloud.updatePlayerLocalAndRemote(prev.uid, { ownedSkins: owned, equippedSkin: equipped });
+      soundFx.playBuy();
+      if (prev.uid === window.SJCloud.getMyUid()) state.account = loadDb().accounts[prev.username] || state.account;
       renderApp(); return;
     }
     if (el.dataset.adminQuick && isAdmin(state.account)) {
@@ -3620,118 +4443,112 @@
       else if (q === 'events') { state.account = updateAccount(state.account.username, (a) => ({ ...a, completedEvents: allEventIds() })); soundFx.playWin(); state.adminMsg = 'Alle 12 Events als geschafft markiert!'; }
       renderApp(); return;
     }
-    if (el.dataset.toggleEvent && isAdmin(state.account)) {
-      const db = loadDb(), cur = new Set(db.enabledEvents ?? allEventIds());
+    if (el.dataset.toggleEvent && isAdmin(state.account) && window.SJCloud) {
+      const cur = new Set(getEnabledEvents());
       const id = el.dataset.toggleEvent, ev = GAME_EVENTS.find((x) => x.id === id);
-      if (cur.has(id)) { cur.delete(id); state.adminMsg = `Event "${ev?.title || id}" gestoppt.`; }
-      else { cur.add(id); state.adminMsg = `Event "${ev?.title || id}" gestartet!`; }
-      db.enabledEvents = Array.from(cur); saveDb(db); renderApp(); return;
+      if (cur.has(id)) { cur.delete(id); state.adminMsg = `Event "${ev?.title || id}" live gestoppt.`; }
+      else { cur.add(id); state.adminMsg = `Event "${ev?.title || id}" live gestartet!`; }
+      await window.SJCloud.adminUpdateAppState({ enabledEvents: Array.from(cur) });
+      renderApp(); return;
     }
-    if (el.dataset.allEvents && isAdmin(state.account)) {
-      const on = el.dataset.allEvents === 'on', db = loadDb();
-      db.enabledEvents = on ? allEventIds() : []; saveDb(db);
-      state.adminMsg = on ? 'Alle 12 Events gestartet!' : 'Alle 12 Events gestoppt!'; renderApp(); return;
+    if (el.dataset.allEvents && isAdmin(state.account) && window.SJCloud) {
+      const on = el.dataset.allEvents === 'on';
+      await window.SJCloud.adminUpdateAppState({ enabledEvents: on ? allEventIds() : [] });
+      state.adminMsg = on ? 'Alle 12 Events live gestartet!' : 'Alle 12 Events live gestoppt!'; renderApp(); return;
     }
     if (el.dataset.testEvent && isAdmin(state.account)) {
       const ev = GAME_EVENTS.find((x) => x.id === el.dataset.testEvent);
       if (ev) startGame(1, ev, null);
       return;
     }
-    if (el.dataset.adminClear && isAdmin(state.account)) {
-      const kind = el.dataset.adminClear, db = loadDb();
-      if (kind === 'club-chats') { db.clubChats = {}; state.adminMsg = 'Alle Club-Chats geleert.'; }
-      else if (kind === 'friend-chats') { db.friendChats = {}; state.adminMsg = 'Alle Freundes-Chats geleert.'; }
-      else if (kind === 'requests') { db.friendRequests = []; db.raceRequests = []; state.adminMsg = 'Alle offenen Freundes- & Race-Anfragen geleert.'; }
-      saveDb(db); renderApp(); return;
+    if (el.dataset.adminClear && isAdmin(state.account) && window.SJCloud) {
+      const kind = el.dataset.adminClear;
+      if (kind === 'club-chats') { await window.SJCloud.adminClearCollection('clubMessages'); state.adminMsg = 'Alle Club-Chats geleert.'; }
+      else if (kind === 'friend-chats') { await window.SJCloud.adminClearCollection('friendMessages'); state.adminMsg = 'Alle Freundes-Chats geleert.'; }
+      else if (kind === 'requests') {
+        const pendingFr = (loadDb().friendRequests || []).slice();
+        await Promise.all(pendingFr.map((r) => window.SJCloud.deleteFriendship(r.id)));
+        await window.SJCloud.adminClearCollection('raceRequests');
+        state.adminMsg = 'Offene Freundes- & Race-Anfragen geleert.';
+      }
+      renderApp(); return;
     }
-    if (el.dataset.adminResetAcc && isAdmin(state.account)) {
-      const target = el.dataset.adminResetAcc;
-      if (target.toLowerCase() === ADMIN_USERNAME.toLowerCase()) return;
-      const db = loadDb();
-      if (!db.accounts[target]) return;
-      const prev = db.accounts[target];
-      db.accounts[target] = {
-        ...prev, coins: 0, unlockedLevel: 1, completedLevels: [], bestProgress: {},
+    if (el.dataset.adminResetAcc && isAdmin(state.account) && window.SJCloud) {
+      const target = getAccountByName(el.dataset.adminResetAcc);
+      if (!target || !target.uid || isOwnerAccount(target) || target.uid === window.SJCloud.getMyUid()) return;
+      window.SJCloud.updatePlayerLocalAndRemote(target.uid, {
+        coins: 0, unlockedLevel: 1, completedLevels: [], bestProgress: {},
         ownedSkins: [0], equippedSkin: 0, completedEvents: [], totalLevelWins: 0,
         raceWins: 0, raceLosses: 0,
-      };
-      saveDb(db); state.adminConfirmDelete = '';
-      state.adminMsg = `Account "${target}" wurde komplett zurückgesetzt.`; renderApp(); return;
+      });
+      state.adminConfirmDelete = '';
+      state.adminMsg = `Account "${target.username}" wurde komplett zurückgesetzt.`; renderApp(); return;
     }
-    if (el.dataset.adminDeleteAcc && isAdmin(state.account)) {
-      const target = el.dataset.adminDeleteAcc;
-      if (target.toLowerCase() === ADMIN_USERNAME.toLowerCase()) return;
-      if (state.adminConfirmDelete !== target) {
-        state.adminConfirmDelete = target;
-        state.adminMsg = `Klicke erneut auf „Wirklich löschen?“, um „${target}“ dauerhaft zu entfernen.`;
+    if (el.dataset.adminDeleteAcc && isAdmin(state.account) && window.SJCloud) {
+      const target = getAccountByName(el.dataset.adminDeleteAcc);
+      if (!target || !target.uid || isOwnerAccount(target) || target.uid === window.SJCloud.getMyUid()) return;
+      if (state.adminConfirmDelete !== target.username) {
+        state.adminConfirmDelete = target.username;
+        state.adminMsg = `Klicke erneut auf „Wirklich löschen?“, um „${target.username}“ dauerhaft zu entfernen.`;
         renderApp(); return;
       }
-      const db = loadDb();
-      delete db.accounts[target];
-      const tl = target.toLowerCase();
-      db.friendRequests = (db.friendRequests || []).filter((r) => r.from.toLowerCase() !== tl && r.to.toLowerCase() !== tl);
-      db.raceRequests = (db.raceRequests || []).filter((r) => r.from.toLowerCase() !== tl && r.to.toLowerCase() !== tl);
-      if (db.activeRaces) {
-        Object.keys(db.activeRaces).forEach((id) => {
-          const r = db.activeRaces[id];
-          if (r.playerA.toLowerCase() === tl || r.playerB.toLowerCase() === tl) delete db.activeRaces[id];
-        });
-      }
-      Object.keys(db.accounts).forEach((k) => {
-        db.accounts[k].friends = (db.accounts[k].friends || []).filter((f) => f.username.toLowerCase() !== tl);
-      });
-      if (db.lastUser && db.lastUser.toLowerCase() === tl) db.lastUser = '';
-      db.bannedUsernames = (db.bannedUsernames || []).filter((n) => n.toLowerCase() !== tl);
-      saveDb(db); state.adminConfirmDelete = '';
-      state.adminMsg = `Account "${target}" wurde dauerhaft gelöscht.`; renderApp(); return;
+      await window.SJCloud.adminDeletePlayer(target.uid);
+      state.adminConfirmDelete = '';
+      state.adminMsg = `Account "${target.username}" wurde dauerhaft gelöscht.`; renderApp(); return;
     }
-    if (el.dataset.quickBan && isAdmin(state.account)) {
-      const target = el.dataset.quickBan, db = loadDb();
-      if (target.toLowerCase() === ADMIN_USERNAME.toLowerCase()) return;
-      const set = new Set(db.bannedUsernames || []); set.add(target); db.bannedUsernames = Array.from(set);
-      if (db.accounts[target]) { db.accounts[target] = { ...db.accounts[target], banned: true, banReason: state.adminBanReason || 'Verstoß gegen Regeln' }; if (db.lastUser === target) db.lastUser = ''; }
-      saveDb(db); state.adminMsg = `Spieler "${target}" wurde gebannt.`; renderApp(); return;
+    if (el.dataset.quickBan && isAdmin(state.account) && window.SJCloud) {
+      const target = getAccountByName(el.dataset.quickBan);
+      if (!target || !target.uid || isOwnerAccount(target) || target.uid === window.SJCloud.getMyUid()) return;
+      window.SJCloud.updatePlayerLocalAndRemote(target.uid, { banned: true, banReason: state.adminBanReason || 'Verstoß gegen Regeln' });
+      state.adminMsg = `Spieler "${target.username}" wurde auf allen Geräten gebannt.`; renderApp(); return;
     }
-    if (el.dataset.unban && isAdmin(state.account)) {
-      const target = el.dataset.unban, db = loadDb();
-      db.bannedUsernames = (db.bannedUsernames || []).filter((n) => n.toLowerCase() !== target.toLowerCase());
-      const key = Object.keys(db.accounts).find((k) => k.toLowerCase() === target.toLowerCase());
-      if (key) db.accounts[key] = { ...db.accounts[key], banned: false, banReason: '' };
-      saveDb(db); state.adminMsg = `Spieler "${target}" wurde entbannt.`; renderApp(); return;
+    if (el.dataset.unban && isAdmin(state.account) && window.SJCloud) {
+      const target = getAccountByName(el.dataset.unban);
+      if (!target || !target.uid) return;
+      window.SJCloud.updatePlayerLocalAndRemote(target.uid, { banned: false, banReason: '' });
+      state.adminMsg = `Spieler "${target.username}" wurde entbannt.`; renderApp(); return;
     }
   });
 
-  // Live sync across tabs / storage events (broadcasts, lobby events, friend & race requests)
-  const handleDbSync = (ev) => {
+  // Real-time cross-device cloud sync (broadcasts, lobby events, bans, chats, friend & race requests)
+  const handleDbSync = () => {
     syncBroadcastBanner();
+    const cloud = window.SJCloud;
+    const myPlayer = cloud && cloud.isReady() ? cloud.getMyPlayer() : null;
     if (state.account) {
-      const fresh = loadDb().accounts[state.account.username];
+      const fresh = myPlayer ? loadDb().accounts[myPlayer.username] : null;
       if (!fresh || fresh.banned) {
-        state.account = null; state.screen = 'auth';
-        state.authErr = fresh?.banReason ? `Gebannt: ${fresh.banReason}` : 'Account nicht mehr verfügbar.';
-        renderApp(); return;
+        const reason = fresh?.banReason ? `Gebannt von MeedyOG: ${fresh.banReason}` : fresh?.banned ? 'Dieser Account wurde von MeedyOG gebannt.' : 'Bitte erneut anmelden.';
+        state.account = null;
+        state.authErr = reason;
+        if (GAME.active || state.screen === 'playing') stopGameAndGo('auth');
+        else { state.screen = 'auth'; renderApp(); }
+        return;
       }
       state.account = fresh;
+    } else if (myPlayer && !myPlayer.banned && loadDb().accounts[myPlayer.username]) {
+      state.account = loadDb().accounts[myPlayer.username];
+      state.authErr = '';
+      state.screen = 'menu';
+      state.worldId = Math.min(5, Math.max(1, Math.ceil(state.account.unlockedLevel / 20)));
+      state.shopPreviewId = state.account.equippedSkin;
+      state.clanDraftName = state.account.clanName;
+      state.clanDraftTag = state.account.clanTag;
+      state.clanDraftColor = state.account.clanColor || '#F59E0B';
+      state.raceLevel = Math.max(1, Math.min(100, state.account.unlockedLevel));
+      renderApp();
+      return;
     }
-    if (ev && ev.type === 'storage') {
-      const active = document.activeElement;
-      const typing = active && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName);
-      if (!typing && ['menu', 'leaderboard', 'friends', 'shop', 'admin'].includes(state.screen)) renderApp();
-    } else if (state.screen === 'menu' || state.screen === 'leaderboard') {
+    if (state.screen === 'playing') return;
+    const active = document.activeElement;
+    const typing = active && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName);
+    if (!typing && ['auth', 'menu', 'leaderboard', 'friends', 'clan', 'shop', 'admin'].includes(state.screen)) {
       renderApp();
     }
   };
   window.addEventListener(DB_CHANGE_EVENT, handleDbSync);
-  window.addEventListener('storage', handleDbSync);
 
-  // Boot!
-  const initDb = loadDb();
-  if (initDb.lastUser && initDb.accounts[initDb.lastUser] && !initDb.accounts[initDb.lastUser].banned) {
-    state.account = initDb.accounts[initDb.lastUser];
-    state.screen = 'menu';
-    state.worldId = Math.min(5, Math.max(1, Math.ceil(state.account.unlockedLevel / 20)));
-    state.raceLevel = Math.max(1, Math.min(100, state.account.unlockedLevel));
-  }
+  // Boot! Wait for Firebase Auth + Firestore live listeners.
   renderApp();
 })();
 </script>

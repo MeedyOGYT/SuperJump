@@ -1,0 +1,211 @@
+{
+  "entities": {
+    "AppState": {
+      "title": "AppState",
+      "description": "Global live game configuration managed by the admin (events, coin boost, broadcast).",
+      "type": "object",
+      "properties": {
+        "enabledEvents": { "type": "array", "description": "Active event IDs (max 20)." },
+        "globalCoinBoost": { "type": "number", "description": "Global coin multiplier (1, 2, 3, 5, or 10)." },
+        "broadcastId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "broadcastText": { "type": "string", "maxLength": 220 },
+        "broadcastSender": { "type": "string", "maxLength": 40 },
+        "broadcastAtMs": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["enabledEvents", "globalCoinBoost", "broadcastId", "broadcastText", "broadcastSender", "broadcastAtMs", "updatedAt"]
+    },
+    "Player": {
+      "title": "Player",
+      "description": "Public non-PII game profile for a signed-in SuperJump player.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 3, "maxLength": 20, "pattern": "^[a-zA-Z0-9_\\- äöüÄÖÜß]+$" },
+        "usernameLower": { "type": "string", "minLength": 3, "maxLength": 20 },
+        "coins": { "type": "number" },
+        "unlockedLevel": { "type": "number" },
+        "completedLevels": { "type": "array" },
+        "bestProgress": { "type": "object" },
+        "ownedSkins": { "type": "array" },
+        "equippedSkin": { "type": "number" },
+        "completedEvents": { "type": "array" },
+        "totalLevelWins": { "type": "number" },
+        "clanName": { "type": "string", "maxLength": 24 },
+        "clanTag": { "type": "string", "maxLength": 5 },
+        "clanColor": { "type": "string", "maxLength": 20 },
+        "raceWins": { "type": "number" },
+        "raceLosses": { "type": "number" },
+        "banned": { "type": "boolean" },
+        "banReason": { "type": "string", "maxLength": 200 },
+        "isOwner": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "usernameLower", "coins", "unlockedLevel", "completedLevels", "bestProgress", "ownedSkins", "equippedSkin", "completedEvents", "totalLevelWins", "clanName", "clanTag", "clanColor", "raceWins", "raceLosses", "banned", "banReason", "isOwner", "createdAt", "updatedAt"]
+    },
+    "PlayerPrivate": {
+      "title": "PlayerPrivate",
+      "description": "Private PII record isolated from public player profiles.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "Trusted server-side/bootstrapped admin registry document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["owner", "admin"] }
+      },
+      "required": ["uid", "role"]
+    },
+    "Friendship": {
+      "title": "Friendship",
+      "description": "Mutual friendship or pending friend request between two players.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "memberA": { "type": "string", "maxLength": 128 },
+        "memberB": { "type": "string", "maxLength": 128 },
+        "members": { "type": "array" },
+        "fromUid": { "type": "string", "maxLength": 128 },
+        "toUid": { "type": "string", "maxLength": 128 },
+        "fromName": { "type": "string", "maxLength": 20 },
+        "toName": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "enum": ["pending", "accepted"] },
+        "winsA": { "type": "number" },
+        "winsB": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "memberA", "memberB", "members", "fromUid", "toUid", "fromName", "toName", "status", "winsA", "winsB", "createdAt", "updatedAt"]
+    },
+    "RaceRequest": {
+      "title": "RaceRequest",
+      "description": "Pending PvP race invitation that must be accepted by the recipient.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fromUid": { "type": "string", "maxLength": 128 },
+        "toUid": { "type": "string", "maxLength": 128 },
+        "fromName": { "type": "string", "maxLength": 20 },
+        "toName": { "type": "string", "maxLength": 20 },
+        "members": { "type": "array" },
+        "levelId": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+        "raceId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "fromUid", "toUid", "fromName", "toName", "members", "levelId", "status", "raceId", "createdAt", "updatedAt"]
+    },
+    "ActiveRace": {
+      "title": "ActiveRace",
+      "description": "Real-time cross-device PvP race progress between two players (no bots).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "levelId": { "type": "number" },
+        "playerAUid": { "type": "string", "maxLength": 128 },
+        "playerBUid": { "type": "string", "maxLength": 128 },
+        "playerAName": { "type": "string", "maxLength": 20 },
+        "playerBName": { "type": "string", "maxLength": 20 },
+        "members": { "type": "array" },
+        "progressA": { "type": "number" },
+        "progressB": { "type": "number" },
+        "attemptA": { "type": "number" },
+        "attemptB": { "type": "number" },
+        "joinedA": { "type": "boolean" },
+        "joinedB": { "type": "boolean" },
+        "finishedA": { "type": "boolean" },
+        "finishedB": { "type": "boolean" },
+        "settledA": { "type": "boolean" },
+        "settledB": { "type": "boolean" },
+        "winnerUid": { "type": "string", "maxLength": 128 },
+        "winnerName": { "type": "string", "maxLength": 20 },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "levelId", "playerAUid", "playerBUid", "playerAName", "playerBName", "members", "progressA", "progressB", "attemptA", "attemptB", "joinedA", "joinedB", "finishedA", "finishedB", "settledA", "settledB", "winnerUid", "winnerName", "startedAt", "updatedAt"]
+    },
+    "ClubMessage": {
+      "title": "ClubMessage",
+      "description": "Message inside a clan club chat shared across devices.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "clanTag": { "type": "string", "minLength": 1, "maxLength": 5 },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 20 },
+        "clanColor": { "type": "string", "maxLength": 20 },
+        "skinId": { "type": "number" },
+        "text": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "clanTag", "authorUid", "authorName", "clanColor", "skinId", "text", "createdAt"]
+    },
+    "FriendMessage": {
+      "title": "FriendMessage",
+      "description": "Private 1:1 direct message between two players.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pairId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "members": { "type": "array" },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 20 },
+        "clanTag": { "type": "string", "maxLength": 5 },
+        "clanColor": { "type": "string", "maxLength": 20 },
+        "skinId": { "type": "number" },
+        "text": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "pairId", "members", "authorUid", "authorName", "clanTag", "clanColor", "skinId", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/appState/{docId}": {
+      "schema": { "$ref": "#/entities/AppState" },
+      "description": "Global config document (/appState/global) for live events, global coin boost, and owner broadcasts."
+    },
+    "/players/{uid}": {
+      "schema": { "$ref": "#/entities/Player" },
+      "description": "Public game profile per player (no email/PII)."
+    },
+    "/playerPrivate/{uid}": {
+      "schema": { "$ref": "#/entities/PlayerPrivate" },
+      "description": "Isolated private email metadata readable only by owner or admin."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Trusted admin role documents."
+    },
+    "/friendships/{pairId}": {
+      "schema": { "$ref": "#/entities/Friendship" },
+      "description": "Pending and accepted mutual friendships between two players."
+    },
+    "/raceRequests/{reqId}": {
+      "schema": { "$ref": "#/entities/RaceRequest" },
+      "description": "Pending PvP race invitations requiring recipient acceptance."
+    },
+    "/activeRaces/{raceId}": {
+      "schema": { "$ref": "#/entities/ActiveRace" },
+      "description": "Live cross-device PvP race state synced between two participants."
+    },
+    "/clubMessages/{msgId}": {
+      "schema": { "$ref": "#/entities/ClubMessage" },
+      "description": "Clan club chat messages scoped by clanTag."
+    },
+    "/friendMessages/{msgId}": {
+      "schema": { "$ref": "#/entities/FriendMessage" },
+      "description": "Direct messages between two players scoped by members."
+    }
+  }
+}
