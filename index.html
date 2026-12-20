@@ -1555,6 +1555,41 @@
       }
     },
 
+    async adminRenamePlayer(uid, rawNewName) {
+      if (!isAdminFlag) return { ok: false, error: 'Keine Admin-Rechte.' };
+      const target = uid ? cache.playersByUid[uid] : null;
+      if (!target) return { ok: false, error: 'Spieler wurde nicht gefunden.' };
+      const newName = String(rawNewName || '').trim();
+      if (newName.length < 3 || newName.length > 20) {
+        return { ok: false, error: 'Der Spielername muss 3 bis 20 Zeichen lang sein.' };
+      }
+      if (!/^[a-zA-Z0-9_\- äöüÄÖÜß]+$/.test(newName)) {
+        return { ok: false, error: 'Nur Buchstaben, Zahlen, Leerzeichen, _ und - erlaubt.' };
+      }
+      const lower = newName.toLowerCase();
+      const taken = Object.values(cache.playersByUid).some((p) => p.uid !== uid && p.usernameLower === lower);
+      if (taken) {
+        return { ok: false, error: `Der Name „${newName}“ ist bereits vergeben.` };
+      }
+      if (newName === target.username) {
+        return { ok: true, oldName: target.username, newName, unchanged: true };
+      }
+      const oldName = target.username;
+      try {
+        await updateDoc(doc(db, 'players', uid), {
+          username: newName,
+          usernameLower: lower,
+          updatedAt: serverTimestamp(),
+        });
+        cache.playersByUid[uid] = { ...target, username: newName, usernameLower: lower };
+        emitChange();
+        return { ok: true, oldName, newName };
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `players/${uid}`);
+        return { ok: false, error: 'Name konnte nicht in der Cloud gespeichert werden.' };
+      }
+    },
+
     async adminClearCollection(colName) {
       if (!isAdminFlag) return;
       try {
@@ -4214,6 +4249,8 @@
     adminLevelValue: '100',
     adminSkinTarget: '',
     adminConfirmDelete: '',
+    adminRenameUid: '',
+    adminRenameInput: '',
     adminBanInput: '',
     adminBanReason: '',
     adminBroadcastDraft: '',
@@ -6933,20 +6970,31 @@
             ${all.map((p) => {
               const self = isOwnerAccount(p) || (window.SJCloud && p.uid === window.SJCloud.getMyUid()), b = Boolean(p.banned);
               const confirming = state.adminConfirmDelete === p.username;
-              return `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;border:1px solid ${b ? 'rgba(239,68,68,0.55)' : '#334155'};background:${b ? 'rgba(69,10,10,0.35)' : '#0e1729'}">
-                <button type="button" data-profile="${esc(p.username)}" style="text-align:left">
-                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                    ${p.clanTag ? `<span class="mono" style="color:${esc(p.clanColor)};font-size:12px;font-weight:900">[${esc(p.clanTag)}]</span>` : ''}
-                    <span class="display" style="font-size:16px;font-weight:900;color:${b ? '#fca5a5' : '#fff'};${b ? 'text-decoration:line-through' : ''}">${esc(p.username)}</span>
-                    <span style="font-size:11px;font-weight:800;color:${self ? '#fbbf24' : b ? '#f87171' : '#34d399'}">${self ? 'OWNER' : b ? 'GEBANNT' : 'AKTIV'}</span>
+              const renaming = state.adminRenameUid === p.uid;
+              return `<div style="display:flex;flex-direction:column;gap:10px;padding:12px 14px;border-radius:14px;border:1px solid ${renaming ? 'rgba(34,211,238,0.65)' : b ? 'rgba(239,68,68,0.55)' : '#334155'};background:${b ? 'rgba(69,10,10,0.35)' : '#0e1729'}">
+                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
+                  <button type="button" data-profile="${esc(p.username)}" style="text-align:left">
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                      ${p.clanTag ? `<span class="mono" style="color:${esc(p.clanColor)};font-size:12px;font-weight:900">[${esc(p.clanTag)}]</span>` : ''}
+                      <span class="display" style="font-size:16px;font-weight:900;color:${b ? '#fca5a5' : '#fff'};${b ? 'text-decoration:line-through' : ''}">${esc(p.username)}</span>
+                      <span style="font-size:11px;font-weight:800;color:${self ? '#fbbf24' : b ? '#f87171' : '#34d399'}">${self ? 'OWNER' : b ? 'GEBANNT' : 'AKTIV'}</span>
+                    </div>
+                    <p class="tabular" style="font-size:12px;color:#94a3b8">Level ${p.unlockedLevel}/100 · ${p.ownedSkins.length}/${SKINS.length} Skins · ${fmtNum(p.coins)} Coins · ${fmtNum(p.totalLevelWins ?? p.completedLevels.length)} Siege${b && p.banReason ? ` · Grund: ${esc(p.banReason)}` : ''}</p>
+                  </button>
+                  <div style="display:flex;flex-wrap:wrap;gap:6px">
+                    <button type="button" class="btn btn-cyan" data-admin-rename-open="${esc(p.uid)}" style="padding:7px 11px;font-size:11px">✏ Name ändern</button>
+                    ${!self ? `
+                      ${b ? `<button type="button" class="btn btn-emerald" data-unban="${esc(p.username)}" style="padding:7px 12px;font-size:11px">Entbannen</button>` : `<button type="button" class="btn btn-red" data-quick-ban="${esc(p.username)}" style="padding:7px 12px;font-size:11px">Bannen</button>`}
+                      <button type="button" class="btn btn-slate" data-admin-reset-acc="${esc(p.username)}" style="padding:7px 11px;font-size:11px">Reset</button>
+                      <button type="button" class="btn ${confirming ? 'btn-amber' : 'btn-red'}" data-admin-delete-acc="${esc(p.username)}" style="padding:7px 11px;font-size:11px">${confirming ? 'Wirklich löschen?' : 'Löschen'}</button>
+                    ` : ''}
                   </div>
-                  <p class="tabular" style="font-size:12px;color:#94a3b8">Level ${p.unlockedLevel}/100 · ${p.ownedSkins.length}/${SKINS.length} Skins · ${fmtNum(p.coins)} Coins · ${fmtNum(p.totalLevelWins ?? p.completedLevels.length)} Siege${b && p.banReason ? ` · Grund: ${esc(p.banReason)}` : ''}</p>
-                </button>
-                ${!self ? `<div style="display:flex;flex-wrap:wrap;gap:6px">
-                  ${b ? `<button type="button" class="btn btn-emerald" data-unban="${esc(p.username)}" style="padding:7px 12px;font-size:11px">Entbannen</button>` : `<button type="button" class="btn btn-red" data-quick-ban="${esc(p.username)}" style="padding:7px 12px;font-size:11px">Bannen</button>`}
-                  <button type="button" class="btn btn-slate" data-admin-reset-acc="${esc(p.username)}" style="padding:7px 11px;font-size:11px">Reset</button>
-                  <button type="button" class="btn ${confirming ? 'btn-amber' : 'btn-red'}" data-admin-delete-acc="${esc(p.username)}" style="padding:7px 11px;font-size:11px">${confirming ? 'Wirklich löschen?' : 'Löschen'}</button>
-                </div>` : ''}
+                </div>
+                ${renaming ? `<form id="admin-rename-form" data-rename-uid="${esc(p.uid)}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:8px;border-top:1px solid rgba(148,163,184,0.2)">
+                  <input id="admin-rename-input" class="field" maxlength="20" minlength="3" value="${esc(state.adminRenameInput)}" placeholder="Neuer Name (3–20 Zeichen)" required style="flex:1;min-width:180px;padding:8px 12px;font-size:13px" />
+                  <button type="submit" class="btn btn-emerald" style="padding:8px 14px;font-size:12px">Speichern</button>
+                  <button type="button" class="btn btn-slate" data-admin-rename-cancel="1" style="padding:8px 12px;font-size:12px">Abbrechen</button>
+                </form>` : ''}
               </div>`;
             }).join('')}
           </div>
@@ -7401,6 +7449,36 @@
       state.adminMsg = `Spieler „${found.username}“ wurde auf allen Geräten gebannt.`;
       renderApp();
     };
+    const renameForm = document.getElementById('admin-rename-form');
+    if (renameForm) renameForm.onsubmit = async (e) => {
+      e.preventDefault();
+      if (!isAdmin(state.account) || !window.SJCloud) return;
+      const uid = renameForm.getAttribute('data-rename-uid') || '';
+      const inputEl = document.getElementById('admin-rename-input');
+      const nextName = inputEl ? inputEl.value.trim() : '';
+      state.adminRenameInput = nextName;
+      const res = await window.SJCloud.adminRenamePlayer(uid, nextName);
+      if (!res || !res.ok) {
+        state.adminMsg = res?.error || 'Name konnte nicht geändert werden.';
+        renderApp();
+        return;
+      }
+      if (res.oldName && res.newName) {
+        if (state.adminCoinTarget === res.oldName) state.adminCoinTarget = res.newName;
+        if (state.adminLevelTarget === res.oldName) state.adminLevelTarget = res.newName;
+        if (state.adminSkinTarget === res.oldName) state.adminSkinTarget = res.newName;
+        if (state.profileUsername === res.oldName) state.profileUsername = res.newName;
+        if (uid === window.SJCloud.getMyUid()) {
+          state.account = loadDb().accounts[res.newName] || state.account;
+        }
+      }
+      state.adminRenameUid = '';
+      state.adminRenameInput = '';
+      state.adminMsg = res.unchanged
+        ? `Der Name „${res.newName}“ ist unverändert geblieben.`
+        : `Spielername geändert: „${res.oldName}“ → „${res.newName}“ (auf allen Geräten aktiv).`;
+      renderApp();
+    };
     app.querySelectorAll('[data-chat-form]').forEach((form) => {
       form.onsubmit = (e) => {
         e.preventDefault();
@@ -7525,7 +7603,7 @@
       renderApp(); return;
     }
     if (el.dataset.lbTab) { state.lbTab = el.dataset.lbTab; renderApp(); return; }
-    if (el.dataset.adminTab) { state.adminTab = el.dataset.adminTab; state.adminMsg = ''; state.adminConfirmDelete = ''; renderApp(); return; }
+    if (el.dataset.adminTab) { state.adminTab = el.dataset.adminTab; state.adminMsg = ''; state.adminConfirmDelete = ''; state.adminRenameUid = ''; state.adminRenameInput = ''; renderApp(); return; }
     if (el.dataset.globalBoost && isAdmin(state.account) && window.SJCloud) {
       const m = Number(el.dataset.globalBoost);
       if (![1, 2, 3, 5, 10].includes(m)) return;
@@ -7687,6 +7765,24 @@
       if (!target || !target.uid) return;
       window.SJCloud.updatePlayerLocalAndRemote(target.uid, { banned: false, banReason: '' });
       state.adminMsg = `Spieler "${target.username}" wurde entbannt.`; renderApp(); return;
+    }
+    if (el.dataset.adminRenameOpen && isAdmin(state.account) && window.SJCloud) {
+      const uid = el.dataset.adminRenameOpen;
+      const target = Object.values(loadDb().accounts).find((a) => a.uid === uid);
+      if (!target) return;
+      state.adminRenameUid = uid;
+      state.adminRenameInput = target.username;
+      state.adminConfirmDelete = '';
+      state.adminMsg = '';
+      renderApp();
+      const inp = document.getElementById('admin-rename-input');
+      if (inp) { inp.focus(); inp.select(); }
+      return;
+    }
+    if (el.dataset.adminRenameCancel) {
+      state.adminRenameUid = '';
+      state.adminRenameInput = '';
+      renderApp(); return;
     }
     if (el.dataset.abusePreset && isAdmin(state.account)) {
       const pr = ABUSE_PRESETS.find((x) => x.id === el.dataset.abusePreset);
