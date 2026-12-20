@@ -20,6 +20,11 @@ jobs:
       - name: Copy standalone game
         shell: pwsh
         run: Copy-Item -Path index.html -Destination desktop/index.html -Force
+      - name: Write auto-update config
+        shell: pwsh
+        run: |
+          $cfg = @{ repo = "${{ github.repository }}"; branch = "${{ github.ref_name }}" } | ConvertTo-Json -Compress
+          Set-Content -Path "desktop/update-config.json" -Value $cfg -Encoding UTF8
       - name: Install desktop dependencies
         working-directory: desktop
         run: npm install --no-audit --no-fund
@@ -42,6 +47,8 @@ jobs:
           node-version: '22'
       - name: Copy standalone game
         run: cp -f index.html desktop/index.html
+      - name: Write auto-update config
+        run: printf '{"repo":"%s","branch":"%s"}\n' "${{ github.repository }}" "${{ github.ref_name }}" > desktop/update-config.json
       - name: Install desktop dependencies
         working-directory: desktop
         run: npm install --no-audit --no-fund

@@ -329,7 +329,7 @@
     .hub-btn-play:hover { transform: translateY(-6px); }
     .quick-strip {
       margin-top: 16px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
-      width: 100%; max-width: 680px;
+      width: 100%; max-width: 820px;
     }
     .quick-btn {
       padding: 10px 15px; border-radius: 14px; font-size: 12px; font-weight: 800;
@@ -689,6 +689,68 @@
       75% { transform: translate3d(-4px, 3px, 0); }
       90% { transform: translate3d(4px, -2px, 0); }
     }
+    .btn-lang {
+      height: 46px; padding: 0 13px; border-radius: 14px;
+      border: 2px solid rgba(56,189,248,0.65);
+      background: rgba(14,23,41,0.94); color: #e0f2fe;
+      box-shadow: 0 6px 0 rgba(0,0,0,0.5);
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: var(--font-mono); font-size: 12px; font-weight: 900;
+      letter-spacing: 0.04em;
+    }
+    .btn-lang:hover { border-color: #67e8f9; background: rgba(18,34,62,0.98); }
+    .auth-lang-pos { position: fixed; top: 18px; right: 20px; z-index: 40; }
+    .lang-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px; padding: 18px 22px 22px;
+    }
+    .lang-option {
+      display: flex; align-items: center; gap: 11px;
+      padding: 13px 14px; border-radius: 16px;
+      border: 2px solid #334155; background: #0a1222;
+      color: #e2e8f0; text-align: left;
+      font-weight: 800; font-size: 14px;
+      transition: transform 0.1s, border-color 0.15s, background 0.15s;
+    }
+    .lang-option:hover { border-color: #38bdf8; background: #101d35; transform: translateY(-1px); }
+    .lang-option.active {
+      border-color: #34d399; background: rgba(6,78,59,0.42); color: #fff;
+      box-shadow: 0 0 18px rgba(52,211,153,0.28);
+    }
+    .replay-bar {
+      position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+      z-index: 25; width: min(94vw, 820px);
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      padding: 11px 16px; border-radius: 18px;
+      border: 2px solid rgba(244,63,94,0.75);
+      background: rgba(7,12,24,0.92); backdrop-filter: blur(10px);
+      box-shadow: 0 14px 36px rgba(0,0,0,0.65), 0 0 26px rgba(244,63,94,0.22);
+    }
+    .replay-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px;
+      background: rgba(244,63,94,0.2); border: 1px solid rgba(251,113,133,0.8);
+      color: #fecdd3; font-family: var(--font-mono); font-size: 11px; font-weight: 900;
+      letter-spacing: 0.1em;
+    }
+    .replay-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #fb7185;
+      box-shadow: 0 0 10px #f43f5e; animation: pulse 1.1s infinite;
+    }
+    .replay-scrub {
+      flex: 1; min-width: 140px; accent-color: #fb7185; cursor: pointer; height: 6px;
+    }
+    .replay-list {
+      display: flex; flex-direction: column; gap: 10px;
+      padding: 16px 20px 22px; max-height: 64vh; overflow-y: auto;
+    }
+    .replay-card {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 12px 14px; border-radius: 16px;
+      border: 2px solid #293548; background: #0a1222;
+    }
+    .replay-card.best { border-color: rgba(251,191,36,0.55); }
+    .replay-card.last { border-color: rgba(56,189,248,0.55); }
   </style>
 </head>
 <body>
@@ -721,18 +783,31 @@
       <div class="hud-box" style="padding:5px">
         <button id="game-restart-btn" class="hud-sq" title="Neu starten (R)">↻</button>
         <button id="game-pause-btn" class="hud-sq" title="Pause (P / Esc)">❚❚</button>
-        <button id="game-mute-btn" class="hud-sq" title="Ton umschalten">♪</button>
+        <button id="game-music-btn" class="hud-sq" title="Musik an/aus">♫</button>
+        <button id="game-mute-btn" class="hud-sq" title="Alle Töne an/aus">♪</button>
       </div>
     </div>
-    <div class="game-hud-bottom">
+    <div class="game-hud-bottom" id="game-hud-bottom">
       <span id="game-hint-left">Leertaste / Klick zum Springen · Coins 0/0 (nur im Ziel gespeichert!)</span>
       <span id="game-hint-right" class="mono tabular">R = Neustart · Esc = Pause</span>
+    </div>
+    <div id="replay-bar" class="replay-bar hidden">
+      <span class="replay-pill"><span class="replay-dot"></span> REPLAY</span>
+      <button type="button" id="rp-play-btn" class="hud-sq" title="Abspielen / Pause (Leertaste)">❚❚</button>
+      <button type="button" id="rp-restart-btn" class="hud-sq" title="Von vorne (R)">↻</button>
+      <button type="button" id="rp-speed-btn" class="btn btn-slate" style="padding:6px 10px;font-size:12px;min-width:54px">1×</button>
+      <input type="range" id="rp-scrub" class="replay-scrub" min="0" max="1000" value="0" aria-label="Replay Timeline" />
+      <span id="rp-time" class="mono tabular" style="font-size:12px;font-weight:800;color:#e2e8f0;min-width:86px;text-align:right">0:00 / 0:00</span>
+      <button type="button" id="rp-live-btn" class="btn btn-emerald" style="padding:6px 12px;font-size:11px">⚔ Spielen</button>
+      <button type="button" id="rp-close-btn" class="btn btn-back" style="padding:6px 12px;font-size:11px">← Zurück</button>
     </div>
     <div id="game-pause-overlay" class="game-overlay hidden"></div>
     <div id="game-win-overlay" class="game-overlay hidden"></div>
   </div>
 
   <div id="profile-modal-root"></div>
+  <div id="lang-modal-root"></div>
+  <div id="replay-modal-root"></div>
 
 <script type="module">
   import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
@@ -2202,8 +2277,7 @@
   const soundFx = {
     ctx: null,
     muted: false,
-    ensure() {
-      if (this.muted) return null;
+    ensureRaw() {
       if (!this.ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return null;
@@ -2211,6 +2285,10 @@
       }
       if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       return this.ctx;
+    },
+    ensure() {
+      if (this.muted) return null;
+      return this.ensureRaw();
     },
     tone(type, f1, f2, dur, vol, delay = 0) {
       const ctx = this.ensure();
@@ -2239,6 +2317,1016 @@
     playCoin() { this.tone('sine', 987.77, 0, 0.14, 0.09, 0); this.tone('sine', 1318.51, 0, 0.14, 0.09, 0.05); },
     playWin() {
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone('triangle', f, 0, 0.28, 0.09, i * 0.075));
+    },
+  };
+
+  // --- Geometry-Dash-Style Level Music Engine (100 einzigartige Tracks!) ---
+  const MUSIC_TRACK_PREFIXES = [
+    ['Neon', 'Stereo', 'Puls', 'Takt', 'Start'],
+    ['Kupfer', 'Funken', 'Stahl', 'Dynamo', 'Rost'],
+    ['Smaragd', 'Prism', 'Laser', 'Vektor', 'Kristall'],
+    ['Glut', 'Magma', 'Inferno', 'Plasma', 'Feuer'],
+    ['Kern', 'Titan', 'Apex', 'Nova', 'Meister'],
+  ];
+  const MUSIC_TRACK_SUFFIXES = [
+    'Pulse', 'Drive', 'Madness', 'Runner', 'Wave', 'Rush', 'Beat', 'Surge',
+    'Jump', 'Echo', 'Volt', 'Strike', 'Storm', 'Force', 'Flow', 'Overdrive',
+    'Dash', 'Drop', 'Circuit', 'Nova',
+  ];
+  const MUSIC_SCALES = {
+    minor: [0, 2, 3, 5, 7, 8, 10],
+    harmMinor: [0, 2, 3, 5, 7, 8, 11],
+    dorian: [0, 2, 3, 5, 7, 9, 10],
+    phrygian: [0, 1, 3, 5, 7, 8, 10],
+  };
+  const MUSIC_PROGRESSIONS = [
+    [0, 5, 2, 6], // i - VI - III - VII (klassischer GD-Drop!)
+    [0, 6, 5, 6], // i - VII - VI - VII
+    [0, 3, 5, 4], // i - iv - VI - v/V
+    [0, 2, 6, 5], // i - III - VII - VI
+    [5, 6, 0, 4], // VI - VII - i - v
+    [0, 4, 5, 2], // i - v - VI - III
+  ];
+  const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const hashMusicSeed = (str) => {
+    let h = 2166136261 >>> 0;
+    const s = String(str || '1');
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h || 1337;
+  };
+  function buildLevelTrack(levelId, eventDef = null) {
+    const id = Math.max(1, Math.min(100, Number(levelId) || 1));
+    const worldIdx = eventDef ? Math.min(4, (hashMusicSeed(eventDef.id) % 5)) : Math.floor((id - 1) / 20);
+    const seed = eventDef ? hashMusicSeed(`evt:${eventDef.id}`) : (id * 2654435761 + 987654321) >>> 0;
+    const rng = createRng(seed);
+    const worldBpmRanges = [
+      [128, 136], // Welt 1: Startlinie (Electro House)
+      [134, 144], // Welt 2: Kupferwerk (Synthwave / Industrial)
+      [140, 150], // Welt 3: Smaragdgrad (Uplifting Trance)
+      [144, 156], // Welt 4: Glutsprung (Dubstep / Electro Bass)
+      [152, 164], // Welt 5: Meisterkern (Boss Hardstyle / Epic)
+    ];
+    const [bMin, bMax] = worldBpmRanges[worldIdx];
+    const indexInWorld = ((id - 1) % 20) / 19;
+    const bpm = Math.round(bMin + (bMax - bMin) * indexInWorld + (rng() - 0.5) * 4);
+    const scaleNames = worldIdx === 0
+      ? ['minor', 'dorian']
+      : worldIdx === 1
+        ? ['minor', 'phrygian']
+        : worldIdx === 2
+          ? ['minor', 'dorian', 'harmMinor']
+          : ['harmMinor', 'phrygian', 'minor'];
+    const scaleName = scaleNames[Math.floor(rng() * scaleNames.length)];
+    const scale = MUSIC_SCALES[scaleName];
+    const rootMidiOptions = [45, 47, 48, 50, 52, 53, 55]; // A2–G3
+    const rootMidi = rootMidiOptions[Math.floor(rng() * rootMidiOptions.length)];
+    const prog = MUSIC_PROGRESSIONS[Math.floor(rng() * MUSIC_PROGRESSIONS.length)];
+    const prefixPool = MUSIC_TRACK_PREFIXES[worldIdx];
+    const pName = prefixPool[(id + Math.floor(rng() * prefixPool.length)) % prefixPool.length];
+    const sName = MUSIC_TRACK_SUFFIXES[(id * 3 + worldIdx * 5 + Math.floor(rng() * 4)) % MUSIC_TRACK_SUFFIXES.length];
+    const title = eventDef ? `${eventDef.title.split(' ')[0]} ${sName}` : `${pName} ${sName}`;
+
+    // 16-Step Lead-Hooks (Skalenstufen relativ zum Akkord, null = Pause)
+    const makeHook = (density) => {
+      const steps = [];
+      const motif = [0, 2, 4, 2, 5, 4, 2, 0];
+      for (let i = 0; i < 16; i++) {
+        const strong = i % 4 === 0 || i % 4 === 2;
+        if (strong || rng() < density) {
+          const deg = rng() < 0.55 ? motif[i % motif.length] : Math.floor(rng() * 6);
+          const oct = rng() < (worldIdx >= 2 ? 0.28 : 0.14) ? 1 : 0;
+          steps.push({ deg, oct, len: strong ? (rng() < 0.45 ? 2 : 1) : 1 });
+        } else {
+          steps.push(null);
+        }
+      }
+      steps[0] = { deg: 0, oct: 0, len: 2 };
+      return steps;
+    };
+    const leadA = makeHook(0.42 + worldIdx * 0.05);
+    const leadB = makeHook(0.55 + worldIdx * 0.05);
+    // Bass-Stil passend zur Welt
+    const bassMode = worldIdx === 0 ? 'offbeat' : worldIdx === 1 ? 'rolling' : worldIdx === 2 ? 'trance' : worldIdx === 3 ? 'wobble' : 'drive';
+    const arpShape = [0, 2, 4, 2, 0, 4, 2, 4];
+    if (rng() < 0.5) arpShape.reverse();
+    const genre = ['Electro', 'Synthwave', 'Trance', 'Dubstep', 'Hardcore'][worldIdx];
+    return { id, worldIdx, title, genre, bpm, rootMidi, scale, prog, leadA, leadB, bassMode, arpShape };
+  }
+
+  const levelMusic = {
+    track: null,
+    playing: false,
+    paused: false,
+    musicMuted: (() => { try { return localStorage.getItem('sj_music_muted') === '1'; } catch { return false; } })(),
+    timerId: 0,
+    nextNoteTime: 0,
+    step: 0,
+    progress: 0,
+    speedFactor: 1,
+    beatPulse: 0,
+    dropEnergy: 0,
+    masterGain: null,
+    noiseBuf: null,
+    ensureBus() {
+      const ctx = soundFx.ensureRaw();
+      if (!ctx) return null;
+      if (!this.masterGain) {
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -16;
+        comp.knee.value = 18;
+        comp.ratio.value = 4;
+        comp.attack.value = 0.004;
+        comp.release.value = 0.14;
+        const g = ctx.createGain();
+        g.gain.value = (soundFx.muted || this.musicMuted) ? 0 : 0.34;
+        g.connect(comp);
+        comp.connect(ctx.destination);
+        this.masterGain = g;
+      }
+      if (!this.noiseBuf) {
+        const len = Math.floor(ctx.sampleRate * 0.45);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        this.noiseBuf = buf;
+      }
+      return ctx;
+    },
+    syncMute() {
+      if (!this.masterGain || !soundFx.ctx) return;
+      const target = (soundFx.muted || this.musicMuted || !this.playing || this.paused) ? 0 : 0.34;
+      const now = soundFx.ctx.currentTime;
+      try {
+        this.masterGain.gain.cancelScheduledValues(now);
+        this.masterGain.gain.setTargetAtTime(target, now, 0.025);
+      } catch {}
+    },
+    toggleMusicMuted() {
+      this.musicMuted = !this.musicMuted;
+      try { localStorage.setItem('sj_music_muted', this.musicMuted ? '1' : '0'); } catch {}
+      this.syncMute();
+      return this.musicMuted;
+    },
+    scaleMidi(track, chordDeg, offsetDeg, octAdd = 0) {
+      const raw = chordDeg + offsetDeg;
+      const len = track.scale.length;
+      const idx = ((raw % len) + len) % len;
+      const oct = Math.floor(raw / len) + octAdd;
+      return track.rootMidi + track.scale[idx] + oct * 12;
+    },
+    scheduleKick(ctx, t, vol, hard = false) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(hard ? 175 : 150, t);
+      osc.frequency.exponentialRampToValueAtTime(hard ? 38 : 44, t + (hard ? 0.14 : 0.11));
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + (hard ? 0.24 : 0.18));
+      osc.connect(gain); gain.connect(this.masterGain);
+      osc.start(t); osc.stop(t + 0.26);
+      if (hard) {
+        const click = ctx.createOscillator();
+        const cg = ctx.createGain();
+        click.type = 'triangle';
+        click.frequency.setValueAtTime(420, t);
+        click.frequency.exponentialRampToValueAtTime(90, t + 0.03);
+        cg.gain.setValueAtTime(vol * 0.35, t);
+        cg.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+        click.connect(cg); cg.connect(this.masterGain);
+        click.start(t); click.stop(t + 0.05);
+      }
+    },
+    scheduleSnare(ctx, t, vol, clap = false) {
+      if (this.noiseBuf) {
+        const src = ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const filt = ctx.createBiquadFilter();
+        filt.type = 'bandpass';
+        filt.frequency.value = clap ? 1850 : 2100;
+        filt.Q.value = clap ? 0.9 : 0.7;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(vol, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + (clap ? 0.13 : 0.16));
+        src.connect(filt); filt.connect(gain); gain.connect(this.masterGain);
+        src.start(t); src.stop(t + 0.18);
+      }
+      const body = ctx.createOscillator();
+      const bg = ctx.createGain();
+      body.type = 'triangle';
+      body.frequency.setValueAtTime(clap ? 260 : 210, t);
+      body.frequency.exponentialRampToValueAtTime(95, t + 0.07);
+      bg.gain.setValueAtTime(vol * 0.55, t);
+      bg.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+      body.connect(bg); bg.connect(this.masterGain);
+      body.start(t); body.stop(t + 0.11);
+    },
+    scheduleHat(ctx, t, vol, open = false) {
+      if (!this.noiseBuf) return;
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'highpass';
+      filt.frequency.value = 6800;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + (open ? 0.12 : 0.04));
+      src.connect(filt); filt.connect(gain); gain.connect(this.masterGain);
+      src.start(t); src.stop(t + (open ? 0.14 : 0.05));
+    },
+    scheduleBass(ctx, t, freq, dur, vol, mode) {
+      const osc = ctx.createOscillator();
+      const filt = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = mode === 'wobble' ? 'sawtooth' : mode === 'trance' ? 'sawtooth' : 'square';
+      osc.frequency.setValueAtTime(freq, t);
+      filt.type = 'lowpass';
+      if (mode === 'wobble') {
+        filt.Q.value = 5.5;
+        filt.frequency.setValueAtTime(950, t);
+        filt.frequency.exponentialRampToValueAtTime(170, t + dur * 0.9);
+      } else {
+        filt.Q.value = 2.4;
+        filt.frequency.setValueAtTime(mode === 'drive' ? 1150 : 780, t);
+        filt.frequency.exponentialRampToValueAtTime(190, t + dur);
+      }
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(filt); filt.connect(gain); gain.connect(this.masterGain);
+      osc.start(t); osc.stop(t + dur + 0.02);
+    },
+    scheduleLead(ctx, t, freq, dur, vol, worldIdx) {
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const filt = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc1.type = worldIdx === 0 ? 'sawtooth' : worldIdx === 1 ? 'square' : 'sawtooth';
+      osc2.type = worldIdx === 2 ? 'sawtooth' : 'triangle';
+      osc1.frequency.setValueAtTime(freq, t);
+      osc2.frequency.setValueAtTime(freq * (worldIdx === 4 ? 1.006 : 1.004), t);
+      filt.type = 'lowpass';
+      filt.frequency.setValueAtTime(worldIdx >= 3 ? 4200 : 3200, t);
+      filt.frequency.exponentialRampToValueAtTime(950, t + dur);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(vol, t + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc1.connect(filt); osc2.connect(filt);
+      filt.connect(gain); gain.connect(this.masterGain);
+      osc1.start(t); osc2.start(t);
+      osc1.stop(t + dur + 0.03); osc2.stop(t + dur + 0.03);
+    },
+    scheduleArp(ctx, t, freq, dur, vol) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(gain); gain.connect(this.masterGain);
+      osc.start(t); osc.stop(t + dur + 0.02);
+    },
+    scheduleChordPad(ctx, t, freqs, dur, vol) {
+      const filt = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      filt.type = 'lowpass';
+      filt.frequency.setValueAtTime(1600, t);
+      filt.frequency.exponentialRampToValueAtTime(620, t + dur);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(vol, t + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      filt.connect(gain); gain.connect(this.masterGain);
+      freqs.forEach((f) => {
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(f, t);
+        osc.connect(filt);
+        osc.start(t); osc.stop(t + dur + 0.04);
+      });
+    },
+    stepTick() {
+      if (!this.playing || this.paused || !this.track) return;
+      const ctx = this.ensureBus();
+      if (!ctx || ctx.state !== 'running') return;
+      const track = this.track;
+      const effBpm = Math.min(182, Math.max(115, track.bpm * (0.96 + (this.speedFactor - 1) * 0.16)));
+      const stepDur = 60 / effBpm / 4; // 16tel-Noten
+      if (this.nextNoteTime < ctx.currentTime - 0.08) this.nextNoteTime = ctx.currentTime + 0.02;
+
+      while (this.nextNoteTime < ctx.currentTime + 0.11) {
+        const s = this.step % 16;
+        const bar = Math.floor(this.step / 16);
+        const chordDeg = track.prog[bar % track.prog.length];
+        const t = this.nextNoteTime;
+        const p = this.progress;
+        // Dynamische Geometry-Dash-Songstruktur!
+        const sec = p < 0.18 ? 'intro' : p < 0.34 ? 'build' : p < 0.72 ? 'drop' : p < 0.84 ? 'break' : 'climax';
+        const isDrop = sec === 'drop' || sec === 'climax';
+        const isBuild = sec === 'build';
+        const isClimax = sec === 'climax';
+        this.dropEnergy = isDrop ? (isClimax ? 1 : 0.85) : isBuild ? 0.5 : 0.25;
+
+        if (!soundFx.muted && !this.musicMuted) {
+          // 1) Kick-Drum
+          const kickOn = sec === 'break' ? (s === 0) : (s % 4 === 0 || (isClimax && track.worldIdx === 4 && s === 14));
+          if (kickOn) {
+            this.scheduleKick(ctx, t, isDrop ? 0.78 : 0.52, track.worldIdx >= 3 && isDrop);
+            if (Math.abs(t - ctx.currentTime) < 0.12) this.beatPulse = isDrop ? 1 : 0.6;
+          }
+          // 2) Snare / Clap + Build-Roll
+          const snareBuild = isBuild && (p > 0.28 ? s % 2 === 0 : s % 4 === 2);
+          if ((isDrop && (s === 4 || s === 12)) || snareBuild) {
+            this.scheduleSnare(ctx, t, isBuild ? 0.22 + (s / 16) * 0.12 : 0.42, track.worldIdx === 0 || track.worldIdx === 2);
+            if (isDrop && Math.abs(t - ctx.currentTime) < 0.12) this.beatPulse = Math.max(this.beatPulse, 0.55);
+          }
+          // 3) Hi-Hats
+          if (isDrop && (s % 2 === 1 || isClimax)) {
+            this.scheduleHat(ctx, t, s % 4 === 2 ? 0.17 : 0.09, s % 4 === 2 && track.worldIdx <= 2);
+          } else if (sec === 'intro' && s % 4 === 2) {
+            this.scheduleHat(ctx, t, 0.07, false);
+          }
+          // 4) Bassline
+          const bassHit = sec === 'break'
+            ? (s === 0 || s === 8)
+            : track.bassMode === 'offbeat'
+              ? (s % 4 === 2)
+              : track.bassMode === 'wobble'
+                ? (s === 0 || s === 6 || s === 10 || s === 14)
+                : (s % 2 === 0);
+          if (bassHit && (sec !== 'intro' || s % 4 === 0)) {
+            const bFreq = midiToFreq(this.scaleMidi(track, chordDeg, 0, -1));
+            const bLen = track.bassMode === 'wobble' ? stepDur * 2.4 : stepDur * 1.65;
+            this.scheduleBass(ctx, t, bFreq, bLen, isDrop ? 0.28 : 0.19, track.bassMode);
+          }
+          // 5) Akkord-Stab / Pad auf Taktbeginn
+          if (s === 0 && (sec !== 'intro' || bar % 2 === 0)) {
+            const freqs = [0, 2, 4].map((d) => midiToFreq(this.scaleMidi(track, chordDeg, d, 0)));
+            this.scheduleChordPad(ctx, t, freqs, stepDur * (isDrop ? 7 : 12), isDrop ? 0.12 : 0.09);
+          }
+          // 6) Treibender 16tel-Arpeggiator
+          if (sec !== 'intro' || s % 2 === 0) {
+            const arpDeg = track.arpShape[s % track.arpShape.length];
+            const arpFreq = midiToFreq(this.scaleMidi(track, chordDeg, arpDeg, isClimax ? 2 : 1));
+            this.scheduleArp(ctx, t, arpFreq, stepDur * 0.9, sec === 'break' ? 0.095 : isDrop ? 0.08 : 0.07);
+          }
+          // 7) Haupt-Melodie (Lead-Hook)
+          if (isDrop || (isBuild && p > 0.24)) {
+            const hook = (bar % 2 === 0 ? track.leadA : track.leadB)[s];
+            if (hook) {
+              const lFreq = midiToFreq(this.scaleMidi(track, chordDeg, hook.deg, 1 + hook.oct + (isClimax && s % 8 >= 4 ? 1 : 0)));
+              this.scheduleLead(ctx, t, lFreq, stepDur * hook.len * 1.15, isDrop ? 0.19 : 0.11, track.worldIdx);
+            }
+          }
+        }
+        this.step += 1;
+        this.nextNoteTime += stepDur;
+      }
+    },
+    start(levelId, eventDef = null) {
+      this.stop();
+      this.track = buildLevelTrack(levelId, eventDef);
+      this.playing = true;
+      this.paused = false;
+      this.step = 0;
+      this.progress = 0;
+      this.speedFactor = 1;
+      this.beatPulse = 0;
+      const ctx = this.ensureBus();
+      this.nextNoteTime = ctx ? ctx.currentTime + 0.04 : 0;
+      this.syncMute();
+      if (this.timerId) clearInterval(this.timerId);
+      this.timerId = setInterval(() => this.stepTick(), 25);
+    },
+    restart() {
+      if (!this.track) return;
+      this.step = 0;
+      this.progress = 0;
+      this.speedFactor = 1;
+      this.paused = false;
+      this.playing = true;
+      this.beatPulse = 0.85;
+      const ctx = this.ensureBus();
+      this.nextNoteTime = ctx ? ctx.currentTime + 0.04 : 0;
+      this.syncMute();
+      if (!this.timerId) this.timerId = setInterval(() => this.stepTick(), 25);
+    },
+    setPaused(val) {
+      this.paused = Boolean(val);
+      if (!this.paused && this.playing) {
+        const ctx = this.ensureBus();
+        if (ctx) this.nextNoteTime = ctx.currentTime + 0.03;
+      }
+      this.syncMute();
+    },
+    setProgress(p, speedMult = 1) {
+      this.progress = Math.max(0, Math.min(1, p || 0));
+      this.speedFactor = Math.max(0.85, Math.min(1.8, speedMult || 1));
+    },
+    decayPulse(dt) {
+      this.beatPulse = Math.max(0, this.beatPulse - dt * 3.6);
+    },
+    unlock() {
+      if (!this.playing) return;
+      const ctx = this.ensureBus();
+      if (ctx && ctx.state === 'running' && !this.paused && this.nextNoteTime < ctx.currentTime) {
+        this.nextNoteTime = ctx.currentTime + 0.02;
+      }
+      this.syncMute();
+    },
+    stop() {
+      this.playing = false;
+      this.paused = false;
+      this.beatPulse = 0;
+      this.dropEnergy = 0;
+      if (this.timerId) { clearInterval(this.timerId); this.timerId = 0; }
+      this.syncMute();
+    },
+  };
+
+  // --- Multi-Language Engine (DE / EN / ES / FR / TR / IT) ---
+  const I18N_LANGS = [
+    { code: 'de', flag: '🇩🇪', short: 'DE', name: 'Deutsch', modalTitle: 'Sprache wählen' },
+    { code: 'en', flag: '🇬🇧', short: 'EN', name: 'English', modalTitle: 'Choose language' },
+    { code: 'es', flag: '🇪🇸', short: 'ES', name: 'Español', modalTitle: 'Elegir idioma' },
+    { code: 'fr', flag: '🇫🇷', short: 'FR', name: 'Français', modalTitle: 'Choisir la langue' },
+    { code: 'tr', flag: '🇹🇷', short: 'TR', name: 'Türkçe', modalTitle: 'Dil seçin' },
+    { code: 'it', flag: '🇮🇹', short: 'IT', name: 'Italiano', modalTitle: 'Scegli lingua' },
+  ];
+  const I18N_EXACT = {
+    en: {
+      'Verbinde…': 'Connecting…', 'E-Mail bestätigen': 'Verify email', 'Ich habe bestätigt →': 'I verified →',
+      'Link erneut senden': 'Resend link', 'Abmelden': 'Log out', 'Account gesperrt': 'Account banned',
+      'Spielername wählen': 'Choose username', 'Dein Name im Spiel': 'Your in-game name',
+      'Profil erstellen & spielen →': 'Create profile & play →', 'Login': 'Login', 'Neu': 'Sign up',
+      'E-Mail': 'Email', 'Passwort': 'Password', 'Konto erstellen →': 'Create account →',
+      'Einloggen →': 'Log in →', 'Passwort vergessen?': 'Forgot password?', 'Bitte warten…': 'Please wait…',
+      'deine@email.de': 'you@email.com', 'Mindestens 6 Zeichen': 'At least 6 characters',
+      'z. B. JumpPro': 'e.g. JumpPro', 'Mein Profil & Stats': 'My Profile & Stats',
+      'Ton einschalten': 'Unmute sound', 'Ton ausschalten': 'Mute sound',
+      'Ton umschalten': 'Toggle sound', 'Musik an/aus': 'Toggle music', 'Alle Töne an/aus': 'Toggle all audio',
+      'Neu starten (R)': 'Restart (R)', 'Pause (P / Esc)': 'Pause (P / Esc)',
+      'Sprache wählen': 'Choose language', 'Sprache': 'Language',
+      'Aktuell kein Lobby-Event aktiv': 'No lobby event active right now',
+      '● Live-Race bereit!': '● Live Race ready!', 'Jetzt beitreten →': 'Join now →',
+      '● ADMIN ABUSE LIVE': '● ADMIN ABUSE LIVE', 'Admin Coin-Boost': 'Admin Coin Boost',
+      'Skins': 'Skins', 'Level': 'Levels', '← Level': '← Levels', '← Zurück': '← Back',
+      '← Race aufgeben': '← Forfeit Race', '← Admin': '← Admin',
+      '🎲 Zufalls-Level': '🎲 Random Level', '🎯 Rekord-Jagd': '🎯 Best Chase',
+      '🎨 Zufalls-Skin': '🎨 Random Skin', '👤 Profil & Stats': '👤 Profile & Stats',
+      '🏆 Bestenlisten': '🏆 Leaderboards', '⚑ Clan & Club-Chat': '⚑ Clan & Club Chat',
+      '⚔ Freunde & Chat': '⚔ Friends & Chat', '🏁 Live-Race': '🏁 Live Race',
+      '🎬 Replays': '🎬 Replays', '🎬 Replay ansehen': '🎬 Watch replay',
+      '⚔ Spielen': '⚔ Play', '▶ Ansehen': '▶ Watch', 'Löschen': 'Delete',
+      'REPLAY-BIBLIOTHEK': 'REPLAY LIBRARY', 'LETZTER LAUF': 'LAST RUN', 'BESTER LAUF': 'BEST RUN',
+      'PAUSE': 'PAUSE', 'Weiter': 'Resume', 'Neu starten (Coins weg)': 'Restart (coins lost)',
+      'Abbrechen & Hauptmenü': 'Quit & Main Menu', 'Nochmal': 'Play again',
+      'Revanche-Anfrage senden': 'Send rematch request', 'Zur Freundesliste': 'Back to Friends',
+      'Zurück zum Admin-Panel': 'Back to Admin Panel', 'Zur Level-Auswahl': 'Back to Levels',
+      'Race verloren': 'Race lost', 'Race gewonnen': 'Race won', 'Portal erreicht': 'Portal reached',
+      'ZIEL!': 'GOAL!', 'SCHILD GERETTET!': 'SHIELD SAVED!',
+      '✓ Aktiv': '✓ Equipped', 'AKTIV': 'ACTIVE', 'Ausrüsten': 'Equip', 'BESITZ': 'OWNED',
+      'HEUTE!': 'TODAY!', 'VORBEI': 'ENDED', '🔒 Nur am 24.12.2026': '🔒 Dec 24, 2026 only',
+      '⌛ Für immer verpasst': '⌛ Missed forever', '🎁 Automatisch beim Login!': '🎁 Auto-unlock on login!',
+      '🔒 Geheim-Code / Lvl 100': '🔒 Secret Code / Lvl 100', '??? Secret Skin': '??? Secret Skin',
+      '★ Geheim-Code einlösen': '★ Redeem Secret Code', 'Geheimen Code eingeben...': 'Enter secret code...',
+      'Einlösen': 'Redeem', '✓ Phantom X freigeschaltet!': '✓ Phantom X unlocked!',
+      '🎄 Einmalig · Heiligabend 2026': '🎄 One-Time · Christmas Eve 2026',
+      'Geheimnis · Secret': 'Mystery · Secret', '❄ Weihnachten': '❄ Christmas',
+      '✓ Legendär: Du warst am 24.12.2026 online!': '✓ Legendary: You were online on Dec 24, 2026!',
+      '🎁 HEUTE kostenlos beim Online-Gehen!': '🎁 FREE today when you go online!',
+      '⌛ Für immer verpasst (24.12.2026 vorbei)': '⌛ Missed forever (Dec 24, 2026 passed)',
+      'CLAN & CLUB-CHAT': 'CLAN & CLUB CHAT', 'Vorschau': 'Preview', 'Clan-Name': 'Clan Name',
+      'Tag (max. 5)': 'Tag (max 5)', 'Clan-Farbe': 'Clan Color', '✓ Speichern': '✓ Save',
+      'Verlassen': 'Leave', 'FREUNDE, CHAT & RACE': 'FRIENDS, CHAT & RACE',
+      'Freundesanfrage senden': 'Send friend request', '+ Anfrage senden': '+ Send request',
+      'Vorschläge:': 'Suggestions:', '✓ Annehmen': '✓ Accept', '✕ Ablehnen': '✕ Decline',
+      'Erst nach Annahme seid ihr befreundet.': 'You become friends once accepted.',
+      'Gesendete Anfragen (warten auf Annahme)': 'Sent requests (pending)',
+      'Zurückziehen': 'Cancel', 'Race-Strecke:': 'Race track:', 'Noch keine Freunde': 'No friends yet',
+      'Chat': 'Chat', 'Senden': 'Send', 'BESTENLISTEN': 'LEADERBOARDS',
+      'Klicke auf einen Spieler für sein Profil': 'Click a player to view their profile',
+      '● Meiste Coins': '● Most Coins', '🏆 Meiste Level gewonnen': '🏆 Most Levels Won',
+      '♛ Owner': '♛ Owner', 'Du': 'You', 'Profil ansehen': 'View profile',
+      'Spieler-Profil': 'Player Profile', 'Gebannt': 'Banned', 'Coins': 'Coins',
+      'Level Siege': 'Level Wins', 'Freigeschaltet': 'Unlocked', 'Events': 'Events',
+      'Race Bilanz': 'Race Record', '⚔ Race-Anfrage senden': '⚔ Send race request',
+      'Race angefragt…': 'Race requested…', '+ Freundesanfrage senden': '+ Send friend request',
+      'Anfrage gesendet…': 'Request sent…', '✓ Freundesanfrage annehmen': '✓ Accept friend request',
+      'Profil wird gerade aus der Cloud geladen…': 'Loading profile from cloud…',
+      'Gegner hat das Ziel zuerst erreicht – Level-Coins verfallen!': 'Opponent reached the goal first – level coins lost!',
+      'Echte PvP-Siegprämie + Level-Coins gespeichert!': 'Real PvP prize + level coins saved!',
+      'Event-Belohnung eingesammelt!': 'Event reward collected!', 'Wiederholungs-Bonus (30%)': 'Replay bonus (30%)',
+      '✦ SECRET SKIN „Phantom X“ FREIGESCHALTET!': '✦ SECRET SKIN "Phantom X" UNLOCKED!',
+    },
+    es: {
+      'Verbinde…': 'Conectando…', 'E-Mail bestätigen': 'Confirmar correo', 'Ich habe bestätigt →': 'Ya confirmé →',
+      'Link erneut senden': 'Reenviar enlace', 'Abmelden': 'Cerrar sesión', 'Account gesperrt': 'Cuenta bloqueada',
+      'Spielername wählen': 'Elige tu nombre', 'Dein Name im Spiel': 'Tu nombre en el juego',
+      'Profil erstellen & spielen →': 'Crear perfil y jugar →', 'Login': 'Entrar', 'Neu': 'Registro',
+      'E-Mail': 'Correo', 'Passwort': 'Contraseña', 'Konto erstellen →': 'Crear cuenta →',
+      'Einloggen →': 'Iniciar sesión →', 'Passwort vergessen?': '¿Olvidaste tu contraseña?', 'Bitte warten…': 'Espera…',
+      'deine@email.de': 'tu@email.com', 'Mindestens 6 Zeichen': 'Mínimo 6 caracteres',
+      'z. B. JumpPro': 'ej. JumpPro', 'Mein Profil & Stats': 'Mi perfil y estadísticas',
+      'Ton einschalten': 'Activar sonido', 'Ton ausschalten': 'Silenciar sonido',
+      'Ton umschalten': 'Sonido', 'Musik an/aus': 'Música sí/no', 'Alle Töne an/aus': 'Todo el audio',
+      'Neu starten (R)': 'Reiniciar (R)', 'Pause (P / Esc)': 'Pausa (P / Esc)',
+      'Sprache wählen': 'Elegir idioma', 'Sprache': 'Idioma',
+      'Aktuell kein Lobby-Event aktiv': 'No hay evento activo ahora',
+      '● Live-Race bereit!': '● ¡Carrera en vivo lista!', 'Jetzt beitreten →': 'Unirse →',
+      '● ADMIN ABUSE LIVE': '● ADMIN ABUSE EN VIVO', 'Admin Coin-Boost': 'Boost de monedas Admin',
+      'Skins': 'Skins', 'Level': 'Niveles', '← Level': '← Niveles', '← Zurück': '← Volver',
+      '← Race aufgeben': '← Abandonar carrera', '← Admin': '← Admin',
+      '🎲 Zufalls-Level': '🎲 Nivel aleatorio', '🎯 Rekord-Jagd': '🎯 Récord',
+      '🎨 Zufalls-Skin': '🎨 Skin aleatoria', '👤 Profil & Stats': '👤 Perfil y stats',
+      '🏆 Bestenlisten': '🏆 Clasificación', '⚑ Clan & Club-Chat': '⚑ Clan y chat',
+      '⚔ Freunde & Chat': '⚔ Amigos y chat', '🏁 Live-Race': '🏁 Carrera en vivo',
+      '🎬 Replays': '🎬 Repeticiones', '🎬 Replay ansehen': '🎬 Ver repetición',
+      '⚔ Spielen': '⚔ Jugar', '▶ Ansehen': '▶ Ver', 'Löschen': 'Borrar',
+      'REPLAY-BIBLIOTHEK': 'BIBLIOTECA DE REPLAYS', 'LETZTER LAUF': 'ÚLTIMO INTENTO', 'BESTER LAUF': 'MEJOR INTENTO',
+      'PAUSE': 'PAUSA', 'Weiter': 'Continuar', 'Neu starten (Coins weg)': 'Reiniciar (sin monedas)',
+      'Abbrechen & Hauptmenü': 'Salir al menú', 'Nochmal': 'Otra vez',
+      'Revanche-Anfrage senden': 'Pedir revancha', 'Zur Freundesliste': 'Volver a amigos',
+      'Zurück zum Admin-Panel': 'Volver al panel Admin', 'Zur Level-Auswahl': 'Volver a niveles',
+      'Race verloren': 'Carrera perdida', 'Race gewonnen': 'Carrera ganada', 'Portal erreicht': '¡Portal alcanzado!',
+      'ZIEL!': '¡META!', 'SCHILD GERETTET!': '¡ESCUDO SALVADO!',
+      '✓ Aktiv': '✓ Activo', 'AKTIV': 'ACTIVO', 'Ausrüsten': 'Equipar', 'BESITZ': 'TUYA',
+      'HEUTE!': '¡HOY!', 'VORBEI': 'FIN', '🔒 Nur am 24.12.2026': '🔒 Solo 24/12/2026',
+      '⌛ Für immer verpasst': '⌛ Perdida para siempre', '🎁 Automatisch beim Login!': '🎁 ¡Gratis al entrar!',
+      '🔒 Geheim-Code / Lvl 100': '🔒 Código secreto / Nvl 100', '??? Secret Skin': '??? Skin secreta',
+      '★ Geheim-Code einlösen': '★ Canjear código secreto', 'Geheimen Code eingeben...': 'Escribe el código secreto...',
+      'Einlösen': 'Canjear', '✓ Phantom X freigeschaltet!': '✓ ¡Phantom X desbloqueada!',
+      '🎄 Einmalig · Heiligabend 2026': '🎄 Única · Nochebuena 2026',
+      'Geheimnis · Secret': 'Misterio · Secreta', '❄ Weihnachten': '❄ Navidad',
+      '✓ Legendär: Du warst am 24.12.2026 online!': '✓ ¡Legendario: estuviste online el 24/12/2026!',
+      '🎁 HEUTE kostenlos beim Online-Gehen!': '🎁 ¡GRATIS hoy al conectarte!',
+      '⌛ Für immer verpasst (24.12.2026 vorbei)': '⌛ Perdida para siempre (24/12/2026 pasó)',
+      'CLAN & CLUB-CHAT': 'CLAN Y CHAT DE CLUB', 'Vorschau': 'Vista previa', 'Clan-Name': 'Nombre del clan',
+      'Tag (max. 5)': 'Etiqueta (máx. 5)', 'Clan-Farbe': 'Color del clan', '✓ Speichern': '✓ Guardar',
+      'Verlassen': 'Salir', 'FREUNDE, CHAT & RACE': 'AMIGOS, CHAT Y CARRERAS',
+      'Freundesanfrage senden': 'Enviar solicitud', '+ Anfrage senden': '+ Enviar solicitud',
+      'Vorschläge:': 'Sugerencias:', '✓ Annehmen': '✓ Aceptar', '✕ Ablehnen': '✕ Rechazar',
+      'Erst nach Annahme seid ihr befreundet.': 'Seréis amigos cuando acepte.',
+      'Gesendete Anfragen (warten auf Annahme)': 'Solicitudes enviadas',
+      'Zurückziehen': 'Cancelar', 'Race-Strecke:': 'Pista:', 'Noch keine Freunde': 'Aún sin amigos',
+      'Chat': 'Chat', 'Senden': 'Enviar', 'BESTENLISTEN': 'CLASIFICACIÓN',
+      'Klicke auf einen Spieler für sein Profil': 'Pulsa en un jugador para ver su perfil',
+      '● Meiste Coins': '● Más monedas', '🏆 Meiste Level gewonnen': '🏆 Más niveles ganados',
+      '♛ Owner': '♛ Dueño', 'Du': 'Tú', 'Profil ansehen': 'Ver perfil',
+      'Spieler-Profil': 'Perfil del jugador', 'Gebannt': 'Baneado', 'Coins': 'Monedas',
+      'Level Siege': 'Victorias', 'Freigeschaltet': 'Desbloqueado', 'Events': 'Eventos',
+      'Race Bilanz': 'Historial race', '⚔ Race-Anfrage senden': '⚔ Retar a carrera',
+      'Race angefragt…': 'Carrera enviada…', '+ Freundesanfrage senden': '+ Añadir amigo',
+      'Anfrage gesendet…': 'Solicitud enviada…', '✓ Freundesanfrage annehmen': '✓ Aceptar amistad',
+      'Profil wird gerade aus der Cloud geladen…': 'Cargando perfil de la nube…',
+      'Gegner hat das Ziel zuerst erreicht – Level-Coins verfallen!': 'El rival llegó primero – monedas perdidas.',
+      'Echte PvP-Siegprämie + Level-Coins gespeichert!': '¡Premio PvP y monedas guardados!',
+      'Event-Belohnung eingesammelt!': '¡Recompensa de evento conseguida!', 'Wiederholungs-Bonus (30%)': 'Bonus repetición (30%)',
+      '✦ SECRET SKIN „Phantom X“ FREIGESCHALTET!': '✦ ¡SKIN SECRETA "Phantom X" DESBLOQUEADA!',
+    },
+    fr: {
+      'Verbinde…': 'Connexion…', 'E-Mail bestätigen': 'Confirmer l’e-mail', 'Ich habe bestätigt →': 'J’ai confirmé →',
+      'Link erneut senden': 'Renvoyer le lien', 'Abmelden': 'Déconnexion', 'Account gesperrt': 'Compte banni',
+      'Spielername wählen': 'Choisir un pseudo', 'Dein Name im Spiel': 'Ton nom en jeu',
+      'Profil erstellen & spielen →': 'Créer le profil & jouer →', 'Login': 'Connexion', 'Neu': 'Inscription',
+      'E-Mail': 'E-mail', 'Passwort': 'Mot de passe', 'Konto erstellen →': 'Créer un compte →',
+      'Einloggen →': 'Se connecter →', 'Passwort vergessen?': 'Mot de passe oublié ?', 'Bitte warten…': 'Patientez…',
+      'deine@email.de': 'ton@email.fr', 'Mindestens 6 Zeichen': '6 caractères minimum',
+      'z. B. JumpPro': 'ex. JumpPro', 'Mein Profil & Stats': 'Mon profil & stats',
+      'Ton einschalten': 'Activer le son', 'Ton ausschalten': 'Couper le son',
+      'Ton umschalten': 'Son', 'Musik an/aus': 'Musique on/off', 'Alle Töne an/aus': 'Tout l’audio',
+      'Neu starten (R)': 'Recommencer (R)', 'Pause (P / Esc)': 'Pause (P / Esc)',
+      'Sprache wählen': 'Choisir la langue', 'Sprache': 'Langue',
+      'Aktuell kein Lobby-Event aktiv': 'Aucun événement actif',
+      '● Live-Race bereit!': '● Course en direct prête !', 'Jetzt beitreten →': 'Rejoindre →',
+      '● ADMIN ABUSE LIVE': '● ADMIN ABUSE EN DIRECT', 'Admin Coin-Boost': 'Boost de pièces Admin',
+      'Skins': 'Skins', 'Level': 'Niveaux', '← Level': '← Niveaux', '← Zurück': '← Retour',
+      '← Race aufgeben': '← Abandonner', '← Admin': '← Admin',
+      '🎲 Zufalls-Level': '🎲 Niveau aléatoire', '🎯 Rekord-Jagd': '🎯 Record',
+      '🎨 Zufalls-Skin': '🎨 Skin aléatoire', '👤 Profil & Stats': '👤 Profil & Stats',
+      '🏆 Bestenlisten': '🏆 Classements', '⚑ Clan & Club-Chat': '⚑ Clan & Club Chat',
+      '⚔ Freunde & Chat': '⚔ Amis & Chat', '🏁 Live-Race': '🏁 Course Live',
+      '🎬 Replays': '🎬 Replays', '🎬 Replay ansehen': '🎬 Voir le replay',
+      '⚔ Spielen': '⚔ Jouer', '▶ Ansehen': '▶ Voir', 'Löschen': 'Supprimer',
+      'REPLAY-BIBLIOTHEK': 'BIBLIOTHÈQUE REPLAY', 'LETZTER LAUF': 'DERNIÈRE PARTIE', 'BESTER LAUF': 'MEILLEURE PARTIE',
+      'PAUSE': 'PAUSE', 'Weiter': 'Reprendre', 'Neu starten (Coins weg)': 'Recommencer (pièces perdues)',
+      'Abbrechen & Hauptmenü': 'Quitter vers le menu', 'Nochmal': 'Rejouer',
+      'Revanche-Anfrage senden': 'Demander une revanche', 'Zur Freundesliste': 'Retour aux amis',
+      'Zurück zum Admin-Panel': 'Retour au panneau Admin', 'Zur Level-Auswahl': 'Retour aux niveaux',
+      'Race verloren': 'Course perdue', 'Race gewonnen': 'Course gagnée', 'Portal erreicht': 'Portail atteint',
+      'ZIEL!': 'ARRIVÉE !', 'SCHILD GERETTET!': 'BOUCLIER SAUVÉ !',
+      '✓ Aktiv': '✓ Équipé', 'AKTIV': 'ACTIF', 'Ausrüsten': 'Équiper', 'BESITZ': 'POSSÉDÉ',
+      'HEUTE!': 'AUJOURD’HUI', 'VORBEI': 'FINI', '🔒 Nur am 24.12.2026': '🔒 Le 24/12/2026 uniquement',
+      '⌛ Für immer verpasst': '⌛ Manqué à jamais', '🎁 Automatisch beim Login!': '🎁 Auto à la connexion !',
+      '🔒 Geheim-Code / Lvl 100': '🔒 Code secret / Niv 100', '??? Secret Skin': '??? Skin secret',
+      '★ Geheim-Code einlösen': '★ Utiliser un code secret', 'Geheimen Code eingeben...': 'Entrer le code secret...',
+      'Einlösen': 'Valider', '✓ Phantom X freigeschaltet!': '✓ Phantom X débloqué !',
+      '🎄 Einmalig · Heiligabend 2026': '🎄 Unique · Réveillon 2026',
+      'Geheimnis · Secret': 'Mystère · Secret', '❄ Weihnachten': '❄ Noël',
+      '✓ Legendär: Du warst am 24.12.2026 online!': '✓ Légendaire : présent le 24/12/2026 !',
+      '🎁 HEUTE kostenlos beim Online-Gehen!': '🎁 GRATUIT aujourd’hui en ligne !',
+      '⌛ Für immer verpasst (24.12.2026 vorbei)': '⌛ Manqué à jamais (24/12/2026 passé)',
+      'CLAN & CLUB-CHAT': 'CLAN & CHAT DU CLUB', 'Vorschau': 'Aperçu', 'Clan-Name': 'Nom du clan',
+      'Tag (max. 5)': 'Tag (max 5)', 'Clan-Farbe': 'Couleur du clan', '✓ Speichern': '✓ Enregistrer',
+      'Verlassen': 'Quitter', 'FREUNDE, CHAT & RACE': 'AMIS, CHAT & COURSES',
+      'Freundesanfrage senden': 'Envoyer une demande', '+ Anfrage senden': '+ Envoyer',
+      'Vorschläge:': 'Suggestions :', '✓ Annehmen': '✓ Accepter', '✕ Ablehnen': '✕ Refuser',
+      'Erst nach Annahme seid ihr befreundet.': 'Vous serez amis après acceptation.',
+      'Gesendete Anfragen (warten auf Annahme)': 'Demandes envoyées',
+      'Zurückziehen': 'Annuler', 'Race-Strecke:': 'Niveau :', 'Noch keine Freunde': 'Aucun ami encore',
+      'Chat': 'Chat', 'Senden': 'Envoyer', 'BESTENLISTEN': 'CLASSEMENTS',
+      'Klicke auf einen Spieler für sein Profil': 'Clique sur un joueur pour voir son profil',
+      '● Meiste Coins': '● Plus de pièces', '🏆 Meiste Level gewonnen': '🏆 Plus de niveaux gagnés',
+      '♛ Owner': '♛ Fondateur', 'Du': 'Toi', 'Profil ansehen': 'Voir le profil',
+      'Spieler-Profil': 'Profil du joueur', 'Gebannt': 'Banni', 'Coins': 'Pièces',
+      'Level Siege': 'Victoires', 'Freigeschaltet': 'Débloqué', 'Events': 'Événements',
+      'Race Bilanz': 'Bilan courses', '⚔ Race-Anfrage senden': '⚔ Défier en course',
+      'Race angefragt…': 'Demande envoyée…', '+ Freundesanfrage senden': '+ Ajouter en ami',
+      'Anfrage gesendet…': 'Demande envoyée…', '✓ Freundesanfrage annehmen': '✓ Accepter l’ami',
+      'Profil wird gerade aus der Cloud geladen…': 'Chargement du profil…',
+      'Gegner hat das Ziel zuerst erreicht – Level-Coins verfallen!': 'L’adversaire a fini en premier – pièces perdues !',
+      'Echte PvP-Siegprämie + Level-Coins gespeichert!': 'Prime PvP et pièces enregistrées !',
+      'Event-Belohnung eingesammelt!': 'Récompense d’événement récupérée !', 'Wiederholungs-Bonus (30%)': 'Bonus rejouer (30%)',
+      '✦ SECRET SKIN „Phantom X“ FREIGESCHALTET!': '✦ SKIN SECRET « Phantom X » DÉBLOQUÉ !',
+    },
+    tr: {
+      'Verbinde…': 'Bağlanıyor…', 'E-Mail bestätigen': 'E-postayı doğrula', 'Ich habe bestätigt →': 'Doğruladım →',
+      'Link erneut senden': 'Bağlantıyı tekrar gönder', 'Abmelden': 'Çıkış yap', 'Account gesperrt': 'Hesap engellendi',
+      'Spielername wählen': 'Kullanıcı adı seç', 'Dein Name im Spiel': 'Oyundaki adın',
+      'Profil erstellen & spielen →': 'Profil oluştur ve oyna →', 'Login': 'Giriş', 'Neu': 'Kayıt',
+      'E-Mail': 'E-posta', 'Passwort': 'Şifre', 'Konto erstellen →': 'Hesap oluştur →',
+      'Einloggen →': 'Giriş yap →', 'Passwort vergessen?': 'Şifreni mi unuttun?', 'Bitte warten…': 'Bekleyin…',
+      'deine@email.de': 'sen@email.com', 'Mindestens 6 Zeichen': 'En az 6 karakter',
+      'z. B. JumpPro': 'örn. JumpPro', 'Mein Profil & Stats': 'Profilim ve istatistikler',
+      'Ton einschalten': 'Sesi aç', 'Ton ausschalten': 'Sesi kapat',
+      'Ton umschalten': 'Ses aç/kapa', 'Musik an/aus': 'Müzik aç/kapa', 'Alle Töne an/aus': 'Tüm sesler',
+      'Neu starten (R)': 'Yeniden başlat (R)', 'Pause (P / Esc)': 'Duraklat (P / Esc)',
+      'Sprache wählen': 'Dil seçin', 'Sprache': 'Dil',
+      'Aktuell kein Lobby-Event aktiv': 'Şu an aktif etkinlik yok',
+      '● Live-Race bereit!': '● Canlı Yarış hazır!', 'Jetzt beitreten →': 'Katıl →',
+      '● ADMIN ABUSE LIVE': '● ADMIN ABUSE CANLI', 'Admin Coin-Boost': 'Admin Altın Boost',
+      'Skins': 'Kostümler', 'Level': 'Bölümler', '← Level': '← Bölümler', '← Zurück': '← Geri',
+      '← Race aufgeben': '← Yarıştan çık', '← Admin': '← Admin',
+      '🎲 Zufalls-Level': '🎲 Rastgele bölüm', '🎯 Rekord-Jagd': '🎯 Rekor avı',
+      '🎨 Zufalls-Skin': '🎨 Rastgele kostüm', '👤 Profil & Stats': '👤 Profil & İstatistik',
+      '🏆 Bestenlisten': '🏆 Sıralama', '⚑ Clan & Club-Chat': '⚑ Klan & Sohbet',
+      '⚔ Freunde & Chat': '⚔ Arkadaşlar & Sohbet', '🏁 Live-Race': '🏁 Canlı Yarış',
+      '🎬 Replays': '🎬 Tekrarlar', '🎬 Replay ansehen': '🎬 Tekrarı izle',
+      '⚔ Spielen': '⚔ Oyna', '▶ Ansehen': '▶ İzle', 'Löschen': 'Sil',
+      'REPLAY-BIBLIOTHEK': 'TEKRAR ARŞİVİ', 'LETZTER LAUF': 'SON DENEME', 'BESTER LAUF': 'EN İYİ DENEME',
+      'PAUSE': 'DURAKLATILDI', 'Weiter': 'Devam et', 'Neu starten (Coins weg)': 'Yeniden başlat (coinler gider)',
+      'Abbrechen & Hauptmenü': 'Çık ve Ana Menü', 'Nochmal': 'Tekrar',
+      'Revanche-Anfrage senden': 'Rövanş iste', 'Zur Freundesliste': 'Arkadaşlara dön',
+      'Zurück zum Admin-Panel': 'Admin Paneline dön', 'Zur Level-Auswahl': 'Bölümlere dön',
+      'Race verloren': 'Yarışı kaybettin', 'Race gewonnen': 'Yarışı kazandın', 'Portal erreicht': 'Portala ulaşıldı',
+      'ZIEL!': 'HEDEF!', 'SCHILD GERETTET!': 'KALKAN KORUDU!',
+      '✓ Aktiv': '✓ Aktif', 'AKTIV': 'AKTİF', 'Ausrüsten': 'Kuşan', 'BESITZ': 'SENİN',
+      'HEUTE!': 'BUGÜN!', 'VORBEI': 'BİTTİ', '🔒 Nur am 24.12.2026': '🔒 Sadece 24.12.2026',
+      '⌛ Für immer verpasst': '⌛ Sonsuza dek kaçtı', '🎁 Automatisch beim Login!': '🎁 Girişte otomatik!',
+      '🔒 Geheim-Code / Lvl 100': '🔒 Gizli Kod / Sv 100', '??? Secret Skin': '??? Gizli Kostüm',
+      '★ Geheim-Code einlösen': '★ Gizli kodu kullan', 'Geheimen Code eingeben...': 'Gizli kodu gir...',
+      'Einlösen': 'Kullan', '✓ Phantom X freigeschaltet!': '✓ Phantom X açıldı!',
+      '🎄 Einmalig · Heiligabend 2026': '🎄 Tek Seferlik · 24.12.2026',
+      'Geheimnis · Secret': 'Gizem · Gizli', '❄ Weihnachten': '❄ Yılbaşı',
+      '✓ Legendär: Du warst am 24.12.2026 online!': '✓ Efsane: 24.12.2026’da çevrimiçiydin!',
+      '🎁 HEUTE kostenlos beim Online-Gehen!': '🎁 BUGÜN girişte ÜCRETSİZ!',
+      '⌛ Für immer verpasst (24.12.2026 vorbei)': '⌛ Kaçtı (24.12.2026 geçti)',
+      'CLAN & CLUB-CHAT': 'KLAN & KULÜP SOHBETİ', 'Vorschau': 'Önizleme', 'Clan-Name': 'Klan adı',
+      'Tag (max. 5)': 'Etiket (maks. 5)', 'Clan-Farbe': 'Klan rengi', '✓ Speichern': '✓ Kaydet',
+      'Verlassen': 'Ayrıl', 'FREUNDE, CHAT & RACE': 'ARKADAŞLAR, SOHBET & YARIŞ',
+      'Freundesanfrage senden': 'Arkadaşlık isteği gönder', '+ Anfrage senden': '+ İstek gönder',
+      'Vorschläge:': 'Öneriler:', '✓ Annehmen': '✓ Kabul et', '✕ Ablehnen': '✕ Reddet',
+      'Erst nach Annahme seid ihr befreundet.': 'Kabul edilince arkadaş olursunuz.',
+      'Gesendete Anfragen (warten auf Annahme)': 'Gönderilen istekler',
+      'Zurückziehen': 'İptal', 'Race-Strecke:': 'Yarış bölümü:', 'Noch keine Freunde': 'Henüz arkadaş yok',
+      'Chat': 'Sohbet', 'Senden': 'Gönder', 'BESTENLISTEN': 'SIRALAMA',
+      'Klicke auf einen Spieler für sein Profil': 'Profili görmek için oyuncuya tıkla',
+      '● Meiste Coins': '● En çok Coin', '🏆 Meiste Level gewonnen': '🏆 En çok bölüm',
+      '♛ Owner': '♛ Kurucu', 'Du': 'Sen', 'Profil ansehen': 'Profili gör',
+      'Spieler-Profil': 'Oyuncu Profili', 'Gebannt': 'Yasaklı', 'Coins': 'Coin',
+      'Level Siege': 'Zaferler', 'Freigeschaltet': 'Açık', 'Events': 'Etkinlikler',
+      'Race Bilanz': 'Yarış skoru', '⚔ Race-Anfrage senden': '⚔ Yarışa davet et',
+      'Race angefragt…': 'Davet gönderildi…', '+ Freundesanfrage senden': '+ Arkadaş ekle',
+      'Anfrage gesendet…': 'İstek gönderildi…', '✓ Freundesanfrage annehmen': '✓ İsteği kabul et',
+      'Profil wird gerade aus der Cloud geladen…': 'Profil yükleniyor…',
+      'Gegner hat das Ziel zuerst erreicht – Level-Coins verfallen!': 'Rakip önce ulaştı – coinler kaybedildi!',
+      'Echte PvP-Siegprämie + Level-Coins gespeichert!': 'PvP ödülü ve coinler kaydedildi!',
+      'Event-Belohnung eingesammelt!': 'Etkinlik ödülü alındı!', 'Wiederholungs-Bonus (30%)': 'Tekrar bonusu (%30)',
+      '✦ SECRET SKIN „Phantom X“ FREIGESCHALTET!': '✦ GİZLİ KOSTÜM "Phantom X" AÇILDI!',
+    },
+    it: {
+      'Verbinde…': 'Connessione…', 'E-Mail bestätigen': 'Conferma e-mail', 'Ich habe bestätigt →': 'Ho confermato →',
+      'Link erneut senden': 'Invia di nuovo', 'Abmelden': 'Esci', 'Account gesperrt': 'Account bloccato',
+      'Spielername wählen': 'Scegli nome', 'Dein Name im Spiel': 'Il tuo nome in gioco',
+      'Profil erstellen & spielen →': 'Crea profilo e gioca →', 'Login': 'Accedi', 'Neu': 'Registrati',
+      'E-Mail': 'E-mail', 'Passwort': 'Password', 'Konto erstellen →': 'Crea account →',
+      'Einloggen →': 'Accedi →', 'Passwort vergessen?': 'Password dimenticata?', 'Bitte warten…': 'Attendi…',
+      'deine@email.de': 'tua@email.it', 'Mindestens 6 Zeichen': 'Almeno 6 caratteri',
+      'z. B. JumpPro': 'es. JumpPro', 'Mein Profil & Stats': 'Il mio profilo',
+      'Ton einschalten': 'Attiva audio', 'Ton ausschalten': 'Silenzia audio',
+      'Ton umschalten': 'Audio', 'Musik an/aus': 'Musica on/off', 'Alle Töne an/aus': 'Tutto l’audio',
+      'Neu starten (R)': 'Ricomincia (R)', 'Pause (P / Esc)': 'Pausa (P / Esc)',
+      'Sprache wählen': 'Scegli lingua', 'Sprache': 'Lingua',
+      'Aktuell kein Lobby-Event aktiv': 'Nessun evento attivo',
+      '● Live-Race bereit!': '● Gara live pronta!', 'Jetzt beitreten →': 'Entra →',
+      '● ADMIN ABUSE LIVE': '● ADMIN ABUSE LIVE', 'Admin Coin-Boost': 'Boost monete Admin',
+      'Skins': 'Skin', 'Level': 'Livelli', '← Level': '← Livelli', '← Zurück': '← Indietro',
+      '← Race aufgeben': '← Abbandona gara', '← Admin': '← Admin',
+      '🎲 Zufalls-Level': '🎲 Livello casuale', '🎯 Rekord-Jagd': '🎯 Record',
+      '🎨 Zufalls-Skin': '🎨 Skin casuale', '👤 Profil & Stats': '👤 Profilo & Stat',
+      '🏆 Bestenlisten': '🏆 Classifiche', '⚑ Clan & Club-Chat': '⚑ Clan & Chat',
+      '⚔ Freunde & Chat': '⚔ Amici & Chat', '🏁 Live-Race': '🏁 Gara Live',
+      '🎬 Replays': '🎬 Replay', '🎬 Replay ansehen': '🎬 Guarda replay',
+      '⚔ Spielen': '⚔ Gioca', '▶ Ansehen': '▶ Guarda', 'Löschen': 'Elimina',
+      'REPLAY-BIBLIOTHEK': 'LIBRERIA REPLAY', 'LETZTER LAUF': 'ULTIMA PARTITA', 'BESTER LAUF': 'MIGLIOR PARTITA',
+      'PAUSE': 'PAUSA', 'Weiter': 'Riprendi', 'Neu starten (Coins weg)': 'Ricomincia (monete perse)',
+      'Abbrechen & Hauptmenü': 'Esci al menu', 'Nochmal': 'Rigioca',
+      'Revanche-Anfrage senden': 'Chiedi rivincita', 'Zur Freundesliste': 'Torna agli amici',
+      'Zurück zum Admin-Panel': 'Torna al pannello Admin', 'Zur Level-Auswahl': 'Torna ai livelli',
+      'Race verloren': 'Gara persa', 'Race gewonnen': 'Gara vinta', 'Portal erreicht': 'Portale raggiunto',
+      'ZIEL!': 'TRAGUARDO!', 'SCHILD GERETTET!': 'SCUDO SALVATO!',
+      '✓ Aktiv': '✓ Attiva', 'AKTIV': 'ATTIVA', 'Ausrüsten': 'Equipaggia', 'BESITZ': 'TUA',
+      'HEUTE!': 'OGGI!', 'VORBEI': 'FINITA', '🔒 Nur am 24.12.2026': '🔒 Solo 24/12/2026',
+      '⌛ Für immer verpasst': '⌛ Persa per sempre', '🎁 Automatisch beim Login!': '🎁 Auto al login!',
+      '🔒 Geheim-Code / Lvl 100': '🔒 Codice segreto / Lv 100', '??? Secret Skin': '??? Skin segreta',
+      '★ Geheim-Code einlösen': '★ Riscatta codice segreto', 'Geheimen Code eingeben...': 'Inserisci codice segreto...',
+      'Einlösen': 'Riscatta', '✓ Phantom X freigeschaltet!': '✓ Phantom X sbloccata!',
+      '🎄 Einmalig · Heiligabend 2026': '🎄 Unica · Vigilia 2026',
+      'Geheimnis · Secret': 'Mistero · Segreta', '❄ Weihnachten': '❄ Natale',
+      '✓ Legendär: Du warst am 24.12.2026 online!': '✓ Leggendario: online il 24/12/2026!',
+      '🎁 HEUTE kostenlos beim Online-Gehen!': '🎁 GRATIS oggi al login!',
+      '⌛ Für immer verpasst (24.12.2026 vorbei)': '⌛ Persa per sempre (24/12/2026 passato)',
+      'CLAN & CLUB-CHAT': 'CLAN E CHAT DEL CLUB', 'Vorschau': 'Anteprima', 'Clan-Name': 'Nome clan',
+      'Tag (max. 5)': 'Tag (max 5)', 'Clan-Farbe': 'Colore clan', '✓ Speichern': '✓ Salva',
+      'Verlassen': 'Esci', 'FREUNDE, CHAT & RACE': 'AMICI, CHAT E GARE',
+      'Freundesanfrage senden': 'Invia richiesta', '+ Anfrage senden': '+ Invia richiesta',
+      'Vorschläge:': 'Suggerimenti:', '✓ Annehmen': '✓ Accetta', '✕ Ablehnen': '✕ Rifiuta',
+      'Erst nach Annahme seid ihr befreundet.': 'Sarete amici dopo l’accettazione.',
+      'Gesendete Anfragen (warten auf Annahme)': 'Richieste inviate',
+      'Zurückziehen': 'Annulla', 'Race-Strecke:': 'Livello:', 'Noch keine Freunde': 'Nessun amico ancora',
+      'Chat': 'Chat', 'Senden': 'Invia', 'BESTENLISTEN': 'CLASSIFICHE',
+      'Klicke auf einen Spieler für sein Profil': 'Clicca un giocatore per il profilo',
+      '● Meiste Coins': '● Più monete', '🏆 Meiste Level gewonnen': '🏆 Più livelli vinti',
+      '♛ Owner': '♛ Fondatore', 'Du': 'Tu', 'Profil ansehen': 'Vedi profilo',
+      'Spieler-Profil': 'Profilo giocatore', 'Gebannt': 'Bannato', 'Coins': 'Monete',
+      'Level Siege': 'Vittorie', 'Freigeschaltet': 'Sbloccato', 'Events': 'Eventi',
+      'Race Bilanz': 'Bilancio gare', '⚔ Race-Anfrage senden': '⚔ Sfida in gara',
+      'Race angefragt…': 'Richiesta inviata…', '+ Freundesanfrage senden': '+ Aggiungi amico',
+      'Anfrage gesendet…': 'Richiesta inviata…', '✓ Freundesanfrage annehmen': '✓ Accetta amicizia',
+      'Profil wird gerade aus der Cloud geladen…': 'Caricamento profilo…',
+      'Gegner hat das Ziel zuerst erreicht – Level-Coins verfallen!': 'L’avversario è arrivato prima – monete perse!',
+      'Echte PvP-Siegprämie + Level-Coins gespeichert!': 'Premio PvP e monete salvati!',
+      'Event-Belohnung eingesammelt!': 'Ricompensa evento raccolta!', 'Wiederholungs-Bonus (30%)': 'Bonus replay (30%)',
+      '✦ SECRET SKIN „Phantom X“ FREIGESCHALTET!': '✦ SKIN SEGRETA "Phantom X" SBLOCCATA!',
+    },
+  };
+  const I18N_PATTERNS = {
+    en: [
+      [/^5 Welten · 100 Level · (\d+) Skins · Live-Races$/, '5 Worlds · 100 Levels · $1 Skins · Live Races'],
+      [/^Level (\d+) geschafft!$/, 'Level $1 cleared!'],
+      [/^Level (\d+) spielen$/, 'Play Level $1'],
+      [/^Level (\d+): (.+)$/, 'Level $1: $2'],
+      [/^Level (\d+)$/, 'Level $1'],
+      [/^VERSUCH (\d+)$/, 'ATTEMPT $1'],
+      [/^Versuch (\d+)$/, 'Attempt $1'],
+      [/^WELT (\d+) · (.+)$/, 'WORLD $1 · $2'],
+      [/^Welt (\d+) · (.+)$/, 'World $1 · $2'],
+      [/^Alle \((\d+)\)$/, 'All ($1)'],
+      [/^✨ Neu \((\d+)\)$/, '✨ New ($1)'],
+      [/^Besessen \((\d+)\)$/, 'Owned ($1)'],
+      [/^❄ Weihnachten \((\d+)\)$/, '❄ Christmas ($1)'],
+      [/^Kaufen · (.+)$/, 'Buy · $1'],
+      [/^(\d+\/\d+) Skins im Besitz(.*)$/, '$1 Skins owned$2'],
+      [/^(\d+\/\d+) Skins · Profil$/, '$1 Skins · Profile'],
+      [/^ICON KIT · (\d+) SKINS$/, 'ICON KIT · $1 SKINS'],
+      [/^⚔ Duell gegen (.+) · Level (\d+)$/, '⚔ Duel vs $1 · Level $2'],
+      [/^Sieg gegen (.+)!$/, 'Victory against $1!'],
+      [/^(.+) war schneller!$/, '$1 was faster!'],
+      [/^noch (.+)$/, '$1 left'],
+      [/^Leertaste \/ Klick · Coins (\d+\/\d+)(.*)$/, 'Space / Click · Coins $1$2'],
+      [/^R = Neustart · Esc = Pause · (.+) Coins$/, 'R = Restart · Esc = Pause · $1 Coins'],
+      [/^⏳ Nur am 24\.12\.2026 · in (.+)$/, '⏳ Dec 24, 2026 only · in $1'],
+      [/^Gebannt von MeedyOG: (.+)$/, 'Banned by MeedyOG: $1'],
+      [/^⚡ GESAMT ×(.+) COINS(.*)$/, '⚡ TOTAL ×$1 COINS$2'],
+    ],
+    es: [
+      [/^5 Welten · 100 Level · (\d+) Skins · Live-Races$/, '5 Mundos · 100 Niveles · $1 Skins · Carreras Live'],
+      [/^Level (\d+) geschafft!$/, '¡Nivel $1 superado!'],
+      [/^Level (\d+) spielen$/, 'Jugar nivel $1'],
+      [/^Level (\d+): (.+)$/, 'Nivel $1: $2'],
+      [/^Level (\d+)$/, 'Nivel $1'],
+      [/^VERSUCH (\d+)$/, 'INTENTO $1'],
+      [/^Versuch (\d+)$/, 'Intento $1'],
+      [/^WELT (\d+) · (.+)$/, 'MUNDO $1 · $2'],
+      [/^Welt (\d+) · (.+)$/, 'Mundo $1 · $2'],
+      [/^Alle \((\d+)\)$/, 'Todas ($1)'],
+      [/^✨ Neu \((\d+)\)$/, '✨ Nuevas ($1)'],
+      [/^Besessen \((\d+)\)$/, 'Tuyas ($1)'],
+      [/^❄ Weihnachten \((\d+)\)$/, '❄ Navidad ($1)'],
+      [/^Kaufen · (.+)$/, 'Comprar · $1'],
+      [/^(\d+\/\d+) Skins im Besitz(.*)$/, '$1 Skins conseguidas$2'],
+      [/^(\d+\/\d+) Skins · Profil$/, '$1 Skins · Perfil'],
+      [/^ICON KIT · (\d+) SKINS$/, 'ICON KIT · $1 SKINS'],
+      [/^⚔ Duell gegen (.+) · Level (\d+)$/, '⚔ Duelo vs $1 · Nivel $2'],
+      [/^Sieg gegen (.+)!$/, '¡Victoria contra $1!'],
+      [/^(.+) war schneller!$/, '¡$1 fue más rápido!'],
+      [/^noch (.+)$/, 'faltan $1'],
+      [/^Leertaste \/ Klick · Coins (\d+\/\d+)(.*)$/, 'Espacio / Clic · Monedas $1$2'],
+      [/^R = Neustart · Esc = Pause · (.+) Coins$/, 'R = Reiniciar · Esc = Pausa · $1 Monedas'],
+      [/^⏳ Nur am 24\.12\.2026 · in (.+)$/, '⏳ Solo 24/12/2026 · en $1'],
+      [/^Gebannt von MeedyOG: (.+)$/, 'Baneado por MeedyOG: $1'],
+      [/^⚡ GESAMT ×(.+) COINS(.*)$/, '⚡ TOTAL ×$1 MONEDAS$2'],
+    ],
+    fr: [
+      [/^5 Welten · 100 Level · (\d+) Skins · Live-Races$/, '5 Mondes · 100 Niveaux · $1 Skins · Courses Live'],
+      [/^Level (\d+) geschafft!$/, 'Niveau $1 réussi !'],
+      [/^Level (\d+) spielen$/, 'Jouer au niveau $1'],
+      [/^Level (\d+): (.+)$/, 'Niveau $1 : $2'],
+      [/^Level (\d+)$/, 'Niveau $1'],
+      [/^VERSUCH (\d+)$/, 'ESSAI $1'],
+      [/^Versuch (\d+)$/, 'Essai $1'],
+      [/^WELT (\d+) · (.+)$/, 'MONDE $1 · $2'],
+      [/^Welt (\d+) · (.+)$/, 'Monde $1 · $2'],
+      [/^Alle \((\d+)\)$/, 'Tous ($1)'],
+      [/^✨ Neu \((\d+)\)$/, '✨ Nouveaux ($1)'],
+      [/^Besessen \((\d+)\)$/, 'Possédés ($1)'],
+      [/^❄ Weihnachten \((\d+)\)$/, '❄ Noël ($1)'],
+      [/^Kaufen · (.+)$/, 'Acheter · $1'],
+      [/^(\d+\/\d+) Skins im Besitz(.*)$/, '$1 Skins possédés$2'],
+      [/^(\d+\/\d+) Skins · Profil$/, '$1 Skins · Profil'],
+      [/^ICON KIT · (\d+) SKINS$/, 'ICON KIT · $1 SKINS'],
+      [/^⚔ Duell gegen (.+) · Level (\d+)$/, '⚔ Duel vs $1 · Niveau $2'],
+      [/^Sieg gegen (.+)!$/, 'Victoire contre $1 !'],
+      [/^(.+) war schneller!$/, '$1 a été plus rapide !'],
+      [/^noch (.+)$/, 'encore $1'],
+      [/^Leertaste \/ Klick · Coins (\d+\/\d+)(.*)$/, 'Espace / Clic · Pièces $1$2'],
+      [/^R = Neustart · Esc = Pause · (.+) Coins$/, 'R = Rejouer · Esc = Pause · $1 Pièces'],
+      [/^⏳ Nur am 24\.12\.2026 · in (.+)$/, '⏳ Le 24/12/2026 · dans $1'],
+      [/^Gebannt von MeedyOG: (.+)$/, 'Banni par MeedyOG : $1'],
+      [/^⚡ GESAMT ×(.+) COINS(.*)$/, '⚡ TOTAL ×$1 PIÈCES$2'],
+    ],
+    tr: [
+      [/^5 Welten · 100 Level · (\d+) Skins · Live-Races$/, '5 Dünya · 100 Bölüm · $1 Kostüm · Canlı Yarış'],
+      [/^Level (\d+) geschafft!$/, 'Bölüm $1 tamamlandı!'],
+      [/^Level (\d+) spielen$/, 'Bölüm $1 oyna'],
+      [/^Level (\d+): (.+)$/, 'Bölüm $1: $2'],
+      [/^Level (\d+)$/, 'Bölüm $1'],
+      [/^VERSUCH (\d+)$/, 'DENEME $1'],
+      [/^Versuch (\d+)$/, 'Deneme $1'],
+      [/^WELT (\d+) · (.+)$/, 'DÜNYA $1 · $2'],
+      [/^Welt (\d+) · (.+)$/, 'Dünya $1 · $2'],
+      [/^Alle \((\d+)\)$/, 'Tümü ($1)'],
+      [/^✨ Neu \((\d+)\)$/, '✨ Yeni ($1)'],
+      [/^Besessen \((\d+)\)$/, 'Sahip ($1)'],
+      [/^❄ Weihnachten \((\d+)\)$/, '❄ Yılbaşı ($1)'],
+      [/^Kaufen · (.+)$/, 'Satın al · $1'],
+      [/^(\d+\/\d+) Skins im Besitz(.*)$/, '$1 Kostüm sende$2'],
+      [/^(\d+\/\d+) Skins · Profil$/, '$1 Kostüm · Profil'],
+      [/^ICON KIT · (\d+) SKINS$/, 'KOSTÜM · $1 SKİN'],
+      [/^⚔ Duell gegen (.+) · Level (\d+)$/, '⚔ Düello: $1 · Bölüm $2'],
+      [/^Sieg gegen (.+)!$/, '$1 karşısında zafer!'],
+      [/^(.+) war schneller!$/, '$1 daha hızlıydı!'],
+      [/^noch (.+)$/, '$1 kaldı'],
+      [/^Leertaste \/ Klick · Coins (\d+\/\d+)(.*)$/, 'Boşluk / Tıkla · Coin $1$2'],
+      [/^R = Neustart · Esc = Pause · (.+) Coins$/, 'R = Yeniden · Esc = Duraklat · $1 Coin'],
+      [/^⏳ Nur am 24\.12\.2026 · in (.+)$/, '⏳ Sadece 24.12.2026 · $1 sonra'],
+      [/^Gebannt von MeedyOG: (.+)$/, 'MeedyOG tarafından yasaklandı: $1'],
+      [/^⚡ GESAMT ×(.+) COINS(.*)$/, '⚡ TOPLAM ×$1 COİN$2'],
+    ],
+    it: [
+      [/^5 Welten · 100 Level · (\d+) Skins · Live-Races$/, '5 Mondi · 100 Livelli · $1 Skin · Gare Live'],
+      [/^Level (\d+) geschafft!$/, 'Livello $1 completato!'],
+      [/^Level (\d+) spielen$/, 'Gioca livello $1'],
+      [/^Level (\d+): (.+)$/, 'Livello $1: $2'],
+      [/^Level (\d+)$/, 'Livello $1'],
+      [/^VERSUCH (\d+)$/, 'TENTATIVO $1'],
+      [/^Versuch (\d+)$/, 'Tentativo $1'],
+      [/^WELT (\d+) · (.+)$/, 'MONDO $1 · $2'],
+      [/^Welt (\d+) · (.+)$/, 'Mondo $1 · $2'],
+      [/^Alle \((\d+)\)$/, 'Tutte ($1)'],
+      [/^✨ Neu \((\d+)\)$/, '✨ Nuove ($1)'],
+      [/^Besessen \((\d+)\)$/, 'Tue ($1)'],
+      [/^❄ Weihnachten \((\d+)\)$/, '❄ Natale ($1)'],
+      [/^Kaufen · (.+)$/, 'Acquista · $1'],
+      [/^(\d+\/\d+) Skins im Besitz(.*)$/, '$1 Skin possedute$2'],
+      [/^(\d+\/\d+) Skins · Profil$/, '$1 Skin · Profilo'],
+      [/^ICON KIT · (\d+) SKINS$/, 'ICON KIT · $1 SKIN'],
+      [/^⚔ Duell gegen (.+) · Level (\d+)$/, '⚔ Duello vs $1 · Livello $2'],
+      [/^Sieg gegen (.+)!$/, 'Vittoria contro $1!'],
+      [/^(.+) war schneller!$/, '$1 è stato più veloce!'],
+      [/^noch (.+)$/, 'mancano $1'],
+      [/^Leertaste \/ Klick · Coins (\d+\/\d+)(.*)$/, 'Spazio / Clic · Monete $1$2'],
+      [/^R = Neustart · Esc = Pause · (.+) Coins$/, 'R = Ricomincia · Esc = Pausa · $1 Monete'],
+      [/^⏳ Nur am 24\.12\.2026 · in (.+)$/, '⏳ Solo 24/12/2026 · tra $1'],
+      [/^Gebannt von MeedyOG: (.+)$/, 'Bannato da MeedyOG: $1'],
+      [/^⚡ GESAMT ×(.+) COINS(.*)$/, '⚡ TOTALE ×$1 MONETE$2'],
+    ],
+  };
+
+  const I18N = {
+    lang: (() => {
+      try {
+        const saved = localStorage.getItem('sj_lang') || 'de';
+        return I18N_LANGS.some((l) => l.code === saved) ? saved : 'de';
+      } catch { return 'de'; }
+    })(),
+    modalOpen: false,
+    meta() { return I18N_LANGS.find((l) => l.code === this.lang) || I18N_LANGS[0]; },
+    buttonHtml(extraClass = '') {
+      const m = this.meta();
+      return `<button type="button" class="btn-lang ${extraClass}" data-open-lang="1" title="${esc(m.modalTitle)}" data-no-i18n="1"><span style="font-size:17px;line-height:1">${m.flag}</span><span>${m.short}</span></button>`;
+    },
+    t(raw) {
+      if (this.lang === 'de' || typeof raw !== 'string') return raw;
+      const trimmed = raw.trim();
+      if (!trimmed) return raw;
+      const exact = I18N_EXACT[this.lang]?.[trimmed];
+      if (exact) return raw.replace(trimmed, exact);
+      const pats = I18N_PATTERNS[this.lang] || [];
+      for (let i = 0; i < pats.length; i++) {
+        const [re, rep] = pats[i];
+        if (re.test(trimmed)) return raw.replace(trimmed, trimmed.replace(re, rep));
+      }
+      return raw;
+    },
+    apply(root) {
+      if (!root) return;
+      document.documentElement.lang = this.lang;
+      const skipSel = 'script, style, textarea, .chat-bubble p, #broadcast-layer .broadcast-text, [data-no-i18n="1"]';
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          const p = node.parentElement;
+          if (!p || p.closest(skipSel)) return NodeFilter.FILTER_REJECT;
+          if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        },
+      });
+      let n;
+      while ((n = walker.nextNode())) {
+        if (n.__sjOrig === undefined) n.__sjOrig = n.nodeValue;
+        const nextVal = this.lang === 'de' ? n.__sjOrig : this.t(n.__sjOrig);
+        if (n.nodeValue !== nextVal) n.nodeValue = nextVal;
+      }
+      root.querySelectorAll('[placeholder], [title]').forEach((el) => {
+        if (el.closest('[data-no-i18n="1"]')) return;
+        if (el.hasAttribute('placeholder')) {
+          if (el.dataset.sjOrigPh === undefined) el.dataset.sjOrigPh = el.getAttribute('placeholder') || '';
+          const ph = this.lang === 'de' ? el.dataset.sjOrigPh : this.t(el.dataset.sjOrigPh);
+          if (el.getAttribute('placeholder') !== ph) el.setAttribute('placeholder', ph);
+        }
+        if (el.hasAttribute('title')) {
+          if (el.dataset.sjOrigTitle === undefined) el.dataset.sjOrigTitle = el.getAttribute('title') || '';
+          const ti = this.lang === 'de' ? el.dataset.sjOrigTitle : this.t(el.dataset.sjOrigTitle);
+          if (el.getAttribute('title') !== ti) el.setAttribute('title', ti);
+        }
+      });
+    },
+    setLang(code) {
+      if (!I18N_LANGS.some((l) => l.code === code)) return;
+      this.lang = code;
+      try { localStorage.setItem('sj_lang', code); } catch {}
+      this.modalOpen = false;
+      this.renderModal();
+      renderApp();
+      renderProfileModal();
+      if (GAME.active && GAME.st) {
+        const pct = Math.min(100, Math.max(0, Math.round(((GAME.st.x - GAME.START_X) / Math.max(1, GAME.goalX - GAME.START_X)) * 100)));
+        updateGameHud(pct, GAME.st.oppDisplayPct || 0, GAME.st.oppJoined);
+        renderPauseOverlay();
+        renderWinOverlay();
+      }
+    },
+    openModal() { this.modalOpen = true; this.renderModal(); },
+    closeModal() { this.modalOpen = false; this.renderModal(); },
+    renderModal() {
+      const root = document.getElementById('lang-modal-root');
+      if (!root) return;
+      if (!this.modalOpen) { root.innerHTML = ''; return; }
+      const cur = this.meta();
+      root.innerHTML = `
+        <div class="modal-backdrop" id="lang-backdrop">
+          <div class="modal-card" style="max-width:440px" data-no-i18n="1">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:2px solid #1e293b;background:linear-gradient(90deg,rgba(6,182,212,0.22),rgba(99,102,241,0.22))">
+              <span class="mono" style="font-size:12px;font-weight:900;letter-spacing:0.14em;text-transform:uppercase;color:#a5f3fc">🌐 ${esc(cur.modalTitle)}</span>
+              <button type="button" id="lang-close-btn" class="hud-sq" style="width:32px;height:32px">✕</button>
+            </div>
+            <div class="lang-grid">
+              ${I18N_LANGS.map((l) => `
+                <button type="button" class="lang-option ${l.code === this.lang ? 'active' : ''}" data-pick-lang="${l.code}">
+                  <span style="font-size:24px;line-height:1">${l.flag}</span>
+                  <span>
+                    <span style="display:block;font-size:14px;font-weight:900">${l.name}</span>
+                    <span class="mono" style="font-size:10px;color:#94a3b8">${l.short}${l.code === this.lang ? ' · ✓' : ''}</span>
+                  </span>
+                </button>`).join('')}
+            </div>
+          </div>
+        </div>`;
+      document.getElementById('lang-backdrop').onclick = (e) => { if (e.target.id === 'lang-backdrop') this.closeModal(); };
+      document.getElementById('lang-close-btn').onclick = () => this.closeModal();
+      root.querySelectorAll('[data-pick-lang]').forEach((btn) => {
+        btn.onclick = () => this.setLang(btn.getAttribute('data-pick-lang'));
+      });
     },
   };
 
@@ -3344,11 +4432,395 @@
   }
   requestAnimationFrame(bgLoop);
 
+  // --- Replay Mode (Recording, Storage, Library Modal & Playback) ---
+  const REPLAY_STORE_KEY = 'sj_replays_v1';
+  const REPLAY_SAMPLE_DT = 0.04;
+  const REPLAY_MAX_FRAMES = 2600;
+  const REPLAY_MAX_LEVELS = 40;
+  const fmtSec = (sec) => {
+    const s = Math.max(0, Math.floor(sec || 0));
+    const m = Math.floor(s / 60);
+    return `${m}:${String(s % 60).padStart(2, '0')}`;
+  };
+  const replayStore = {
+    load() {
+      try {
+        const raw = localStorage.getItem(REPLAY_STORE_KEY);
+        if (!raw) return { last: null, bestByLevel: {} };
+        const parsed = JSON.parse(raw);
+        return {
+          last: parsed && parsed.last && Array.isArray(parsed.last.frames) ? parsed.last : null,
+          bestByLevel: (parsed && parsed.bestByLevel && typeof parsed.bestByLevel === 'object') ? parsed.bestByLevel : {},
+        };
+      } catch {
+        return { last: null, bestByLevel: {} };
+      }
+    },
+    save(data) {
+      const prune = (d) => {
+        const entries = Object.entries(d.bestByLevel || {}).sort((a, b) => (b[1]?.createdAt || 0) - (a[1]?.createdAt || 0));
+        d.bestByLevel = Object.fromEntries(entries.slice(0, REPLAY_MAX_LEVELS));
+      };
+      prune(data);
+      try {
+        localStorage.setItem(REPLAY_STORE_KEY, JSON.stringify(data));
+      } catch {
+        // Fallback on tight quota: keep only latest 10 best replays + last run
+        try {
+          const entries = Object.entries(data.bestByLevel || {}).sort((a, b) => (b[1]?.createdAt || 0) - (a[1]?.createdAt || 0)).slice(0, 10);
+          data.bestByLevel = Object.fromEntries(entries);
+          localStorage.setItem(REPLAY_STORE_KEY, JSON.stringify(data));
+        } catch {}
+      }
+    },
+    recordRun(entry) {
+      if (!entry || !Array.isArray(entry.frames) || entry.frames.length < 3) return null;
+      const data = this.load();
+      data.last = entry;
+      const key = String(entry.levelId);
+      const prev = data.bestByLevel[key];
+      const qualifies = entry.outcome === 'win'
+        ? (!prev || prev.outcome !== 'win' || entry.duration < prev.duration)
+        : (entry.pct >= 3 && (!prev || (prev.outcome !== 'win' && entry.pct > prev.pct)));
+      if (qualifies) data.bestByLevel[key] = entry;
+      this.save(data);
+      return entry;
+    },
+    deleteBest(levelId) {
+      const data = this.load();
+      delete data.bestByLevel[String(levelId)];
+      this.save(data);
+    },
+    clearLast() {
+      const data = this.load();
+      data.last = null;
+      this.save(data);
+    },
+  };
+
+  let replayModalOpen = false;
+  let lastSavedRunReplay = null;
+  let replayReturnScreen = 'menu';
+
+  function openReplayModal() { replayModalOpen = true; renderReplayModal(); }
+  function closeReplayModal() { replayModalOpen = false; renderReplayModal(); }
+
+  function renderReplayModal() {
+    const root = document.getElementById('replay-modal-root');
+    if (!root) return;
+    if (!replayModalOpen) { root.innerHTML = ''; return; }
+    const data = replayStore.load();
+    const bestList = Object.values(data.bestByLevel || {}).sort((a, b) => Number(a.levelId) - Number(b.levelId));
+    const cardHtml = (r, badge, cls, delAttr) => {
+      const sk = getSkinById(r.skinId || 0);
+      const isWin = r.outcome === 'win';
+      const dateStr = (() => {
+        try { return new Date(r.createdAt).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }
+        catch { return ''; }
+      })();
+      return `
+        <div class="replay-card ${cls}">
+          <div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1">
+            <div style="width:52px;height:52px;border-radius:14px;border:2px solid #334155;background:#050811;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+              ${cubeSvg(sk, 38)}
+            </div>
+            <div style="min-width:0">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">
+                <span class="mono" style="font-size:10px;font-weight:900;padding:2px 7px;border-radius:6px;background:${cls === 'best' ? 'rgba(251,191,36,0.22)' : 'rgba(56,189,248,0.2)'};color:${cls === 'best' ? '#fcd34d' : '#7dd3fc'}">${badge}</span>
+                <span class="mono" style="font-size:10px;font-weight:900;padding:2px 7px;border-radius:6px;background:${isWin ? 'rgba(16,185,129,0.22)' : 'rgba(244,63,94,0.22)'};color:${isWin ? '#6ee7b7' : '#fda4af'}">${isWin ? '✓ 100% SIEG' : `✕ ${r.pct}% CRASH`}</span>
+              </div>
+              <div class="display truncate" style="font-size:16px;font-weight:900;color:#fff;margin-top:3px">Level ${r.levelId}: ${esc(r.levelName || '')}</div>
+              <div class="mono tabular" style="font-size:11px;color:#94a3b8">${fmtSec(r.duration)} · Versuch ${r.attempt || 1} · ${(r.coins || []).length} Coins${dateStr ? ` · ${dateStr}` : ''}</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <button type="button" class="btn btn-emerald" data-watch-replay="${delAttr}" style="padding:8px 14px;font-size:12px">▶ Ansehen</button>
+            <button type="button" class="hud-sq" data-del-replay="${delAttr}" title="Löschen" style="width:36px;height:36px;color:#fca5a5">✕</button>
+          </div>
+        </div>`;
+    };
+    const itemsHtml = [
+      data.last ? cardHtml(data.last, 'LETZTER LAUF', 'last', 'last') : '',
+      ...bestList.map((r) => cardHtml(r, 'BESTER LAUF', 'best', `best:${r.levelId}`)),
+    ].filter(Boolean).join('');
+
+    root.innerHTML = `
+      <div class="modal-backdrop" id="replay-backdrop">
+        <div class="modal-card" style="max-width:640px">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:2px solid #1e293b;background:linear-gradient(90deg,rgba(244,63,94,0.24),rgba(56,189,248,0.2))">
+            <span class="mono" style="font-size:12px;font-weight:900;letter-spacing:0.16em;text-transform:uppercase;color:#fecdd3">🎬 REPLAY-BIBLIOTHEK</span>
+            <button type="button" id="replay-close-btn" class="hud-sq" style="width:32px;height:32px">✕</button>
+          </div>
+          <div class="replay-list">
+            ${itemsHtml || `<div style="text-align:center;padding:34px 16px;color:#94a3b8">
+              <div style="font-size:38px;margin-bottom:8px">🎬</div>
+              <div style="font-size:15px;font-weight:800;color:#e2e8f0">Noch keine Replays gespeichert</div>
+              <p style="font-size:12px;margin-top:6px">Spiele ein Level — dein letzter Lauf und dein bester Lauf pro Level werden automatisch gespeichert!</p>
+            </div>`}
+          </div>
+        </div>
+      </div>`;
+    document.getElementById('replay-backdrop').onclick = (e) => { if (e.target.id === 'replay-backdrop') closeReplayModal(); };
+    document.getElementById('replay-close-btn').onclick = () => closeReplayModal();
+    root.querySelectorAll('[data-watch-replay]').forEach((btn) => {
+      btn.onclick = () => {
+        const key = btn.getAttribute('data-watch-replay');
+        const entry = key === 'last' ? data.last : data.bestByLevel[key.slice(5)];
+        if (entry) { closeReplayModal(); startReplay(entry, state.screen); }
+      };
+    });
+    root.querySelectorAll('[data-del-replay]').forEach((btn) => {
+      btn.onclick = () => {
+        const key = btn.getAttribute('data-del-replay');
+        if (key === 'last') replayStore.clearLast();
+        else replayStore.deleteBest(key.slice(5));
+        renderReplayModal();
+      };
+    });
+    I18N.apply(root);
+  }
+
+  function startReplay(entry, returnScreen = 'menu') {
+    if (!entry || !Array.isArray(entry.frames) || entry.frames.length < 2) return;
+    replayReturnScreen = returnScreen || 'menu';
+    GAME.isReplay = true;
+    GAME.replay = {
+      entry,
+      t: 0,
+      speed: 1,
+      playing: true,
+      endedFxDone: false,
+      coinCursor: 0,
+      shieldCursor: 0,
+      duration: Math.max(0.2, entry.duration || entry.frames[entry.frames.length - 1][0] || 0.2),
+    };
+    GAME.replaySkinId = entry.skinId ?? 0;
+    GAME.eventDef = null;
+    GAME.raceOpponent = null;
+    GAME.activeRaceId = '';
+    GAME.activeVisualEvent = null;
+    GAME.coinMultiplier = 1;
+    GAME.speedBonus = 0;
+    GAME.winGain = 0;
+    GAME.level = generateLevel(entry.levelId || 1);
+    GAME.levelCoins = GAME.level.coins || [];
+    GAME.goalX = GAME.level.lengthTiles * GAME.TILE;
+    GAME.baseSpeed = GAME.level.speed * (GAME.TILE / 48);
+    const w = getWorldForLevel(GAME.level.id || 1);
+    GAME.theme = {
+      label: `REPLAY · WELT ${w.id} · ${w.name}`,
+      skyTop: w.skyTop, skyBottom: w.skyBottom, gridColor: w.gridColor,
+      groundColor: w.groundColor, groundEdge: w.groundEdge, spikeColor: w.spikeColor,
+      accentColor: w.accentColor, secondaryColor: w.accentColor,
+    };
+    GAME.ambient = [];
+    GAME.paused = false;
+    GAME.winState = null;
+    GAME.st = {
+      x: entry.frames[0][1], yOffset: entry.frames[0][2], vy: 0, rotation: entry.frames[0][3],
+      grounded: true, jumpHeld: false, jumpBuffer: 0,
+      paused: false, finished: false, flash: 0, warpFlash: 0, shieldFlash: 0, shake: 0, squash: 0,
+      speedMult: entry.frames[0][5] || 1, gravityDir: entry.frames[0][4] || 1, portalSpeedMult: 1,
+      hasShield: Boolean(entry.frames[0][6]), invulnTimer: 0, combo: 0, maxCombo: 0,
+      oppDisplayPct: 0, oppJoined: false,
+      trail: [], particles: [], rings: [], popups: [],
+      clearedIndices: new Set(), clearedEnemyIndices: new Set(),
+      triggeredPortalIndices: new Set(), triggeredPadIndices: new Set(),
+      collectedShieldIndices: new Set(), collectedCoinIndices: new Set(),
+      runCoins: 0, attempt: entry.attempt || 1, bestPct: entry.pct || 0,
+      lastEmit: 0, lastRaceSync: 0, elapsed: 0, milestoneShown: false,
+      recTimer: 0, recFrames: [], recCoins: [], recShields: [],
+    };
+    document.getElementById('app').classList.add('hidden');
+    document.getElementById('game-screen').classList.remove('hidden');
+    document.getElementById('game-hud-bottom')?.classList.add('hidden');
+    document.getElementById('replay-bar')?.classList.remove('hidden');
+    document.getElementById('game-pause-overlay')?.classList.add('hidden');
+    document.getElementById('game-win-overlay')?.classList.add('hidden');
+    resizeGame();
+    GAME.active = true;
+    levelMusic.start(GAME.level.id, null);
+    syncReplayBar();
+    updateGameHud(0, 0, false);
+    GAME.lastTime = performance.now();
+    if (GAME.rafId) cancelAnimationFrame(GAME.rafId);
+    GAME.rafId = requestAnimationFrame(gameStep);
+  }
+
+  function seekReplay(targetT) {
+    const rp = GAME.replay;
+    if (!GAME.isReplay || !rp) return;
+    rp.t = Math.max(0, Math.min(rp.duration, targetT));
+    rp.endedFxDone = false;
+    const st = GAME.st;
+    st.collectedCoinIndices = new Set();
+    st.collectedShieldIndices = new Set();
+    st.runCoins = 0;
+    rp.coinCursor = 0;
+    rp.shieldCursor = 0;
+    const coins = rp.entry.coins || [];
+    while (rp.coinCursor < coins.length && coins[rp.coinCursor][0] <= rp.t) {
+      const ci = coins[rp.coinCursor][1];
+      st.collectedCoinIndices.add(ci);
+      st.runCoins += (GAME.levelCoins[ci]?.value || 10);
+      rp.coinCursor++;
+    }
+    const shields = rp.entry.shields || [];
+    while (rp.shieldCursor < shields.length && shields[rp.shieldCursor][0] <= rp.t) {
+      st.collectedShieldIndices.add(shields[rp.shieldCursor][1]);
+      rp.shieldCursor++;
+    }
+    st.trail = [];
+    st.particles = [];
+    st.rings = [];
+    st.popups = [];
+    applyReplayFrameAt(rp.t);
+    const pct = Math.min(100, Math.max(0, Math.round(((st.x - GAME.START_X) / Math.max(1, GAME.goalX - GAME.START_X)) * 100)));
+    updateGameHud(pct, 0, false);
+    syncReplayBar();
+  }
+
+  function applyReplayFrameAt(t) {
+    const frames = GAME.replay?.entry?.frames;
+    if (!frames || !frames.length) return;
+    const st = GAME.st;
+    let lo = 0, hi = frames.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (frames[mid][0] <= t) lo = mid; else hi = mid - 1;
+    }
+    const f0 = frames[lo];
+    const f1 = frames[Math.min(frames.length - 1, lo + 1)];
+    const span = Math.max(0.0001, f1[0] - f0[0]);
+    const a = f1 === f0 ? 0 : Math.max(0, Math.min(1, (t - f0[0]) / span));
+    st.x = f0[1] + (f1[1] - f0[1]) * a;
+    st.yOffset = f0[2] + (f1[2] - f0[2]) * a;
+    let dRot = f1[3] - f0[3];
+    if (dRot > Math.PI) dRot -= Math.PI * 2;
+    if (dRot < -Math.PI) dRot += Math.PI * 2;
+    st.rotation = f0[3] + dRot * a;
+    st.gravityDir = a < 0.5 ? f0[4] : f1[4];
+    st.speedMult = f0[5] + (f1[5] - f0[5]) * a;
+    st.hasShield = Boolean(a < 0.5 ? f0[6] : f1[6]);
+  }
+
+  function syncReplayBar() {
+    const rp = GAME.replay;
+    if (!rp) return;
+    const playBtn = document.getElementById('rp-play-btn');
+    const spdBtn = document.getElementById('rp-speed-btn');
+    const scrub = document.getElementById('rp-scrub');
+    const timeEl = document.getElementById('rp-time');
+    if (playBtn) playBtn.textContent = rp.playing ? '❚❚' : '▶';
+    if (spdBtn) spdBtn.textContent = `${rp.speed}×`;
+    if (scrub && document.activeElement !== scrub) {
+      scrub.value = String(Math.round((rp.t / Math.max(0.01, rp.duration)) * 1000));
+    }
+    if (timeEl) timeEl.textContent = `${fmtSec(rp.t)} / ${fmtSec(rp.duration)}`;
+  }
+
+  function replayTick(dt) {
+    const rp = GAME.replay;
+    const st = GAME.st;
+    if (!rp) return;
+    if (rp.playing) {
+      rp.t = Math.min(rp.duration, rp.t + dt * rp.speed);
+      const coins = rp.entry.coins || [];
+      while (rp.coinCursor < coins.length && coins[rp.coinCursor][0] <= rp.t) {
+        const ci = coins[rp.coinCursor][1];
+        if (!st.collectedCoinIndices.has(ci)) {
+          st.collectedCoinIndices.add(ci);
+          const c = GAME.levelCoins[ci];
+          if (c) {
+            const cx = c.tileX * GAME.TILE, cy = -c.tileY * GAME.TILE;
+            st.runCoins += c.value;
+            spawnBurst(cx, cy, '#FBBF24', 10, 0.85);
+            spawnRing(cx, cy, '#FBBF24', 46);
+            spawnPopup(cx, cy - 18, `+${c.value}`, '#FDE047');
+            soundFx.playCoin();
+          }
+        }
+        rp.coinCursor++;
+      }
+      const shields = rp.entry.shields || [];
+      while (rp.shieldCursor < shields.length && shields[rp.shieldCursor][0] <= rp.t) {
+        const si = shields[rp.shieldCursor][1];
+        if (!st.collectedShieldIndices.has(si)) {
+          st.collectedShieldIndices.add(si);
+          const sh = (GAME.level.shields || [])[si];
+          if (sh) {
+            const sx = sh.tileX * GAME.TILE, sy = -sh.tileY * GAME.TILE;
+            spawnBurst(sx, sy, '#22D3EE', 14, 0.95);
+            spawnRing(sx, sy, '#67E8F9', 58);
+            soundFx.playShieldPickup();
+          }
+        }
+        rp.shieldCursor++;
+      }
+      applyReplayFrameAt(rp.t);
+      const ratio = Math.min(1, Math.max(0, (st.x - GAME.START_X) / Math.max(1, GAME.goalX - GAME.START_X)));
+      levelMusic.setProgress(ratio, st.speedMult * rp.speed);
+      levelMusic.decayPulse(dt);
+      st.trail.push({ x: st.x, y: -GAME.CUBE_SIZE / 2 + st.yOffset, rot: st.rotation, alpha: 0.45 });
+      if (st.trail.length > 18) st.trail.shift();
+      if (rp.t >= rp.duration && !rp.endedFxDone) {
+        rp.endedFxDone = true;
+        rp.playing = false;
+        levelMusic.setPaused(true);
+        const skin = getSkinById(rp.entry.skinId || 0);
+        if (rp.entry.outcome === 'win') {
+          soundFx.playWin();
+          spawnBurst(st.x, -GAME.CUBE_SIZE / 2 + st.yOffset, '#10B981', 30, 1.35);
+          spawnBurst(st.x, -GAME.CUBE_SIZE / 2 + st.yOffset, '#FBBF24', 24, 1.1);
+          spawnPopup(st.x, -GAME.CUBE_SIZE - 12, 'ZIEL!', '#34D399');
+        } else {
+          soundFx.playCrash();
+          spawnBurst(st.x, -GAME.CUBE_SIZE / 2 + st.yOffset, skin.primary, 24, 1.3);
+          spawnRing(st.x, -GAME.CUBE_SIZE / 2 + st.yOffset, '#F43F5E', 76);
+          st.flash = 0.85; st.shake = 14;
+        }
+        syncReplayBar();
+      }
+      if (performance.now() - st.lastEmit > 90) {
+        st.lastEmit = performance.now();
+        updateGameHud(Math.min(100, Math.max(0, Math.round(ratio * 100))), 0, false);
+        syncReplayBar();
+      }
+    }
+  }
+
+  function finalizeLiveReplay(outcome) {
+    const st = GAME.st;
+    if (!st || GAME.isReplay || GAME.eventDef || !GAME.level || !Array.isArray(st.recFrames) || st.recFrames.length < 3) return null;
+    const pct = outcome === 'win' ? 100 : Math.min(99, Math.max(0, Math.round(((st.x - GAME.START_X) / Math.max(1, GAME.goalX - GAME.START_X)) * 100)));
+    const lastT = Math.round(st.elapsed * 100) / 100;
+    st.recFrames.push([lastT, Math.round(st.x), Math.round(st.yOffset), Math.round(st.rotation * 100) / 100, st.gravityDir, Math.round(st.speedMult * 100) / 100, st.hasShield ? 1 : 0]);
+    const world = getWorldForLevel(GAME.level.id || 1);
+    const entry = {
+      id: `rp_${Date.now()}`,
+      levelId: GAME.level.id,
+      levelName: GAME.level.name || '',
+      worldId: world.id,
+      outcome,
+      pct,
+      duration: lastT,
+      skinId: state.account?.equippedSkin ?? 0,
+      attempt: st.attempt || 1,
+      createdAt: Date.now(),
+      frames: st.recFrames,
+      coins: st.recCoins || [],
+      shields: st.recShields || [],
+    };
+    lastSavedRunReplay = replayStore.recordRun(entry);
+    return lastSavedRunReplay;
+  }
+
   // --- Gameplay Engine ---
   const GAME = {
     TILE: 58, CUBE_SIZE: 62, JUMP_DURATION: 0.56, JUMP_HEIGHT: 148, CEIL_H: 278,
     JUMP_BUFFER_TIME: 0.12, SPEED_RAMP_MAX_BONUS: 0.55, START_X: 140,
     rafId: 0, lastTime: 0, active: false,
+    isReplay: false, replay: null, replaySkinId: 0,
     level: null, levelCoins: [], theme: null, eventDef: null, raceOpponent: null, activeRaceId: '',
     coinMultiplier: 1, speedBonus: 0, winGain: 1, baseSpeed: 400, goalX: 1000,
     activeVisualEvent: null, ambient: [],
@@ -3433,11 +4905,18 @@
     const oppEl = document.getElementById('game-prog-opp');
     if (GAME.raceOpponent) { oppEl.style.left = `${oppPct}%`; oppEl.classList.remove('hidden'); }
     else oppEl.classList.add('hidden');
-    document.getElementById('game-hint-left').textContent = `Leertaste / Klick zum Springen · Coins ${st.collectedCoinIndices.size}/${GAME.levelCoins.length} (nur im Ziel gespeichert!)`;
+    const trkLabel = levelMusic.track ? `♫ ${levelMusic.track.title} (${levelMusic.track.bpm} BPM)` : '';
+    document.getElementById('game-hint-left').textContent = `Leertaste / Klick · Coins ${st.collectedCoinIndices.size}/${GAME.levelCoins.length}${trkLabel ? ` · ${trkLabel}` : ''}`;
     document.getElementById('game-hint-right').textContent = `R = Neustart · Esc = Pause · ${fmtNum(state.account.coins)} Coins`;
     document.getElementById('game-pause-btn').textContent = GAME.paused ? '▶' : '❚❚';
+    const mBtn = document.getElementById('game-music-btn');
+    if (mBtn) {
+      mBtn.textContent = levelMusic.musicMuted ? '♫✕' : '♫';
+      mBtn.style.opacity = levelMusic.musicMuted ? '0.55' : '1';
+    }
     document.getElementById('game-mute-btn').textContent = soundFx.muted ? '✕' : '♪';
     document.getElementById('game-back-btn').textContent = GAME.raceOpponent ? '← Race aufgeben' : GAME.eventDef ? '← Admin' : '← Level';
+    I18N.apply(document.getElementById('game-screen'));
   }
 
   function renderPauseOverlay() {
@@ -3457,9 +4936,10 @@
           <button id="ov-exit" style="padding:8px;font-size:12px;font-weight:700;color:#94a3b8">Abbrechen & Hauptmenü</button>
         </div>
       </div>`;
-    document.getElementById('ov-resume').onclick = () => { GAME.paused = false; GAME.st.paused = false; renderPauseOverlay(); updateGameHud(pct, GAME.st.oppDisplayPct || 0, true); };
+    document.getElementById('ov-resume').onclick = () => { GAME.paused = false; GAME.st.paused = false; levelMusic.setPaused(false); renderPauseOverlay(); updateGameHud(pct, GAME.st.oppDisplayPct || 0, true); };
     document.getElementById('ov-restart').onclick = () => resetGameRun(true);
     document.getElementById('ov-exit').onclick = () => { if (GAME.activeRaceId) forfeitActiveRace(GAME.activeRaceId, state.account.username); stopGameAndGo('menu'); };
+    I18N.apply(ov);
   }
 
   function renderWinOverlay() {
@@ -3489,6 +4969,7 @@
         <div style="margin-top:20px;display:flex;flex-direction:column;gap:10px">
           ${!isEvent && !isRace && GAME.level.id < 100 ? `<button id="win-next" class="btn btn-emerald" style="width:100%;padding:12px">Level ${GAME.level.id + 1} spielen</button>` : ''}
           ${isRace ? `<button id="win-rematch" class="btn btn-amber" style="width:100%;padding:11px">Revanche-Anfrage senden</button>` : `<button id="win-retry" class="btn btn-slate" style="width:100%;padding:11px">Nochmal</button>`}
+          ${w.replayEntry ? `<button id="win-replay" class="btn btn-cyan" style="width:100%;padding:10px;font-size:12px">🎬 Replay ansehen</button>` : ''}
           <button id="win-back" style="padding:8px;font-size:12px;font-weight:700;color:#94a3b8">${isRace ? 'Zur Freundesliste' : isEvent ? 'Zurück zum Admin-Panel' : 'Zur Level-Auswahl'}</button>
         </div>
       </div>`;
@@ -3496,6 +4977,8 @@
     if (nextBtn) nextBtn.onclick = () => startGame(GAME.level.id + 1, null, null);
     const retryBtn = document.getElementById('win-retry');
     if (retryBtn) retryBtn.onclick = () => resetGameRun(false);
+    const replayBtn = document.getElementById('win-replay');
+    if (replayBtn) replayBtn.onclick = () => startReplay(w.replayEntry, 'levels');
     const rematchBtn = document.getElementById('win-rematch');
     if (rematchBtn) rematchBtn.onclick = () => {
       const oppName = GAME.raceOpponent?.username;
@@ -3506,6 +4989,7 @@
       renderApp();
     };
     document.getElementById('win-back').onclick = () => stopGameAndGo(isRace ? 'friends' : isEvent ? 'admin' : 'levels');
+    I18N.apply(ov);
   }
 
   function resetGameRun(incAttempt) {
@@ -3523,8 +5007,10 @@
       collectedCoinIndices: new Set(), runCoins: 0, // Temp only! Lost on crash/restart/abort!
       attempt: incAttempt ? prevAttempt + 1 : 1, bestPct: prevBest, lastEmit: 0, lastRaceSync: 0, elapsed: 0,
       milestoneShown: false,
+      recTimer: 0, recFrames: [[0, GAME.START_X, 0, 0, 1, 1, 0]], recCoins: [], recShields: [],
     };
     GAME.paused = false; GAME.winState = null;
+    if (GAME.active) levelMusic.restart();
     if (GAME.activeRaceId && incAttempt) {
       updateActiveRaceProgress(GAME.activeRaceId, state.account.username, 0, GAME.st.attempt, true);
     }
@@ -3556,7 +5042,12 @@
     resizeGame();
     const gCount = ev ? (ev.theme === 'storm' ? 72 : ev.theme === 'christmas' || ev.theme === 'festival' ? 60 : 48) : 0;
     GAME.ambient = ev ? createAmbient(ev.theme, gCount, GAME.viewW, GAME.floorY, ev.accentColor, ev.secondaryColor) : [];
+    GAME.isReplay = false;
+    GAME.replay = null;
+    document.getElementById('replay-bar')?.classList.add('hidden');
+    document.getElementById('game-hud-bottom')?.classList.remove('hidden');
     GAME.active = true;
+    levelMusic.start(GAME.level.id, eventDef);
     resetGameRun(false);
     if (GAME.activeRaceId) {
       updateActiveRaceProgress(GAME.activeRaceId, state.account.username, 0, 1, true);
@@ -3568,7 +5059,12 @@
 
   function stopGameAndGo(targetScreen) {
     GAME.active = false;
+    GAME.isReplay = false;
+    GAME.replay = null;
     GAME.activeRaceId = '';
+    levelMusic.stop();
+    document.getElementById('replay-bar')?.classList.add('hidden');
+    document.getElementById('game-hud-bottom')?.classList.remove('hidden');
     if (GAME.rafId) { cancelAnimationFrame(GAME.rafId); GAME.rafId = 0; }
     document.getElementById('game-screen').classList.add('hidden');
     document.getElementById('app').classList.remove('hidden');
@@ -3577,6 +5073,7 @@
   }
 
   function triggerCrash() {
+    finalizeLiveReplay('crash');
     const st = GAME.st, skin = getSkinById(state.account.equippedSkin);
     soundFx.playCrash();
     spawnBurst(st.x, -GAME.CUBE_SIZE / 2 + st.yOffset, skin.primary, 26, 1.4);
@@ -3596,6 +5093,7 @@
   }
   function triggerWin() {
     const st = GAME.st; if (st.finished) return; st.finished = true;
+    levelMusic.stop();
     soundFx.playWin();
     spawnBurst(st.x, -GAME.CUBE_SIZE / 2 + st.yOffset, '#10B981', 34, 1.45);
     spawnBurst(st.x, -GAME.CUBE_SIZE / 2 + st.yOffset, '#FBBF24', 28, 1.15);
@@ -3639,12 +5137,15 @@
       });
       GAME.winState = { earned, baseReward, pickedCoins, comboBonus, multiplier: GAME.coinMultiplier, winsAdded: GAME.winGain, firstClear, secretUnlocked };
     }
+    const savedReplay = finalizeLiveReplay('win');
+    if (savedReplay && GAME.winState) GAME.winState.replayEntry = savedReplay;
     const live = GAME.activeRaceId ? readLiveRaceOpponent(GAME.activeRaceId) : null;
     updateGameHud(100, live ? live.oppPct : 0, live ? live.oppJoined : false);
     renderWinOverlay();
   }
   function triggerRaceLose() {
     const st = GAME.st; if (st.finished || !GAME.raceOpponent) return; st.finished = true;
+    levelMusic.stop();
     soundFx.playCrash(); st.runCoins = 0;
     if (GAME.activeRaceId) finishActiveRacePlayer(GAME.activeRaceId, state.account.username, false);
     state.account = recordRace(state.account.username, GAME.raceOpponent.username, false, 0);
@@ -3698,16 +5199,20 @@
     const st = GAME.st, T = GAME.TILE, CS = GAME.CUBE_SIZE, theme = GAME.theme;
     const ceilH = Math.min(GAME.CEIL_H, Math.max(205, GAME.floorY - 92));
     const ceilLimitY = -ceilH + CS;
-    const skin = getSkinById(state.account.equippedSkin);
+    const skin = getSkinById(GAME.isReplay ? (GAME.replaySkinId || 0) : state.account.equippedSkin);
     const oppSkin = GAME.raceOpponent ? getSkinById(GAME.raceOpponent.skinId) : null;
     st.elapsed += dt;
 
-    if (!st.paused && !st.finished) {
+    if (GAME.isReplay) {
+      replayTick(dt);
+    } else if (!st.paused && !st.finished) {
       if (st.invulnTimer > 0) st.invulnTimer = Math.max(0, st.invulnTimer - dt);
       const wasGrounded = st.grounded, prevBottom = st.yOffset, prevTop = st.yOffset - CS;
       const ratio = Math.min(1, Math.max(0, (st.x - GAME.START_X) / Math.max(1, GAME.goalX - GAME.START_X)));
       st.speedMult = (1 + ratio * GAME.SPEED_RAMP_MAX_BONUS) * st.portalSpeedMult;
       st.x += GAME.baseSpeed * st.speedMult * dt;
+      levelMusic.setProgress(ratio, st.speedMult);
+      levelMusic.decayPulse(dt);
       st.trail.push({ x: st.x, y: -CS / 2 + st.yOffset, rot: st.rotation, alpha: 0.48 });
       if (st.trail.length > Math.round(13 + ratio * 11 + (st.portalSpeedMult > 1.05 ? 6 : 0))) st.trail.shift();
 
@@ -3740,6 +5245,7 @@
         const c = GAME.levelCoins[ci], cx = c.tileX * T, cy = -c.tileY * T;
         if ((st.x - cx) ** 2 + (pCY - cy) ** 2 <= 46 * 46) {
           st.collectedCoinIndices.add(ci); st.runCoins += c.value;
+          if (st.recCoins) st.recCoins.push([Math.round(st.elapsed * 100) / 100, ci]);
           spawnBurst(cx, cy, '#FBBF24', 12, 0.9); spawnBurst(cx, cy, '#FEF9C3', 7, 0.55);
           spawnRing(cx, cy, '#FBBF24', 52);
           spawnPopup(cx, cy - 18, `+${c.value}`, '#FDE047');
@@ -3754,6 +5260,7 @@
         const sh = shields[si], sx = sh.tileX * T, sy = -sh.tileY * T;
         if ((st.x - sx) ** 2 + (pCY - sy) ** 2 <= 48 * 48) {
           st.collectedShieldIndices.add(si);
+          if (st.recShields) st.recShields.push([Math.round(st.elapsed * 100) / 100, si]);
           st.hasShield = true;
           soundFx.playShieldPickup();
           spawnBurst(sx, sy, '#22D3EE', 16, 1.0);
@@ -3904,6 +5411,21 @@
           }
         }
       }
+      if (st.recFrames && st.recFrames.length < REPLAY_MAX_FRAMES) {
+        st.recTimer = (st.recTimer || 0) + dt;
+        if (st.recTimer >= REPLAY_SAMPLE_DT) {
+          st.recTimer = 0;
+          st.recFrames.push([
+            Math.round(st.elapsed * 100) / 100,
+            Math.round(st.x),
+            Math.round(st.yOffset),
+            Math.round(st.rotation * 100) / 100,
+            st.gravityDir,
+            Math.round(st.speedMult * 100) / 100,
+            st.hasShield ? 1 : 0,
+          ]);
+        }
+      }
       if (now - st.lastEmit > 80) {
         st.lastEmit = now;
         const pct = Math.min(100, Math.max(0, Math.round(ratio * 100)));
@@ -3935,19 +5457,28 @@
     const camX = st.x - Math.max(150, Math.min(340, viewW * 0.24));
     ctx.save();
     ctx.translate(st.shake > 0 ? (Math.random() - 0.5) * st.shake : 0, st.shake > 0 ? (Math.random() - 0.5) * st.shake : 0);
+    const beatPulse = (!soundFx.muted && !levelMusic.musicMuted) ? levelMusic.beatPulse : 0;
     const bgG = ctx.createLinearGradient(0, 0, 0, viewH);
     bgG.addColorStop(0, theme.skyTop); bgG.addColorStop(1, theme.skyBottom);
     ctx.fillStyle = bgG; ctx.fillRect(-20, -20, viewW + 40, viewH + 40);
+    if (beatPulse > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = beatPulse * 0.08 * (0.6 + levelMusic.dropEnergy * 0.6);
+      ctx.fillStyle = theme.accentColor;
+      ctx.fillRect(-20, -20, viewW + 40, viewH + 40);
+      ctx.restore();
+    }
 
     const pStep = 170, pOff = -((camX * 0.16) % pStep);
-    ctx.fillStyle = 'rgba(255,255,255,0.04)';
+    ctx.fillStyle = `rgba(255,255,255,${(0.04 + beatPulse * 0.035).toFixed(3)})`;
     for (let px = pOff; px < viewW + pStep; px += pStep) {
       const idx = Math.abs(Math.floor((px + camX * 0.16) / pStep));
-      const ph = 110 + ((idx * 67) % Math.max(120, Math.round(floorY * 0.5)));
+      const basePh = 110 + ((idx * 67) % Math.max(120, Math.round(floorY * 0.5)));
+      const ph = basePh + beatPulse * 14 * (idx % 2 === 0 ? 1 : 0.65);
       ctx.fillRect(px, floorY - ph, 92, ph);
     }
     const gridSize = 72, gox = -((camX * 0.35) % gridSize);
-    ctx.strokeStyle = theme.gridColor; ctx.lineWidth = 1; ctx.beginPath();
+    ctx.strokeStyle = theme.gridColor; ctx.lineWidth = 1 + beatPulse * 0.9; ctx.beginPath();
     for (let gx = gox; gx < viewW; gx += gridSize) { ctx.moveTo(gx, 0); ctx.lineTo(gx, floorY); }
     for (let gy = floorY % gridSize; gy < floorY; gy += gridSize) { ctx.moveTo(0, gy); ctx.lineTo(viewW, gy); }
     ctx.stroke();
@@ -3965,7 +5496,11 @@
     ctx.globalAlpha = 1;
 
     ctx.fillStyle = theme.groundColor; ctx.fillRect(-20, floorY, viewW + 40, viewH - floorY + 24);
-    ctx.fillStyle = theme.groundEdge; ctx.fillRect(-20, floorY, viewW + 40, 4);
+    ctx.fillStyle = theme.groundEdge; ctx.fillRect(-20, floorY, viewW + 40, 4 + beatPulse * 4);
+    if (beatPulse > 0.04) {
+      ctx.save(); ctx.globalAlpha = beatPulse * 0.28; ctx.fillStyle = theme.accentColor;
+      ctx.fillRect(-20, floorY - 10 * beatPulse, viewW + 40, 10 * beatPulse); ctx.restore();
+    }
     ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.beginPath();
     for (let gx = -(camX % T); gx < viewW; gx += T) { ctx.moveTo(gx, floorY + 4); ctx.lineTo(gx, viewH); }
     ctx.stroke();
@@ -3974,9 +5509,13 @@
     if (st.x < GAME.START_X + 980) {
       ctx.save(); ctx.globalAlpha = Math.max(0, 1 - (st.x - GAME.START_X) / 860);
       ctx.fillStyle = '#fff'; ctx.font = '800 44px "Outfit", system-ui, sans-serif';
-      ctx.fillText(`VERSUCH ${st.attempt}`, GAME.START_X + 140, floorY - 185);
+      ctx.fillText(I18N.t(`VERSUCH ${st.attempt}`), GAME.START_X + 140, floorY - 185);
       ctx.fillStyle = theme.accentColor; ctx.font = '700 15px "JetBrains Mono", monospace';
-      ctx.fillText(theme.label.toUpperCase(), GAME.START_X + 140, floorY - 156);
+      ctx.fillText(I18N.t(theme.label.toUpperCase()), GAME.START_X + 140, floorY - 156);
+      if (levelMusic.track) {
+        ctx.fillStyle = 'rgba(226,232,240,0.85)'; ctx.font = '700 13px "JetBrains Mono", monospace';
+        ctx.fillText(`♫ ${levelMusic.track.title.toUpperCase()} · ${levelMusic.track.genre.toUpperCase()} · ${levelMusic.track.bpm} BPM`, GAME.START_X + 140, floorY - 134);
+      }
       ctx.restore();
     }
 
@@ -4313,28 +5852,91 @@
   }
 
   // Gameplay controls
-  const pressJump = () => { if (GAME.active && !GAME.paused && !GAME.st.finished) { GAME.st.jumpHeld = true; GAME.st.jumpBuffer = GAME.JUMP_BUFFER_TIME; } };
+  const pressJump = () => {
+    levelMusic.unlock();
+    if (GAME.isReplay) return;
+    if (GAME.active && !GAME.paused && !GAME.st.finished) { GAME.st.jumpHeld = true; GAME.st.jumpBuffer = GAME.JUMP_BUFFER_TIME; }
+  };
   const releaseJump = () => { if (GAME.st) GAME.st.jumpHeld = false; };
   GAME.canvas.addEventListener('pointerdown', pressJump);
   GAME.canvas.addEventListener('pointerup', releaseJump);
   GAME.canvas.addEventListener('pointercancel', releaseJump);
   GAME.canvas.addEventListener('pointerleave', releaseJump);
   document.getElementById('game-back-btn').onclick = () => {
+    if (GAME.isReplay) { stopGameAndGo(replayReturnScreen); return; }
     if (GAME.activeRaceId) forfeitActiveRace(GAME.activeRaceId, state.account.username);
     stopGameAndGo(GAME.raceOpponent ? 'friends' : GAME.eventDef ? 'admin' : 'levels');
   };
-  document.getElementById('game-restart-btn').onclick = () => resetGameRun(true);
+  document.getElementById('game-restart-btn').onclick = () => {
+    if (GAME.isReplay) { seekReplay(0); if (GAME.replay) { GAME.replay.playing = true; levelMusic.restart(); syncReplayBar(); } return; }
+    resetGameRun(true);
+  };
   document.getElementById('game-pause-btn').onclick = () => {
+    if (GAME.isReplay && GAME.replay) {
+      GAME.replay.playing = !GAME.replay.playing;
+      levelMusic.setPaused(!GAME.replay.playing);
+      syncReplayBar();
+      return;
+    }
     if (!GAME.active || GAME.st.finished) return;
-    GAME.paused = !GAME.paused; GAME.st.paused = GAME.paused; renderPauseOverlay();
+    GAME.paused = !GAME.paused; GAME.st.paused = GAME.paused; levelMusic.setPaused(GAME.paused); renderPauseOverlay();
     document.getElementById('game-pause-btn').textContent = GAME.paused ? '▶' : '❚❚';
   };
-  document.getElementById('game-mute-btn').onclick = () => { soundFx.muted = !soundFx.muted; document.getElementById('game-mute-btn').textContent = soundFx.muted ? '✕' : '♪'; };
+  document.getElementById('rp-play-btn').onclick = () => {
+    if (!GAME.isReplay || !GAME.replay) return;
+    if (GAME.replay.t >= GAME.replay.duration) { seekReplay(0); GAME.replay.playing = true; levelMusic.restart(); }
+    else { GAME.replay.playing = !GAME.replay.playing; levelMusic.setPaused(!GAME.replay.playing); }
+    syncReplayBar();
+  };
+  document.getElementById('rp-restart-btn').onclick = () => {
+    if (!GAME.isReplay || !GAME.replay) return;
+    seekReplay(0); GAME.replay.playing = true; levelMusic.restart(); syncReplayBar();
+  };
+  document.getElementById('rp-speed-btn').onclick = () => {
+    if (!GAME.isReplay || !GAME.replay) return;
+    const speeds = [0.5, 1, 2];
+    const next = speeds[(speeds.indexOf(GAME.replay.speed) + 1) % speeds.length];
+    GAME.replay.speed = next;
+    syncReplayBar();
+  };
+  document.getElementById('rp-scrub').oninput = (e) => {
+    if (!GAME.isReplay || !GAME.replay) return;
+    const ratio = Number(e.target.value || 0) / 1000;
+    seekReplay(ratio * GAME.replay.duration);
+  };
+  document.getElementById('rp-live-btn').onclick = () => {
+    if (!GAME.isReplay || !GAME.replay) return;
+    const lvl = GAME.replay.entry.levelId || 1;
+    startGame(lvl, null, null);
+  };
+  document.getElementById('rp-close-btn').onclick = () => stopGameAndGo(replayReturnScreen);
+  const gameMusicBtn = document.getElementById('game-music-btn');
+  if (gameMusicBtn) {
+    gameMusicBtn.onclick = () => {
+      const m = levelMusic.toggleMusicMuted();
+      gameMusicBtn.textContent = m ? '♫✕' : '♫';
+      gameMusicBtn.style.opacity = m ? '0.55' : '1';
+    };
+  }
+  document.getElementById('game-mute-btn').onclick = () => {
+    soundFx.muted = !soundFx.muted;
+    levelMusic.syncMute();
+    document.getElementById('game-mute-btn').textContent = soundFx.muted ? '✕' : '♪';
+  };
   window.addEventListener('keydown', (e) => {
     if (!GAME.active) return;
+    levelMusic.unlock();
+    if (GAME.isReplay && GAME.replay) {
+      if (e.code === 'Space') { e.preventDefault(); document.getElementById('rp-play-btn').click(); }
+      else if (e.code === 'KeyR') document.getElementById('rp-restart-btn').click();
+      else if (e.code === 'Escape') stopGameAndGo(replayReturnScreen);
+      else if (e.code === 'KeyM' && gameMusicBtn) gameMusicBtn.click();
+      return;
+    }
     if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); if (!e.repeat) pressJump(); }
     else if (e.code === 'KeyR') resetGameRun(true);
-    else if ((e.code === 'Escape' || e.code === 'KeyP') && !GAME.st.finished) { GAME.paused = !GAME.paused; GAME.st.paused = GAME.paused; renderPauseOverlay(); }
+    else if (e.code === 'KeyM' && gameMusicBtn) gameMusicBtn.click();
+    else if ((e.code === 'Escape' || e.code === 'KeyP') && !GAME.st.finished) { GAME.paused = !GAME.paused; GAME.st.paused = GAME.paused; levelMusic.setPaused(GAME.paused); renderPauseOverlay(); }
   });
   window.addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') releaseJump(); });
 
@@ -4457,6 +6059,7 @@
 
     return `
       <div class="screen auth-screen">
+        ${I18N.buttonHtml('auth-lang-pos')}
         <div class="logo-wrap">
           <div class="logo-glow"></div>
           <img class="logo-img" src="${LOGO_SRC}" alt="SuperJump Logo" style="width:clamp(190px,22vw,285px);height:clamp(190px,22vw,285px)" />
@@ -4500,6 +6103,7 @@
               ${mods.coinMultiplier > 1 ? `<span class="mult-chip">×${fmtMult(mods.coinMultiplier)}</span>` : ''}
             </div>
             ${admin ? `<button type="button" class="btn btn-abuse" id="menu-abuse-shortcut" style="padding:10px 14px;font-size:12px">⚡ Admin Abuse</button><button type="button" class="btn btn-admin" data-nav="admin">🛡 Admin Panel</button>` : ''}
+            ${I18N.buttonHtml()}
             <button type="button" class="btn-icon" id="menu-mute-btn" title="${soundFx.muted ? 'Ton einschalten' : 'Ton ausschalten'}">${soundFx.muted ? '✕' : '♪'}</button>
             <button type="button" class="btn-icon" id="logout-btn" title="Abmelden">↪</button>
           </div>
@@ -4586,10 +6190,7 @@
             </button>
           </div>
           <div class="quick-strip">
-            <button type="button" class="quick-btn" id="menu-random-level">🎲 Zufalls-Level</button>
-            <button type="button" class="quick-btn" id="menu-best-chase">🎯 Rekord-Jagd</button>
-            <button type="button" class="quick-btn" id="menu-random-skin">🎨 Zufalls-Skin</button>
-            <button type="button" class="quick-btn" data-profile="${esc(acc.username)}">👤 Profil &amp; Stats</button>
+            <button type="button" class="quick-btn" id="menu-replays-btn">🎬 Replays</button>
           </div>
         </div>
 
@@ -5457,6 +7058,7 @@
       }
       renderProfileModal(); renderApp();
     };
+    I18N.apply(root);
   }
 
   // --- Main Render & Event Wiring ---
@@ -5559,6 +7161,7 @@
     const menuMute = document.getElementById('menu-mute-btn');
     if (menuMute) menuMute.onclick = () => {
       soundFx.muted = !soundFx.muted;
+      levelMusic.syncMute();
       renderApp();
     };
     const menuAbuse = document.getElementById('menu-abuse-shortcut');
@@ -5567,34 +7170,8 @@
       state.adminTab = 'abuse'; state.adminMsg = ''; state.screen = 'admin';
       renderApp();
     };
-    const rndLvl = document.getElementById('menu-random-level');
-    if (rndLvl) rndLvl.onclick = () => {
-      const maxLvl = Math.max(1, Math.min(100, state.account.unlockedLevel));
-      startGame(1 + Math.floor(Math.random() * maxLvl), null, null);
-    };
-    const bestChase = document.getElementById('menu-best-chase');
-    if (bestChase) bestChase.onclick = () => {
-      const maxLvl = Math.max(1, Math.min(100, state.account.unlockedLevel));
-      let pick = maxLvl;
-      let lowest = 101;
-      for (let i = 1; i <= maxLvl; i++) {
-        if (!state.account.completedLevels.includes(i)) {
-          const p = state.account.bestProgress[i] || 0;
-          if (p < lowest) { lowest = p; pick = i; }
-        }
-      }
-      startGame(pick, null, null);
-    };
-    const rndSkin = document.getElementById('menu-random-skin');
-    if (rndSkin) rndSkin.onclick = () => {
-      const owned = state.account.ownedSkins || [0];
-      if (owned.length <= 1) { state.screen = 'shop'; state.shopPreviewId = state.account.equippedSkin; renderApp(); return; }
-      const others = owned.filter((id) => id !== state.account.equippedSkin);
-      const nextId = others[Math.floor(Math.random() * others.length)];
-      soundFx.playBuy();
-      state.account = updateAccount(state.account.username, (a) => ({ ...a, equippedSkin: nextId }));
-      renderApp();
-    };
+    const replaysBtn = document.getElementById('menu-replays-btn');
+    if (replaysBtn) replaysBtn.onclick = () => openReplayModal();
     const skinBtn = document.getElementById('skin-action-btn');
     if (skinBtn) skinBtn.onclick = () => {
       const s = getSkinById(state.shopPreviewId);
@@ -5835,6 +7412,7 @@
         renderApp();
       };
     });
+    I18N.apply(app);
   }
 
   function joinLiveRace(raceId) {
@@ -5865,6 +7443,7 @@
   document.getElementById('app').addEventListener('click', async (e) => {
     const el = e.target.closest('button');
     if (!el) return;
+    if (el.dataset.openLang) { I18N.openModal(); return; }
     if (el.dataset.authMode) { state.authMode = el.dataset.authMode; state.authErr = ''; state.authInfo = ''; renderApp(); return; }
     if (el.dataset.profile) { state.profileUsername = el.dataset.profile; renderProfileModal(); return; }
     if (el.dataset.nav) {

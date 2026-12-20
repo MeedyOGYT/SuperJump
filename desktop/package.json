@@ -23,6 +23,7 @@
     "files": [
       "main.cjs",
       "index.html",
+      "update-config.json",
       "icon.png",
       "icon.ico",
       "package.json"
