@@ -49,6 +49,11 @@ service cloud.firestore {
     function isIntList(val, maxSize) {
       return val is list && val.size() <= maxSize && (val.size() == 0 || val[0] is int);
     }
+    // Exclusive once-in-a-lifetime skin window: 24. Dezember 2026, 00:00:00 - 23:59:59 MEZ (UTC+1)
+    function isEve24Window() {
+      return request.time >= timestamp.date(2026, 12, 23) + duration.value(23, 'h')
+        && request.time < timestamp.date(2026, 12, 24) + duration.value(23, 'h');
+    }
 
     // --- Validation Blueprints (anti-update-gap) ---
     function isValidAppState(data) {
@@ -86,8 +91,8 @@ service cloud.firestore {
         && isBoundedNumber(data.unlockedLevel, 1, 100)
         && isIntList(data.completedLevels, 100)
         && data.bestProgress is map && data.bestProgress.size() <= 100
-        && isIntList(data.ownedSkins, 60)
-        && isBoundedNumber(data.equippedSkin, 0, 59)
+        && isIntList(data.ownedSkins, 81)
+        && isBoundedNumber(data.equippedSkin, 0, 80)
         && isStringList(data.completedEvents, 20)
         && isBoundedNumber(data.totalLevelWins, 0, 99999999)
         && isValidStringOrEmpty(data.clanName, 24)
@@ -203,7 +208,7 @@ service cloud.firestore {
         && isValidId(data.authorUid)
         && isValidString(data.authorName, 1, 20)
         && isValidStringOrEmpty(data.clanColor, 20)
-        && isBoundedNumber(data.skinId, 0, 59)
+        && isBoundedNumber(data.skinId, 0, 80)
         && isValidString(data.text, 1, 300)
         && data.createdAt == request.time;
     }
@@ -220,7 +225,7 @@ service cloud.firestore {
         && isValidString(data.authorName, 1, 20)
         && isValidStringOrEmpty(data.clanTag, 5)
         && isValidStringOrEmpty(data.clanColor, 20)
-        && isBoundedNumber(data.skinId, 0, 59)
+        && isBoundedNumber(data.skinId, 0, 80)
         && isValidString(data.text, 1, 300)
         && data.createdAt == request.time;
     }
@@ -233,7 +238,7 @@ service cloud.firestore {
         && isBoundedNumber(data.startAtMs, 0, 9999999999999)
         && isBoundedNumber(data.durationMin, 1, 240)
         && data.active is bool
-        && isValidString(data.stepsJson, 2, 4000)
+        && isValidString(data.stepsJson, 2, 20000)
         && isValidId(data.createdBy)
         && data.createdAt is timestamp
         && data.updatedAt == request.time;
@@ -264,12 +269,15 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().banned == false
         && incoming().banReason == ''
+        && (incoming().equippedSkin != 80 || (80 in incoming().ownedSkins))
+        && (!(80 in incoming().ownedSkins) || isAdmin() || isEve24Window())
         && (incoming().isOwner == false || isAdmin());
       allow update: if isVerified()
         && isValidId(uid)
         && isValidPlayer(incoming())
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
+        && (incoming().equippedSkin != 80 || (80 in incoming().ownedSkins))
         && (
           isAdmin() ||
           (
@@ -278,6 +286,7 @@ service cloud.firestore {
             && incoming().banned == existing().banned
             && incoming().banReason == existing().banReason
             && incoming().isOwner == existing().isOwner
+            && (!(80 in incoming().ownedSkins) || (80 in existing().ownedSkins) || isEve24Window())
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'username', 'usernameLower', 'coins', 'unlockedLevel',
               'completedLevels', 'bestProgress', 'ownedSkins', 'equippedSkin',
