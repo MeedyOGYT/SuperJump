@@ -9,6 +9,7 @@
 6. **Participant Scoping**: `friendships`, `raceRequests`, `activeRaces`, and `friendMessages` restrict `get`/`list` strictly to `request.auth.uid in resource.data.members` or `isAdmin()`.
 7. **Live Race Integrity**: In `/activeRaces/{raceId}`, Player A only mutates A-fields and Player B only mutates B-fields. Once `winnerUid` is set, non-admins cannot overwrite it. Once both `settledA` and `settledB` are true, non-admins cannot modify the race.
 8. **Temporal & ID Integrity**: Single-doc path IDs match `^[a-zA-Z0-9_\-]+$` (<= 128 chars). `createdAt` and `updatedAt` must equal `request.time`.
+9. **Custom Level Ownership & Sharing**: In `/customLevels/{levelId}`, only non-banned verified users can create levels with `authorUid == request.auth.uid`. Only the author or `isAdmin()` can update or delete a level (with immutable `id`, `authorUid`, `code`, `createdAt`). `get`/`list` require `isAdmin()`, authorship, `isPublic == true`, or `request.auth.uid in resource.data.sharedWith`.
 
 ## 2. Dirty Dozen Attack Payloads
 1. Unauthenticated read of `/players/abc` -> DENIED.

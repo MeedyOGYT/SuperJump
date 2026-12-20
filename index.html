@@ -751,6 +751,47 @@
     }
     .replay-card.best { border-color: rgba(251,191,36,0.55); }
     .replay-card.last { border-color: rgba(56,189,248,0.55); }
+
+    /* Level Editor */
+    .editor-tools {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    }
+    .editor-tool-btn {
+      padding: 8px 12px; border-radius: 12px; font-size: 12px; font-weight: 800;
+      border: 2px solid #334155; background: #0a1222; color: #e2e8f0;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+    .editor-tool-btn:hover { transform: translateY(-1px); border-color: #38bdf8; }
+    .editor-tool-btn.active {
+      border-color: #22d3ee; background: rgba(6,182,212,0.22); color: #fff;
+      box-shadow: 0 0 16px rgba(34,211,238,0.28);
+    }
+    .editor-tool-btn.erase.active {
+      border-color: #fb7185; background: rgba(244,63,94,0.22); color: #fecdd3;
+      box-shadow: 0 0 16px rgba(244,63,94,0.28);
+    }
+    .editor-canvas-wrap {
+      width: 100%; overflow-x: auto; overflow-y: hidden;
+      border-radius: 16px; border: 2px solid #334155; background: #050912;
+      box-shadow: inset 0 0 28px rgba(0,0,0,0.65);
+    }
+    #editor-canvas { display: block; cursor: crosshair; touch-action: none; }
+    .editor-level-grid {
+      display: grid; gap: 14px; grid-template-columns: 1fr;
+    }
+    @media (min-width: 720px) { .editor-level-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .editor-level-card {
+      padding: 16px; border-radius: 18px; border: 2px solid #334155; background: rgba(11,18,32,0.92);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .editor-level-card.shared { border-color: rgba(167,139,250,0.6); background: rgba(23,15,44,0.88); }
+    .editor-level-card.mine { border-color: rgba(34,211,238,0.5); }
+    .editor-badge-dot {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+      background: #ec4899; color: #fff; font-size: 10px; font-weight: 900; margin-left: 6px;
+    }
   </style>
 </head>
 <body>
@@ -822,7 +863,7 @@
     signOut as fbSignOut,
   } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
   import {
-    getFirestore,
+    initializeFirestore,
     collection,
     doc,
     getDocFromServer,
@@ -865,7 +906,11 @@
 
   const app = initializeApp(FIREBASE_CONFIG);
   const auth = getAuth(app);
-  const db = getFirestore(app, FIREBASE_CONFIG.firestoreDatabaseId);
+  const db = initializeFirestore(
+    app,
+    { experimentalForceLongPolling: true },
+    FIREBASE_CONFIG.firestoreDatabaseId
+  );
 
   function handleFirestoreError(error, operationType, path) {
     const u = auth.currentUser;
@@ -883,17 +928,24 @@
     return errInfo;
   }
 
-  // Mandatory startup connection probe
+  // Startup connection probe (skips when offline to avoid false config errors)
   async function testConnection() {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
     try {
       await getDocFromServer(doc(db, 'test', 'connection'));
     } catch (error) {
-      if (error instanceof Error && error.message.includes('the client is offline')) {
-        console.error('Please check your Firebase configuration.');
+      const msg = error instanceof Error ? error.message : String(error);
+      if (msg.includes('Missing or insufficient permissions') || msg.includes('permission-denied')) {
+        // Expected because /test/connection is denied by default-deny rules — backend IS reachable!
+        return;
+      }
+      if (msg.includes('the client is offline') || msg.includes('Could not reach Cloud Firestore backend')) {
+        console.warn('Firestore temporarily unreachable (network/VPN/firewall). Retrying automatically when back online.');
       }
     }
   }
   testConnection();
+  window.addEventListener('online', () => { testConnection(); });
 
   const tsToIso = (val) => {
     if (!val) return new Date().toISOString();
@@ -931,6 +983,7 @@
     clubMessages: {},
     friendMessages: {},
     abuseSchedules: {},
+    customLevels: {},
   };
 
   function emitChange() {
@@ -952,6 +1005,7 @@
     cache.clubMessages = {};
     cache.friendMessages = {};
     cache.abuseSchedules = {};
+    cache.customLevels = {};
     playersLoaded = false;
   }
 
@@ -1176,6 +1230,55 @@
     }, (err) => {
       handleFirestoreError(err, OperationType.LIST, 'abuseSchedules');
     }));
+
+    // 8. Custom Levels (3 bounded rule-safe queries merged into cache.customLevels)
+    let myLvlMap = {}, sharedLvlMap = {}, pubLvlMap = {};
+    const parseCustomDoc = (docSnap) => {
+      const d = docSnap.data();
+      return {
+        id: String(d.id || docSnap.id),
+        title: String(d.title || 'Mein Level').slice(0, 40),
+        authorUid: String(d.authorUid || ''),
+        authorName: String(d.authorName || 'Spieler').slice(0, 20),
+        worldId: Math.max(1, Math.min(5, Math.round(Number(d.worldId) || 1))),
+        speed: Math.max(260, Math.min(620, Math.round(Number(d.speed) || 400))),
+        lengthTiles: Math.max(24, Math.min(160, Math.round(Number(d.lengthTiles) || 80))),
+        items: Array.isArray(d.items) ? d.items.slice(0, 250).map(String) : [],
+        code: String(d.code || '').toUpperCase().slice(0, 16),
+        isPublic: Boolean(d.isPublic),
+        sharedWith: Array.isArray(d.sharedWith) ? d.sharedWith.slice(0, 25).map(String) : [],
+        createdAt: tsToIso(d.createdAt),
+        updatedAt: tsToIso(d.updatedAt),
+      };
+    };
+    const mergeCustomLevels = () => {
+      cache.customLevels = { ...pubLvlMap, ...sharedLvlMap, ...myLvlMap };
+      emitChange();
+    };
+    unsubs.push(onSnapshot(query(collection(db, 'customLevels'), where('authorUid', '==', uid), limit(30)), (snap) => {
+      const next = {};
+      snap.forEach((ds) => { next[ds.id] = parseCustomDoc(ds); });
+      myLvlMap = next;
+      mergeCustomLevels();
+    }, (err) => {
+      handleFirestoreError(err, OperationType.LIST, 'customLevels');
+    }));
+    unsubs.push(onSnapshot(query(collection(db, 'customLevels'), where('sharedWith', 'array-contains', uid), limit(40)), (snap) => {
+      const next = {};
+      snap.forEach((ds) => { next[ds.id] = parseCustomDoc(ds); });
+      sharedLvlMap = next;
+      mergeCustomLevels();
+    }, (err) => {
+      handleFirestoreError(err, OperationType.LIST, 'customLevels');
+    }));
+    unsubs.push(onSnapshot(query(collection(db, 'customLevels'), where('isPublic', '==', true), limit(40)), (snap) => {
+      const next = {};
+      snap.forEach((ds) => { next[ds.id] = parseCustomDoc(ds); });
+      pubLvlMap = next;
+      mergeCustomLevels();
+    }, (err) => {
+      handleFirestoreError(err, OperationType.LIST, 'customLevels');
+    }));
   }
 
   function buildSnapshotDb() {
@@ -1295,6 +1398,7 @@
       activeRaces,
       globalCoinBoost: b.globalCoinBoost,
       abuseSchedules: Object.values(cache.abuseSchedules).sort((a, b2) => a.startAtMs - b2.startAtMs),
+      customLevels: Object.values(cache.customLevels).sort((a, b2) => Date.parse(b2.updatedAt || b2.createdAt) - Date.parse(a.updatedAt || a.createdAt)),
     };
   }
 
@@ -1848,6 +1952,101 @@
       } catch (err) {
         handleFirestoreError(err, OperationType.DELETE, `friendMessages/${msgId}`);
       }
+    },
+    async saveCustomLevel(input) {
+      const me = this.getMyPlayer();
+      if (!me || me.banned) return { ok: false, error: 'Bitte melde dich mit einem aktiven Account an.' };
+      const title = String(input.title || '').trim().slice(0, 40);
+      if (!title) return { ok: false, error: 'Bitte gib deinem Level einen Namen.' };
+      const worldId = Math.max(1, Math.min(5, Math.round(Number(input.worldId) || 1)));
+      const speed = Math.max(260, Math.min(620, Math.round(Number(input.speed) || 400)));
+      const lengthTiles = Math.max(24, Math.min(160, Math.round(Number(input.lengthTiles) || 80)));
+      const items = Array.isArray(input.items) ? input.items.slice(0, 250).map((s) => String(s).slice(0, 24)) : [];
+      const isPublic = Boolean(input.isPublic);
+      const existing = input.id && cache.customLevels[input.id] ? cache.customLevels[input.id] : null;
+      const isUpdate = Boolean(existing && (existing.authorUid === me.uid || isAdminFlag));
+      const id = isUpdate ? existing.id : mkDocId('lvl');
+      const code = isUpdate && /^[A-Z0-9\-]{4,16}$/.test(existing.code)
+        ? existing.code
+        : `SJ-${Math.random().toString(36).slice(2, 8).toUpperCase().replace(/[^A-Z0-9]/g, 'X').padEnd(6, '7').slice(0, 6)}`;
+      const sharedWith = isUpdate ? (existing.sharedWith || []).slice(0, 25) : [];
+      const payload = {
+        title,
+        authorName: (isUpdate ? (cache.playersByUid[existing.authorUid]?.username || existing.authorName) : me.username).slice(0, 20),
+        worldId,
+        speed,
+        lengthTiles,
+        items,
+        isPublic,
+        sharedWith,
+        updatedAt: serverTimestamp(),
+      };
+      try {
+        if (isUpdate) {
+          await updateDoc(doc(db, 'customLevels', id), payload);
+          cache.customLevels[id] = { ...existing, ...payload, updatedAt: new Date().toISOString() };
+        } else {
+          const fullDoc = {
+            id,
+            authorUid: me.uid,
+            code,
+            ...payload,
+            createdAt: serverTimestamp(),
+          };
+          await setDoc(doc(db, 'customLevels', id), fullDoc);
+          const nowIso = new Date().toISOString();
+          cache.customLevels[id] = { ...fullDoc, createdAt: nowIso, updatedAt: nowIso };
+        }
+        emitChange();
+        return { ok: true, level: cache.customLevels[id] };
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, `customLevels/${id}`);
+        return { ok: false, error: 'Level konnte nicht in der Cloud gespeichert werden.' };
+      }
+    },
+    async shareCustomLevelWithFriend(levelId, friendUid, friendName) {
+      const me = this.getMyPlayer();
+      const lvl = cache.customLevels[levelId];
+      if (!me || !lvl) return { ok: false, error: 'Bitte speichere das Level zuerst!' };
+      if (lvl.authorUid !== me.uid && !isAdminFlag) return { ok: false, error: 'Nur der Ersteller kann dieses Level senden.' };
+      if (!friendUid || friendUid === me.uid) return { ok: false, error: 'Ungültiger Freund.' };
+      const curList = Array.isArray(lvl.sharedWith) ? lvl.sharedWith.slice() : [];
+      if (!curList.includes(friendUid)) {
+        if (curList.length >= 25) return { ok: false, error: 'Maximal 25 Freunde pro Level. Stelle es sonst auf „Öffentlich“.' };
+        curList.push(friendUid);
+        try {
+          await updateDoc(doc(db, 'customLevels', levelId), { sharedWith: curList, updatedAt: serverTimestamp() });
+          cache.customLevels[levelId] = { ...lvl, sharedWith: curList, updatedAt: new Date().toISOString() };
+          emitChange();
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, `customLevels/${levelId}`);
+          return { ok: false, error: 'Level konnte nicht geteilt werden.' };
+        }
+      }
+      if (friendName) {
+        await this.sendFriendMsg(friendName, `🎮 Neues Level für dich: „${lvl.title}“ (Code: ${lvl.code}) — spiel es im Level-Editor unter „Von Freunden“!`);
+      }
+      return { ok: true, level: cache.customLevels[levelId] };
+    },
+    async deleteCustomLevel(levelId) {
+      const me = this.getMyPlayer();
+      const lvl = cache.customLevels[levelId];
+      if (!me || !lvl) return { ok: false, error: 'Level nicht gefunden.' };
+      if (lvl.authorUid !== me.uid && !isAdminFlag) return { ok: false, error: 'Keine Berechtigung.' };
+      try {
+        await deleteDoc(doc(db, 'customLevels', levelId));
+        delete cache.customLevels[levelId];
+        emitChange();
+        return { ok: true };
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, `customLevels/${levelId}`);
+        return { ok: false, error: 'Level konnte nicht gelöscht werden.' };
+      }
+    },
+    findCustomLevelByCode(code) {
+      const clean = String(code || '').trim().toUpperCase();
+      if (!clean) return null;
+      return Object.values(cache.customLevels).find((l) => l.code === clean) || null;
     },
   };
 </script>
@@ -4256,6 +4455,13 @@
     adminBroadcastDraft: '',
     adminAbuseDraft: null,
     adminAbuseConfirmDelete: '',
+    editorTab: 'build',
+    editorDraft: null,
+    editorTool: 'spike',
+    editorMsg: null,
+    editorShareLevelId: '',
+    editorCodeInput: '',
+    editorConfirmDelete: '',
     profileUsername: null,
     activeEventDef: null,
     raceOpponent: null,
@@ -4828,7 +5034,7 @@
 
   function finalizeLiveReplay(outcome) {
     const st = GAME.st;
-    if (!st || GAME.isReplay || GAME.eventDef || !GAME.level || !Array.isArray(st.recFrames) || st.recFrames.length < 3) return null;
+    if (!st || GAME.isReplay || GAME.eventDef || GAME.customLevel || !GAME.level || !Array.isArray(st.recFrames) || st.recFrames.length < 3) return null;
     const pct = outcome === 'win' ? 100 : Math.min(99, Math.max(0, Math.round(((st.x - GAME.START_X) / Math.max(1, GAME.goalX - GAME.START_X)) * 100)));
     const lastT = Math.round(st.elapsed * 100) / 100;
     st.recFrames.push([lastT, Math.round(st.x), Math.round(st.yOffset), Math.round(st.rotation * 100) / 100, st.gravityDir, Math.round(st.speedMult * 100) / 100, st.hasShield ? 1 : 0]);
@@ -4919,7 +5125,13 @@
 
   function updateGameHud(pct, oppPct, oppJoined = false) {
     const st = GAME.st;
-    document.getElementById('game-title').textContent = GAME.raceOpponent ? `Race vs ${GAME.raceOpponent.username}` : GAME.eventDef ? GAME.eventDef.title : `Level ${GAME.level.id}: ${GAME.level.name}`;
+    document.getElementById('game-title').textContent = GAME.raceOpponent
+      ? `Race vs ${GAME.raceOpponent.username}`
+      : GAME.customLevel
+        ? `${GAME.customLevel.title} (von ${GAME.customLevel.authorName})`
+        : GAME.eventDef
+          ? GAME.eventDef.title
+          : `Level ${GAME.level.id}: ${GAME.level.name}`;
     const statusParts = [`Versuch ${st.attempt}`, `Combo ×${st.combo}`];
     if (st.hasShield) statusParts.push('🛡 Schild');
     if (st.gravityDir === -1) statusParts.push('↑ Decke');
@@ -4952,7 +5164,7 @@
       mBtn.style.opacity = levelMusic.musicMuted ? '0.55' : '1';
     }
     document.getElementById('game-mute-btn').textContent = soundFx.muted ? '✕' : '♪';
-    document.getElementById('game-back-btn').textContent = GAME.raceOpponent ? '← Race aufgeben' : GAME.eventDef ? '← Admin' : '← Level';
+    document.getElementById('game-back-btn').textContent = GAME.raceOpponent ? '← Race aufgeben' : GAME.customLevel ? (GAME.customReturnScreen === 'friends' ? '← Freunde' : '← Editor') : GAME.eventDef ? '← Admin' : '← Level';
     I18N.apply(document.getElementById('game-screen'));
   }
 
@@ -4975,7 +5187,7 @@
       </div>`;
     document.getElementById('ov-resume').onclick = () => { GAME.paused = false; GAME.st.paused = false; levelMusic.setPaused(false); renderPauseOverlay(); updateGameHud(pct, GAME.st.oppDisplayPct || 0, true); };
     document.getElementById('ov-restart').onclick = () => resetGameRun(true);
-    document.getElementById('ov-exit').onclick = () => { if (GAME.activeRaceId) forfeitActiveRace(GAME.activeRaceId, state.account.username); stopGameAndGo('menu'); };
+    document.getElementById('ov-exit').onclick = () => { if (GAME.activeRaceId) forfeitActiveRace(GAME.activeRaceId, state.account.username); stopGameAndGo(GAME.customLevel ? (GAME.customReturnScreen || 'editor') : 'menu'); };
     I18N.apply(ov);
   }
 
@@ -4983,16 +5195,16 @@
     const ov = document.getElementById('game-win-overlay');
     const w = GAME.winState;
     if (!w) { ov.classList.add('hidden'); ov.innerHTML = ''; return; }
-    const isRace = Boolean(GAME.raceOpponent), isEvent = Boolean(GAME.eventDef);
+    const isRace = Boolean(GAME.raceOpponent), isEvent = Boolean(GAME.eventDef), isCustom = Boolean(GAME.customLevel);
     const lose = w.raceResult === 'lose';
     ov.classList.remove('hidden');
     ov.innerHTML = `
       <div class="overlay-card" style="border-color:${lose ? 'rgba(239,68,68,0.75)' : 'rgba(52,211,153,0.75)'}">
         <p class="mono" style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.18em;color:${lose ? '#f87171' : '#34d399'}">
-          ${isRace ? (lose ? 'Race verloren' : 'Race gewonnen') : 'Portal erreicht'}
+          ${isRace ? (lose ? 'Race verloren' : 'Race gewonnen') : isCustom ? `Eigenes Level · von ${esc(GAME.customLevel.authorName)}` : 'Portal erreicht'}
         </p>
         <h2 class="display" style="margin-top:6px;font-size:28px;font-weight:900;color:#fff">
-          ${isRace ? (lose ? `${esc(GAME.raceOpponent.username)} war schneller!` : `Sieg gegen ${esc(GAME.raceOpponent.username)}!`) : isEvent ? `${esc(GAME.eventDef.title)} geschafft!` : `Level ${GAME.level.id} geschafft!`}
+          ${isRace ? (lose ? `${esc(GAME.raceOpponent.username)} war schneller!` : `Sieg gegen ${esc(GAME.raceOpponent.username)}!`) : isCustom ? `${esc(GAME.customLevel.title)} geschafft!` : isEvent ? `${esc(GAME.eventDef.title)} geschafft!` : `Level ${GAME.level.id} geschafft!`}
         </h2>
         ${w.secretUnlocked ? `<p class="mono" style="margin-top:10px;border-radius:12px;border:1px solid rgba(232,121,249,0.75);background:rgba(88,28,135,0.45);padding:8px 12px;font-size:12px;font-weight:900;color:#f5d0fe">✦ SECRET SKIN „Phantom X“ FREIGESCHALTET!</p>` : ''}
         ${w.earned > 0 ? `
@@ -5001,13 +5213,13 @@
             Ziel-Bonus +${w.baseReward} · Level-Coins +${w.pickedCoins}${w.comboBonus > 0 ? ` · Combo +${w.comboBonus}` : ''}${w.multiplier > 1 ? ` × ${fmtMult(w.multiplier)} Boost` : ''}
           </div>` : ''}
         <p style="margin-top:10px;font-size:12px;color:#94a3b8">
-          ${isRace ? (lose ? 'Gegner hat das Ziel zuerst erreicht – Level-Coins verfallen!' : 'Echte PvP-Siegprämie + Level-Coins gespeichert!') : isEvent ? (w.firstClear ? 'Event-Belohnung eingesammelt!' : 'Wiederholungs-Bonus (30%)') : (w.firstClear ? (GAME.level.id < 100 ? `+${w.winsAdded} Bestenlisten-Sieg · Level ${GAME.level.id + 1} ist frei!` : `+${w.winsAdded} Bestenlisten-Sieg · Alle 100 Level gemeistert!`) : `+${w.winsAdded} Bestenlisten-Sieg · Wiederholungs-Bonus (25%)`)}
+          ${isRace ? (lose ? 'Gegner hat das Ziel zuerst erreicht – Level-Coins verfallen!' : 'Echte PvP-Siegprämie + Level-Coins gespeichert!') : isCustom ? 'Eigenes Level gemeistert – die Level-Coins gehören dir!' : isEvent ? (w.firstClear ? 'Event-Belohnung eingesammelt!' : 'Wiederholungs-Bonus (30%)') : (w.firstClear ? (GAME.level.id < 100 ? `+${w.winsAdded} Bestenlisten-Sieg · Level ${GAME.level.id + 1} ist frei!` : `+${w.winsAdded} Bestenlisten-Sieg · Alle 100 Level gemeistert!`) : `+${w.winsAdded} Bestenlisten-Sieg · Wiederholungs-Bonus (25%)`)}
         </p>
         <div style="margin-top:20px;display:flex;flex-direction:column;gap:10px">
-          ${!isEvent && !isRace && GAME.level.id < 100 ? `<button id="win-next" class="btn btn-emerald" style="width:100%;padding:12px">Level ${GAME.level.id + 1} spielen</button>` : ''}
+          ${!isEvent && !isRace && !isCustom && GAME.level.id < 100 ? `<button id="win-next" class="btn btn-emerald" style="width:100%;padding:12px">Level ${GAME.level.id + 1} spielen</button>` : ''}
           ${isRace ? `<button id="win-rematch" class="btn btn-amber" style="width:100%;padding:11px">Revanche-Anfrage senden</button>` : `<button id="win-retry" class="btn btn-slate" style="width:100%;padding:11px">Nochmal</button>`}
           ${w.replayEntry ? `<button id="win-replay" class="btn btn-cyan" style="width:100%;padding:10px;font-size:12px">🎬 Replay ansehen</button>` : ''}
-          <button id="win-back" style="padding:8px;font-size:12px;font-weight:700;color:#94a3b8">${isRace ? 'Zur Freundesliste' : isEvent ? 'Zurück zum Admin-Panel' : 'Zur Level-Auswahl'}</button>
+          <button id="win-back" style="padding:8px;font-size:12px;font-weight:700;color:#94a3b8">${isRace ? 'Zur Freundesliste' : isCustom ? (GAME.customReturnScreen === 'friends' ? 'Zurück zu Freunden' : 'Zurück zum Level-Editor') : isEvent ? 'Zurück zum Admin-Panel' : 'Zur Level-Auswahl'}</button>
         </div>
       </div>`;
     const nextBtn = document.getElementById('win-next');
@@ -5025,13 +5237,13 @@
       state.friendMsg = { ok: true, text: `Revanche-Anfrage an ${oppName} (Level ${lvl}) gesendet!` };
       renderApp();
     };
-    document.getElementById('win-back').onclick = () => stopGameAndGo(isRace ? 'friends' : isEvent ? 'admin' : 'levels');
+    document.getElementById('win-back').onclick = () => stopGameAndGo(isRace ? 'friends' : isCustom ? (GAME.customReturnScreen || 'editor') : isEvent ? 'admin' : 'levels');
     I18N.apply(ov);
   }
 
   function resetGameRun(incAttempt) {
     const prevAttempt = GAME.st ? GAME.st.attempt : 1;
-    const prevBest = GAME.eventDef || GAME.raceOpponent ? 0 : (state.account.bestProgress[GAME.level.id] || 0);
+    const prevBest = (GAME.eventDef || GAME.raceOpponent || GAME.customLevel) ? 0 : (state.account.bestProgress[GAME.level.id] || 0);
     const live = GAME.activeRaceId ? readLiveRaceOpponent(GAME.activeRaceId) : null;
     GAME.st = {
       x: GAME.START_X, yOffset: 0, vy: 0, rotation: 0, grounded: true, jumpHeld: false, jumpBuffer: 0,
@@ -5054,11 +5266,53 @@
     renderPauseOverlay(); renderWinOverlay(); updateGameHud(0, GAME.st.oppDisplayPct, GAME.st.oppJoined);
   }
 
+  function startCustomGame(rawLevel, returnScreen = 'editor') {
+    const decoded = decodeCustomLevel(rawLevel);
+    const mods = computeActiveEventModifiers(getEnabledEvents(), getGlobalCoinBoost());
+    GAME.eventDef = null;
+    GAME.raceOpponent = null;
+    GAME.activeRaceId = '';
+    GAME.customLevel = rawLevel;
+    GAME.customReturnScreen = returnScreen || 'editor';
+    GAME.activeVisualEvent = mods.primaryEvent || null;
+    GAME.coinMultiplier = mods.coinMultiplier;
+    GAME.speedBonus = mods.speedBonus;
+    GAME.winGain = 0;
+    GAME.level = decoded;
+    GAME.levelCoins = decoded.coins || [];
+    GAME.goalX = decoded.lengthTiles * GAME.TILE;
+    GAME.baseSpeed = decoded.speed * (GAME.TILE / 48) * (1 + GAME.speedBonus);
+    const w = WORLDS[(decoded.worldId || 1) - 1] || WORLDS[0];
+    GAME.theme = {
+      label: `EIGENES LEVEL · ${decoded.name.toUpperCase()}`,
+      skyTop: w.skyTop, skyBottom: w.skyBottom, gridColor: w.gridColor,
+      groundColor: w.groundColor, groundEdge: w.groundEdge,
+      spikeColor: w.spikeColor, accentColor: w.accentColor, secondaryColor: w.accentColor,
+    };
+    state.screen = 'playing';
+    document.getElementById('app').classList.add('hidden');
+    document.getElementById('game-screen').classList.remove('hidden');
+    resizeGame();
+    GAME.ambient = [];
+    GAME.isReplay = false;
+    GAME.replay = null;
+    document.getElementById('replay-bar')?.classList.add('hidden');
+    document.getElementById('game-hud-bottom')?.classList.remove('hidden');
+    GAME.active = true;
+    levelMusic.start(((decoded.worldId || 1) - 1) * 20 + 1, null);
+    resetGameRun(false);
+    GAME.lastTime = performance.now();
+    if (GAME.rafId) cancelAnimationFrame(GAME.rafId);
+    GAME.rafId = requestAnimationFrame(gameStep);
+  }
+
   function startGame(levelId, eventDef = null, raceOpponent = null, activeRaceId = '') {
     const mods = computeActiveEventModifiers(getEnabledEvents(), getGlobalCoinBoost());
     GAME.eventDef = eventDef;
     GAME.raceOpponent = raceOpponent;
     GAME.activeRaceId = activeRaceId || '';
+    GAME.customLevel = null;
+    GAME.customReturnScreen = '';
     GAME.activeVisualEvent = eventDef || mods.primaryEvent || null;
     GAME.coinMultiplier = eventDef ? Math.round(eventDef.coinMultiplier * mods.globalBoost * 10) / 10 : mods.coinMultiplier;
     GAME.speedBonus = eventDef ? eventDef.speedBonus : mods.speedBonus;
@@ -5099,6 +5353,8 @@
     GAME.isReplay = false;
     GAME.replay = null;
     GAME.activeRaceId = '';
+    GAME.customLevel = null;
+    GAME.customReturnScreen = '';
     levelMusic.stop();
     document.getElementById('replay-bar')?.classList.add('hidden');
     document.getElementById('game-hud-bottom')?.classList.remove('hidden');
@@ -5117,7 +5373,7 @@
     spawnBurst(st.x, -GAME.CUBE_SIZE / 2 + st.yOffset, GAME.theme.accentColor, 18, 1.05);
     spawnRing(st.x, -GAME.CUBE_SIZE / 2 + st.yOffset, '#F43F5E', 78);
     st.flash = 1; st.shake = 18;
-    if (!GAME.eventDef && !GAME.raceOpponent) {
+    if (!GAME.eventDef && !GAME.raceOpponent && !GAME.customLevel) {
       const pct = Math.min(99, Math.max(0, Math.round(((st.x - GAME.START_X) / (GAME.goalX - GAME.START_X)) * 100)));
       if (pct > st.bestPct) {
         st.bestPct = pct;
@@ -5153,6 +5409,11 @@
         completedEvents: (a.completedEvents || []).includes(GAME.eventDef.id) ? a.completedEvents : [...(a.completedEvents || []), GAME.eventDef.id],
       }));
       GAME.winState = { earned, baseReward, pickedCoins, comboBonus, multiplier: GAME.coinMultiplier, winsAdded: 0, firstClear };
+    } else if (GAME.customLevel) {
+      const baseReward = 40;
+      const earned = Math.min(2000, Math.round((baseReward + pickedCoins + comboBonus) * GAME.coinMultiplier));
+      state.account = updateAccount(state.account.username, (a) => ({ ...a, coins: a.coins + earned }));
+      GAME.winState = { earned, baseReward, pickedCoins, comboBonus, multiplier: GAME.coinMultiplier, winsAdded: 0, firstClear: false };
     } else {
       const firstClear = !state.account.completedLevels.includes(GAME.level.id);
       const baseReward = firstClear ? GAME.level.rewardCoins : Math.round(GAME.level.rewardCoins * 0.25);
@@ -5902,7 +6163,7 @@
   document.getElementById('game-back-btn').onclick = () => {
     if (GAME.isReplay) { stopGameAndGo(replayReturnScreen); return; }
     if (GAME.activeRaceId) forfeitActiveRace(GAME.activeRaceId, state.account.username);
-    stopGameAndGo(GAME.raceOpponent ? 'friends' : GAME.eventDef ? 'admin' : 'levels');
+    stopGameAndGo(GAME.raceOpponent ? 'friends' : GAME.customLevel ? (GAME.customReturnScreen || 'editor') : GAME.eventDef ? 'admin' : 'levels');
   };
   document.getElementById('game-restart-btn').onclick = () => {
     if (GAME.isReplay) { seekReplay(0); if (GAME.replay) { GAME.replay.playing = true; levelMusic.restart(); syncReplayBar(); } return; }
@@ -6228,6 +6489,7 @@
           </div>
           <div class="quick-strip">
             <button type="button" class="quick-btn" id="menu-replays-btn">🎬 Replays</button>
+            <button type="button" class="quick-btn" data-nav="editor" style="border-color:rgba(167,139,250,0.65)">🛠 Level-Editor${getSharedCustomLevels().length > 0 ? `<span class="editor-badge-dot">${getSharedCustomLevels().length}</span>` : ''}</button>
           </div>
         </div>
 
@@ -6544,6 +6806,21 @@
                 </div>`).join('')}
               </div>` : ''}
 
+            ${getSharedCustomLevels().length ? `
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <div class="mono" style="font-size:11px;font-weight:900;letter-spacing:0.14em;text-transform:uppercase;color:#c4b5fd">🎮 Level von Freunden (${getSharedCustomLevels().length})</div>
+                  <button type="button" class="btn btn-slate" data-nav="editor" style="padding:5px 10px;font-size:11px">🛠 Editor öffnen</button>
+                </div>
+                ${getSharedCustomLevels().slice(0, 5).map((cl) => `<div class="req-card" style="border-color:rgba(167,139,250,0.65);background:rgba(30,19,58,0.85)">
+                  <div>
+                    <div class="display" style="font-size:16px;font-weight:900;color:#fff">${esc(cl.title)}</div>
+                    <div class="mono" style="font-size:11px;color:#ddd6fe">von ${esc(cl.authorName)} · Welt ${cl.worldId} · Code: ${esc(cl.code)}</div>
+                  </div>
+                  <button type="button" class="btn btn-emerald" data-play-custom="${esc(cl.id)}" data-custom-return="friends" style="padding:8px 14px;font-size:12px">▶ Spielen</button>
+                </div>`).join('')}
+              </div>` : ''}
+
             <div class="panel" style="padding:12px 18px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
               <div style="display:flex;align-items:center;gap:8px">
                 <span style="font-size:12px;font-weight:800;text-transform:uppercase;color:#cbd5e1">Race-Strecke:</span>
@@ -6586,6 +6863,426 @@
           })}
         </div>
       </div>`;
+  }
+
+  // --- Custom Level Editor & Sharing ---
+  const EDITOR_TOOLS = [
+    { id: 'spike', code: 's', label: 'Stachel', icon: '▲', color: '#f43f5e' },
+    { id: 'block', code: 'b', label: 'Block', icon: '■', color: '#38bdf8' },
+    { id: 'coin', code: 'c', label: 'Münze', icon: '●', color: '#fbbf24' },
+    { id: 'pad', code: 'p', label: 'Sprungpad', icon: '⇑', color: '#34d399' },
+    { id: 'shield', code: 'h', label: 'Schild', icon: '🛡', color: '#22d3ee' },
+    { id: 'enemy', code: 'e', label: 'Gegner', icon: '👾', color: '#fb7185' },
+    { id: 'grav_up', code: 'g', label: 'Grav ↑', icon: '↑', color: '#a855f7' },
+    { id: 'grav_down', code: 'd', label: 'Grav ↓', icon: '↓', color: '#10b981' },
+    { id: 'erase', code: '', label: 'Radierer', icon: '⌫', color: '#fb7185' },
+  ];
+  const EDITOR_TOOL_BY_ID = Object.fromEntries(EDITOR_TOOLS.map((t) => [t.id, t]));
+  const EDITOR_CODE_TO_ID = Object.fromEntries(EDITOR_TOOLS.filter((t) => t.code).map((t) => [t.code, t.id]));
+
+  function getAllCustomLevels() {
+    return loadDb().customLevels || [];
+  }
+  function getMyCustomLevels() {
+    const myUid = window.SJCloud ? window.SJCloud.getMyUid() : '';
+    return getAllCustomLevels().filter((l) => l.authorUid === myUid);
+  }
+  function getSharedCustomLevels() {
+    const myUid = window.SJCloud ? window.SJCloud.getMyUid() : '';
+    return getAllCustomLevels().filter((l) => l.authorUid !== myUid && Array.isArray(l.sharedWith) && l.sharedWith.includes(myUid));
+  }
+  function getPublicCustomLevels() {
+    const myUid = window.SJCloud ? window.SJCloud.getMyUid() : '';
+    return getAllCustomLevels().filter((l) => l.isPublic && l.authorUid !== myUid);
+  }
+  function createDefaultEditorDraft() {
+    return {
+      id: '',
+      title: 'Mein erstes Level',
+      worldId: 1,
+      speed: 400,
+      lengthTiles: 60,
+      isPublic: false,
+      code: '',
+      items: ['c,10,0', 's,14,0', 'c,14,2', 'b,19,0', 'b,20,0', 'c,20,2', 's,26,0', 'p,32,0', 'c,34,3', 's,40,0', 's,41,0', 'h,46,1'],
+    };
+  }
+  function ensureEditorDraft() {
+    if (!state.editorDraft) state.editorDraft = createDefaultEditorDraft();
+    return state.editorDraft;
+  }
+  function decodeCustomLevel(raw) {
+    const worldId = Math.max(1, Math.min(5, Math.round(Number(raw.worldId) || 1)));
+    const lengthTiles = Math.max(24, Math.min(160, Math.round(Number(raw.lengthTiles) || 60)));
+    const speed = Math.max(260, Math.min(620, Math.round(Number(raw.speed) || 400)));
+    const obstacles = [], coins = [], portals = [], enemies = [], pads = [], shields = [], ceilingZones = [];
+    const gravStarts = [];
+    (raw.items || []).forEach((s) => {
+      const parts = String(s).split(',');
+      const type = parts[0];
+      const tx = Math.max(7, Math.min(lengthTiles - 4, Math.round(Number(parts[1]) || 0)));
+      const ty = Math.max(0, Math.min(4, Math.round(Number(parts[2]) || 0)));
+      if (type === 's') obstacles.push({ type: 'spike', tileX: tx, tileY: ty, widthTiles: 1, heightTiles: 1 });
+      else if (type === 'b') obstacles.push({ type: 'block', tileX: tx, tileY: ty, widthTiles: 1, heightTiles: 1 });
+      else if (type === 'c') coins.push({ tileX: tx + 0.5, tileY: ty + 0.55, value: 15 });
+      else if (type === 'p') pads.push({ tileX: tx, tileY: ty, power: 1.38 });
+      else if (type === 'h') shields.push({ tileX: tx + 0.5, tileY: ty + 0.65 });
+      else if (type === 'e') enemies.push({ minTileX: Math.max(7, tx - 2), maxTileX: Math.min(lengthTiles - 4, tx + 2), tileY: 0, speed: 2.2, phase: (tx % 5) * 0.7 });
+      else if (type === 'g') { portals.push({ type: 'gravity', dir: -1, tileX: tx + 0.5, label: 'GRAVITATION ↑' }); gravStarts.push(tx); }
+      else if (type === 'd') {
+        portals.push({ type: 'gravity', dir: 1, tileX: tx + 0.5, label: 'GRAVITATION ↓' });
+        if (gravStarts.length) {
+          const start = gravStarts.shift();
+          if (tx > start) ceilingZones.push({ startTileX: start, endTileX: tx });
+        }
+      }
+    });
+    while (gravStarts.length) {
+      const start = gravStarts.shift();
+      ceilingZones.push({ startTileX: start, endTileX: lengthTiles - 2 });
+    }
+    return {
+      id: 999,
+      isCustom: true,
+      customLevelId: raw.id || '',
+      worldId,
+      name: raw.title || 'Eigenes Level',
+      authorName: raw.authorName || state.account?.username || 'Spieler',
+      code: raw.code || '',
+      rewardCoins: 40,
+      lengthTiles,
+      speed,
+      obstacles, coins, portals, enemies, pads, shields, ceilingZones,
+    };
+  }
+
+  function renderEditor() {
+    const acc = state.account;
+    const friends = (acc.friends || []).map(liveFriendView);
+    const mine = getMyCustomLevels();
+    const shared = getSharedCustomLevels();
+    const pub = getPublicCustomLevels();
+    const draft = ensureEditorDraft();
+    const speedChoices = [[340, 'Langsam'], [400, 'Normal'], [460, 'Schnell'], [520, 'Turbo']];
+    const lenChoices = [[50, 'Kurz (50)'], [80, 'Mittel (80)'], [110, 'Lang (110)'], [140, 'Episch (140)']];
+
+    const renderLevelCard = (cl, mode) => {
+      const w = WORLDS[(cl.worldId || 1) - 1] || WORLDS[0];
+      const sharing = state.editorShareLevelId === cl.id;
+      const confirmingDel = state.editorConfirmDelete === cl.id;
+      return `<div class="editor-level-card ${mode === 'shared' ? 'shared' : mode === 'mine' ? 'mine' : ''}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+          <div style="min-width:0">
+            <div class="display truncate" style="font-size:18px;font-weight:900;color:#fff">${esc(cl.title)}</div>
+            <div class="mono" style="font-size:11px;color:#94a3b8;margin-top:2px">
+              von <strong style="color:#e2e8f0">${esc(cl.authorName)}</strong> · Welt ${cl.worldId} (${esc(w.name)}) · ${cl.lengthTiles} Blöcke · ${cl.items.length} Teile
+            </div>
+            <div class="mono" style="font-size:11px;color:#fde68a;margin-top:3px">
+              Code: <strong>${esc(cl.code)}</strong>${cl.isPublic ? ' · 🌍 Öffentlich' : ''}${mode === 'mine' && cl.sharedWith.length ? ` · 📤 ${cl.sharedWith.length} Freund(e)` : ''}
+            </div>
+          </div>
+          <span class="mono" style="font-size:10px;font-weight:900;padding:4px 8px;border-radius:8px;background:${w.accentColor}22;border:1px solid ${w.accentColor};color:${w.accentColor}">⚡ ${cl.speed}</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">
+          <button type="button" class="btn btn-emerald" data-play-custom="${esc(cl.id)}" data-custom-return="editor" style="padding:8px 14px;font-size:12px">▶ Spielen</button>
+          <button type="button" class="btn btn-slate" data-copy-custom-code="${esc(cl.code)}" style="padding:8px 12px;font-size:12px">📋 Code</button>
+          ${mode === 'mine' ? `
+            <button type="button" class="btn btn-cyan" data-edit-custom="${esc(cl.id)}" style="padding:8px 12px;font-size:12px">✏ Bearbeiten</button>
+            <button type="button" class="btn btn-indigo" data-share-custom-open="${esc(cl.id)}" style="padding:8px 12px;font-size:12px">📤 An Freund senden</button>
+            <button type="button" class="btn ${confirmingDel ? 'btn-amber' : 'btn-red'}" data-delete-custom="${esc(cl.id)}" style="padding:8px 12px;font-size:12px">${confirmingDel ? 'Sicher?' : '🗑 Löschen'}</button>
+          ` : ''}
+        </div>
+        ${sharing ? `<div style="padding-top:10px;border-top:1px solid rgba(148,163,184,0.22);display:flex;flex-direction:column;gap:8px">
+          <div class="mono" style="font-size:11px;font-weight:800;color:#a5b4fc">An welchen Freund senden?</div>
+          ${friends.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px">
+            ${friends.map((f) => {
+              const already = (cl.sharedWith || []).includes(f.uid);
+              return `<button type="button" class="btn ${already ? 'btn-emerald' : 'btn-indigo'}" data-send-custom-to="${esc(cl.id)}" data-friend-uid="${esc(f.uid)}" data-friend-name="${esc(f.username)}" style="padding:7px 12px;font-size:11px">${already ? `✓ Nochmal an ${esc(f.username)}` : `📤 ${esc(f.username)}`}</button>`;
+            }).join('')}
+          </div>` : `<p style="font-size:12px;color:#94a3b8">Füge zuerst Freunde unter „Freunde & Chat“ hinzu – oder gib ihnen den Code <strong>${esc(cl.code)}</strong>!</p>`}
+          <div><button type="button" class="btn btn-slate" data-share-custom-close="1" style="padding:6px 12px;font-size:11px">Schließen</button></div>
+        </div>` : ''}
+      </div>`;
+    };
+
+    let tabBody = '';
+    if (state.editorTab === 'build') {
+      tabBody = `
+        <div class="panel" style="margin-top:18px;padding:18px;display:flex;flex-direction:column;gap:14px">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end">
+            <div style="grid-column:span 2 / auto">
+              <label class="field-label" for="ed-title">Level-Name</label>
+              <input id="ed-title" class="field" maxlength="40" value="${esc(draft.title)}" placeholder="z. B. Lava-Sprung" />
+            </div>
+            <div>
+              <label class="field-label" for="ed-world">Welt / Design &amp; Musik</label>
+              <select id="ed-world" class="field">
+                ${WORLDS.map((w) => `<option value="${w.id}" ${w.id === Number(draft.worldId) ? 'selected' : ''}>Welt ${w.id} · ${esc(w.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="ed-speed">Tempo</label>
+              <select id="ed-speed" class="field">
+                ${speedChoices.map(([v, l]) => `<option value="${v}" ${v === Number(draft.speed) ? 'selected' : ''}>${l}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="ed-length">Länge</label>
+              <select id="ed-length" class="field">
+                ${lenChoices.map(([v, l]) => `<option value="${v}" ${v === Number(draft.lengthTiles) ? 'selected' : ''}>${l}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="editor-tools">
+            ${EDITOR_TOOLS.map((t) => `<button type="button" class="editor-tool-btn ${t.id === 'erase' ? 'erase' : ''} ${state.editorTool === t.id ? 'active' : ''}" data-ed-tool="${t.id}">
+              <span style="color:${t.color};font-size:14px">${t.icon}</span><span>${t.label}</span>
+            </button>`).join('')}
+          </div>
+
+          <div class="editor-canvas-wrap" id="editor-canvas-wrap">
+            <canvas id="editor-canvas"></canvas>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">
+              <label style="display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#cbd5e1;cursor:pointer">
+                <input type="checkbox" id="ed-public" ${draft.isPublic ? 'checked' : ''} style="width:16px;height:16px;accent-color:#22d3ee" />
+                <span>🌍 Öffentlich (für alle Spieler sichtbar)</span>
+              </label>
+              <span class="mono tabular" id="ed-count" style="font-size:11px;font-weight:800;color:#94a3b8">${draft.items.length}/250 Teile</span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <button type="button" class="btn btn-slate" id="ed-new-btn" style="padding:9px 14px;font-size:12px">＋ Neu</button>
+              <button type="button" class="btn btn-slate" id="ed-clear-btn" style="padding:9px 14px;font-size:12px">🧹 Leeren</button>
+              <button type="button" class="btn btn-amber" id="ed-test-btn" style="padding:9px 16px;font-size:12px">▶ Testen</button>
+              <button type="button" class="btn btn-emerald" id="ed-save-btn" style="padding:9px 18px;font-size:12px">💾 Speichern</button>
+            </div>
+          </div>
+
+          <p style="font-size:12px;color:#94a3b8">
+            <strong>Tipp:</strong> Links klicken/ziehen zum Bauen · Rechtsklick zum Löschen · Nach dem Speichern kannst du es direkt an Freunde senden!
+          </p>
+        </div>
+
+        ${draft.id ? `<div class="panel" style="margin-top:14px;padding:16px;border-color:rgba(129,140,248,0.6);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
+          <div>
+            <div class="display" style="font-size:16px;font-weight:900;color:#fff">📤 „${esc(draft.title)}“ an Freunde schicken</div>
+            <div class="mono" style="font-size:11px;color:#fde68a">Share-Code: <strong>${esc(draft.code)}</strong></div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <button type="button" class="btn btn-slate" data-copy-custom-code="${esc(draft.code)}" style="padding:8px 12px;font-size:12px">📋 Code kopieren</button>
+            ${friends.map((f) => `<button type="button" class="btn btn-indigo" data-send-custom-to="${esc(draft.id)}" data-friend-uid="${esc(f.uid)}" data-friend-name="${esc(f.username)}" style="padding:8px 12px;font-size:12px">📤 An ${esc(f.username)}</button>`).join('')}
+            ${!friends.length ? `<button type="button" class="btn btn-indigo" data-nav="friends" style="padding:8px 12px;font-size:12px">+ Freunde hinzufügen</button>` : ''}
+          </div>
+        </div>` : ''}`;
+    } else if (state.editorTab === 'mine') {
+      tabBody = `
+        <div style="margin-top:18px">
+          ${mine.length ? `<div class="editor-level-grid">${mine.map((cl) => renderLevelCard(cl, 'mine')).join('')}</div>`
+            : `<div class="panel" style="padding:36px;text-align:center">
+                <p class="display" style="font-size:20px;font-weight:900">Noch keine eigenen Level</p>
+                <p style="margin-top:6px;font-size:13px;color:#94a3b8">Wechsle zu „Bauen“, erstelle dein erstes Level und klicke auf Speichern!</p>
+                <button type="button" class="btn btn-cyan" data-ed-tab="build" style="margin-top:16px;padding:11px 20px">🛠 Jetzt bauen</button>
+              </div>`}
+        </div>`;
+    } else {
+      tabBody = `
+        <form id="ed-code-form" class="panel" style="margin-top:18px;padding:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;border-color:rgba(251,191,36,0.5)">
+          <div style="flex:1;min-width:190px">
+            <label class="field-label" for="ed-code-input">Level-Code eingeben (z. B. SJ-AB12CD)</label>
+            <input id="ed-code-input" class="field mono" value="${esc(state.editorCodeInput)}" placeholder="SJ-XXXXXX" style="text-transform:uppercase" />
+          </div>
+          <button type="submit" class="btn btn-amber" style="padding:11px 18px;font-size:13px">▶ Code spielen</button>
+        </form>
+
+        <div style="margin-top:18px">
+          <h2 class="display" style="font-size:18px;font-weight:900;text-transform:uppercase;color:#c4b5fd">🎁 Direkt von Freunden (${shared.length})</h2>
+          ${shared.length ? `<div class="editor-level-grid" style="margin-top:10px">${shared.map((cl) => renderLevelCard(cl, 'shared')).join('')}</div>`
+            : `<div class="panel" style="margin-top:10px;padding:22px;font-size:13px;color:#94a3b8">Noch hat dir kein Freund ein eigenes Level geschickt. Bau eins unter „Bauen“ und sende es an einen Freund!</div>`}
+        </div>
+
+        <div style="margin-top:22px">
+          <h2 class="display" style="font-size:18px;font-weight:900;text-transform:uppercase;color:#67e8f9">🌍 Community-Level (${pub.length})</h2>
+          ${pub.length ? `<div class="editor-level-grid" style="margin-top:10px">${pub.map((cl) => renderLevelCard(cl, 'public')).join('')}</div>`
+            : `<div class="panel" style="margin-top:10px;padding:22px;font-size:13px;color:#94a3b8">Aktuell gibt es noch keine öffentlichen Level – stell dein Level beim Bauen auf „Öffentlich“!</div>`}
+        </div>`;
+    }
+
+    return `
+      <div class="screen">
+        <div class="topbar">
+          <button type="button" class="btn btn-back" data-nav="menu">← Zurück</button>
+          <h1 class="title-xl">🛠 LEVEL-EDITOR</h1>
+          <div class="panel mono tabular" style="padding:8px 14px;font-size:12px;font-weight:900;border-color:rgba(167,139,250,0.6);color:#ddd6fe">${mine.length} Eigene · ${shared.length} Von Freunden</div>
+        </div>
+        <div style="margin-top:18px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px">
+          <button type="button" class="btn ${state.editorTab === 'build' ? 'btn-cyan' : 'btn-slate'}" data-ed-tab="build" style="padding:10px 18px;font-size:12px">🛠 Bauen</button>
+          <button type="button" class="btn ${state.editorTab === 'mine' ? 'btn-cyan' : 'btn-slate'}" data-ed-tab="mine" style="padding:10px 18px;font-size:12px">📁 Meine Level (${mine.length})</button>
+          <button type="button" class="btn ${state.editorTab === 'shared' ? 'btn-indigo' : 'btn-slate'}" data-ed-tab="shared" style="padding:10px 18px;font-size:12px">🎁 Von Freunden (${shared.length})</button>
+        </div>
+        ${state.editorMsg ? `<p class="${state.editorMsg.ok ? 'alert-ok' : 'alert-err'}" style="margin-top:14px">${esc(state.editorMsg.text)}</p>` : ''}
+        ${tabBody}
+      </div>`;
+  }
+
+  function bindEditorCanvas() {
+    const canvas = document.getElementById('editor-canvas');
+    if (!canvas) return;
+    const draft = ensureEditorDraft();
+    const TILE = 42, ROWS = 5, PAD_TOP = 30, PAD_BOT = 38;
+    const cols = Math.max(24, Math.min(160, Number(draft.lengthTiles) || 60));
+    const W = cols * TILE;
+    const H = PAD_TOP + ROWS * TILE + PAD_BOT;
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    const world = WORLDS[(Number(draft.worldId) || 1) - 1] || WORLDS[0];
+
+    const getMap = () => {
+      const m = new Map();
+      (draft.items || []).forEach((s) => {
+        const [code, x, y] = String(s).split(',');
+        m.set(`${x},${y}`, code);
+      });
+      return m;
+    };
+    const writeMap = (m) => {
+      draft.items = Array.from(m.entries()).map(([k, code]) => `${code},${k}`).slice(0, 250);
+      const cnt = document.getElementById('ed-count');
+      if (cnt) cnt.textContent = `${draft.items.length}/250 Teile`;
+    };
+
+    const draw = () => {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, world.skyTop);
+      g.addColorStop(1, world.skyBottom);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+
+      const floorY = PAD_TOP + ROWS * TILE;
+      // Grid lines
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= cols; x++) {
+        ctx.beginPath(); ctx.moveTo(x * TILE, PAD_TOP); ctx.lineTo(x * TILE, floorY); ctx.stroke();
+        if (x % 5 === 0) {
+          ctx.fillStyle = 'rgba(255,255,255,0.45)';
+          ctx.font = 'bold 10px monospace';
+          ctx.fillText(String(x), x * TILE + 3, 18);
+        }
+      }
+      for (let r = 0; r <= ROWS; r++) {
+        ctx.beginPath(); ctx.moveTo(0, PAD_TOP + r * TILE); ctx.lineTo(W, PAD_TOP + r * TILE); ctx.stroke();
+      }
+      // Locked start zone & goal zone
+      ctx.fillStyle = 'rgba(56,189,248,0.14)';
+      ctx.fillRect(0, PAD_TOP, 7 * TILE, ROWS * TILE);
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '900 13px monospace';
+      ctx.fillText('START ▶', 14, floorY - ROWS * TILE / 2);
+
+      const goalX = (cols - 4) * TILE;
+      ctx.fillStyle = 'rgba(16,185,129,0.2)';
+      ctx.fillRect(goalX, PAD_TOP, 4 * TILE, ROWS * TILE);
+      ctx.fillStyle = '#34d399';
+      ctx.fillRect(goalX, PAD_TOP, 4, ROWS * TILE);
+      ctx.fillText('ZIEL ★', goalX + 12, floorY - ROWS * TILE / 2);
+
+      // Ground
+      ctx.fillStyle = world.groundColor;
+      ctx.fillRect(0, floorY, W, PAD_BOT);
+      ctx.fillStyle = world.groundEdge;
+      ctx.fillRect(0, floorY, W, 3);
+
+      // Placed items
+      const map = getMap();
+      map.forEach((code, key) => {
+        const [xStr, yStr] = key.split(',');
+        const tx = Number(xStr), ty = Number(yStr);
+        const px = tx * TILE;
+        const py = floorY - (ty + 1) * TILE;
+        if (code === 's') {
+          ctx.fillStyle = world.spikeColor || '#f43f5e';
+          ctx.beginPath();
+          ctx.moveTo(px + 3, py + TILE - 1);
+          ctx.lineTo(px + TILE / 2, py + 4);
+          ctx.lineTo(px + TILE - 3, py + TILE - 1);
+          ctx.closePath(); ctx.fill();
+        } else if (code === 'b') {
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(px + 2, py + 2, TILE - 4, TILE - 4);
+          ctx.strokeStyle = world.accentColor || '#38bdf8';
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(px + 2, py + 2, TILE - 4, TILE - 4);
+        } else if (code === 'c') {
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath(); ctx.arc(px + TILE / 2, py + TILE / 2, 11, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fef3c7';
+          ctx.beginPath(); ctx.arc(px + TILE / 2, py + TILE / 2, 5, 0, Math.PI * 2); ctx.fill();
+        } else if (code === 'p') {
+          ctx.fillStyle = '#34d399';
+          ctx.fillRect(px + 4, py + TILE - 13, TILE - 8, 12);
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(px + 8, py + TILE - 16, TILE - 16, 4);
+        } else if (code === 'h') {
+          ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(px + TILE / 2, py + TILE / 2, 13, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#67e8f955'; ctx.fill();
+        } else if (code === 'e') {
+          ctx.fillStyle = '#fb7185';
+          ctx.beginPath(); ctx.arc(px + TILE / 2, py + TILE / 2, 13, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(px + TILE / 2 - 6, py + TILE / 2 - 3, 4, 4);
+          ctx.fillRect(px + TILE / 2 + 2, py + TILE / 2 - 3, 4, 4);
+        } else if (code === 'g' || code === 'd') {
+          ctx.fillStyle = code === 'g' ? '#a855f7' : '#10b981';
+          ctx.fillRect(px + TILE / 2 - 7, PAD_TOP + 6, 14, ROWS * TILE - 12);
+          ctx.fillStyle = '#fff';
+          ctx.font = 'bold 16px monospace';
+          ctx.fillText(code === 'g' ? '↑' : '↓', px + TILE / 2 - 5, floorY - ROWS * TILE / 2 + 6);
+        }
+      });
+    };
+
+    const applyAt = (clientX, clientY, forceErase) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      const tx = Math.floor(x / TILE);
+      const floorY = PAD_TOP + ROWS * TILE;
+      const ty = Math.floor((floorY - y) / TILE);
+      if (tx < 7 || tx >= cols - 4 || ty < 0 || ty >= ROWS) return;
+      const map = getMap();
+      const key = `${tx},${ty}`;
+      if (forceErase || state.editorTool === 'erase') {
+        map.delete(key);
+      } else {
+        const tool = EDITOR_TOOL_BY_ID[state.editorTool];
+        if (!tool || !tool.code) return;
+        const row = (tool.code === 'e' || tool.code === 'p' || tool.code === 'g' || tool.code === 'd') ? 0 : ty;
+        const targetKey = `${tx},${row}`;
+        if (!map.has(targetKey) && map.size >= 250) return;
+        map.set(targetKey, tool.code);
+      }
+      writeMap(map);
+      draw();
+    };
+
+    let painting = false, rightErase = false;
+    canvas.oncontextmenu = (e) => e.preventDefault();
+    canvas.onpointerdown = (e) => {
+      painting = true;
+      rightErase = e.button === 2;
+      applyAt(e.clientX, e.clientY, rightErase);
+    };
+    canvas.onpointermove = (e) => {
+      if (!painting) return;
+      applyAt(e.clientX, e.clientY, rightErase);
+    };
+    window.addEventListener('pointerup', () => { painting = false; rightErase = false; });
+
+    draw();
   }
 
   function renderLeaderboard() {
@@ -7123,6 +7820,7 @@
     else if (state.screen === 'shop') app.innerHTML = renderShop();
     else if (state.screen === 'clan') app.innerHTML = renderClan();
     else if (state.screen === 'friends') app.innerHTML = renderFriends();
+    else if (state.screen === 'editor') { app.innerHTML = renderEditor(); bindEditorCanvas(); }
     else if (state.screen === 'leaderboard') app.innerHTML = renderLeaderboard();
     else if (state.screen === 'admin') app.innerHTML = renderAdmin();
 
@@ -7490,6 +8188,69 @@
         renderApp();
       };
     });
+
+    // Level Editor form bindings
+    const edTitle = document.getElementById('ed-title');
+    if (edTitle) edTitle.oninput = (e) => { ensureEditorDraft().title = e.target.value; };
+    const edWorld = document.getElementById('ed-world');
+    if (edWorld) edWorld.onchange = (e) => { ensureEditorDraft().worldId = Number(e.target.value) || 1; bindEditorCanvas(); };
+    const edSpeed = document.getElementById('ed-speed');
+    if (edSpeed) edSpeed.onchange = (e) => { ensureEditorDraft().speed = Number(e.target.value) || 400; };
+    const edLen = document.getElementById('ed-length');
+    if (edLen) edLen.onchange = (e) => {
+      const d = ensureEditorDraft();
+      d.lengthTiles = Number(e.target.value) || 60;
+      d.items = (d.items || []).filter((s) => Number(String(s).split(',')[1]) < d.lengthTiles - 4);
+      bindEditorCanvas();
+      const cnt = document.getElementById('ed-count');
+      if (cnt) cnt.textContent = `${d.items.length}/250 Teile`;
+    };
+    const edPub = document.getElementById('ed-public');
+    if (edPub) edPub.onchange = (e) => { ensureEditorDraft().isPublic = Boolean(e.target.checked); };
+    const edNew = document.getElementById('ed-new-btn');
+    if (edNew) edNew.onclick = () => {
+      state.editorDraft = { id: '', title: 'Neues Level', worldId: 1, speed: 400, lengthTiles: 60, isPublic: false, code: '', items: [] };
+      state.editorMsg = { ok: true, text: 'Neues leeres Level gestartet!' };
+      renderApp();
+    };
+    const edClear = document.getElementById('ed-clear-btn');
+    if (edClear) edClear.onclick = () => {
+      ensureEditorDraft().items = [];
+      renderApp();
+    };
+    const edTest = document.getElementById('ed-test-btn');
+    if (edTest) edTest.onclick = () => {
+      const d = ensureEditorDraft();
+      startCustomGame({ ...d, authorName: state.account?.username || 'Du' }, 'editor');
+    };
+    const edSave = document.getElementById('ed-save-btn');
+    if (edSave) edSave.onclick = async () => {
+      if (!window.SJCloud) return;
+      const d = ensureEditorDraft();
+      edSave.disabled = true;
+      edSave.textContent = 'Speichert…';
+      const res = await window.SJCloud.saveCustomLevel(d);
+      if (res && res.ok && res.level) {
+        state.editorDraft = { ...res.level, items: res.level.items.slice() };
+        state.editorMsg = { ok: true, text: `Gespeichert! Code: ${res.level.code} — du kannst es jetzt an Freunde senden!` };
+      } else {
+        state.editorMsg = { ok: false, text: res?.error || 'Konnte nicht gespeichert werden.' };
+      }
+      renderApp();
+    };
+    const edCodeForm = document.getElementById('ed-code-form');
+    if (edCodeForm) edCodeForm.onsubmit = (e) => {
+      e.preventDefault();
+      if (!window.SJCloud) return;
+      const rawCode = (document.getElementById('ed-code-input')?.value || '').trim().toUpperCase();
+      state.editorCodeInput = rawCode;
+      const found = window.SJCloud.findCustomLevelByCode(rawCode);
+      if (!found) {
+        state.editorMsg = { ok: false, text: `Kein sichtbares Level mit Code „${rawCode}“ gefunden. Lass es dir direkt senden oder auf „Öffentlich“ stellen!` };
+        renderApp(); return;
+      }
+      startCustomGame(found, 'editor');
+    };
     I18N.apply(app);
   }
 
@@ -7839,6 +8600,69 @@
       state.adminMsg = 'Admin Abuse Plan gelöscht.';
       renderApp(); return;
     }
+    if (el.dataset.edTab) {
+      state.editorTab = el.dataset.edTab;
+      state.editorMsg = null;
+      state.editorConfirmDelete = '';
+      renderApp(); return;
+    }
+    if (el.dataset.edTool) {
+      state.editorTool = el.dataset.edTool;
+      renderApp(); return;
+    }
+    if (el.dataset.playCustom) {
+      const id = el.dataset.playCustom;
+      const lvl = getAllCustomLevels().find((l) => l.id === id);
+      if (lvl) startCustomGame(lvl, el.dataset.customReturn || 'editor');
+      return;
+    }
+    if (el.dataset.editCustom) {
+      const lvl = getAllCustomLevels().find((l) => l.id === el.dataset.editCustom);
+      if (lvl) {
+        state.editorDraft = { ...lvl, items: (lvl.items || []).slice() };
+        state.editorTab = 'build';
+        state.editorMsg = { ok: true, text: `Bearbeite „${lvl.title}“` };
+        renderApp();
+      }
+      return;
+    }
+    if (el.dataset.shareCustomOpen) {
+      state.editorShareLevelId = el.dataset.shareCustomOpen;
+      renderApp(); return;
+    }
+    if (el.dataset.shareCustomClose) {
+      state.editorShareLevelId = '';
+      renderApp(); return;
+    }
+    if (el.dataset.sendCustomTo && window.SJCloud) {
+      const lvlId = el.dataset.sendCustomTo;
+      const fUid = el.dataset.friendUid || '';
+      const fName = el.dataset.friendName || '';
+      const res = await window.SJCloud.shareCustomLevelWithFriend(lvlId, fUid, fName);
+      state.editorMsg = res && res.ok
+        ? { ok: true, text: `Level an ${fName} gesendet! (Nachricht wurde auch im Chat geschickt)` }
+        : { ok: false, text: res?.error || 'Senden fehlgeschlagen.' };
+      renderApp(); return;
+    }
+    if (el.dataset.copyCustomCode) {
+      const code = el.dataset.copyCustomCode;
+      try { await navigator.clipboard.writeText(code); state.editorMsg = { ok: true, text: `Code „${code}“ kopiert!` }; }
+      catch { state.editorMsg = { ok: true, text: `Level-Code: ${code}` }; }
+      renderApp(); return;
+    }
+    if (el.dataset.deleteCustom && window.SJCloud) {
+      const id = el.dataset.deleteCustom;
+      if (state.editorConfirmDelete !== id) {
+        state.editorConfirmDelete = id;
+        state.editorMsg = { ok: false, text: 'Klicke erneut auf „Sicher?“, um das Level dauerhaft zu löschen.' };
+        renderApp(); return;
+      }
+      const res = await window.SJCloud.deleteCustomLevel(id);
+      state.editorConfirmDelete = '';
+      if (state.editorDraft && state.editorDraft.id === id) state.editorDraft.id = '';
+      state.editorMsg = res && res.ok ? { ok: true, text: 'Level gelöscht.' } : { ok: false, text: res?.error || 'Fehler beim Löschen.' };
+      renderApp(); return;
+    }
   });
 
   // Einmaliger Auto-Unlock am 24. Dezember 2026 (serverseitig über Firestore request.time abgesichert!)
@@ -7901,6 +8725,8 @@
     const active = document.activeElement;
     const typing = active && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName);
     if (!typing && ['auth', 'menu', 'leaderboard', 'friends', 'clan', 'shop', 'admin'].includes(state.screen)) {
+      renderApp();
+    } else if (!typing && state.screen === 'editor' && state.editorTab !== 'build') {
       renderApp();
     }
   };

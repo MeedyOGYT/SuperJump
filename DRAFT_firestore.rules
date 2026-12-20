@@ -244,6 +244,33 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function isValidCustomLevel(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'authorUid', 'authorName', 'worldId', 'speed',
+          'lengthTiles', 'items', 'code', 'isPublic', 'sharedWith',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'authorUid', 'authorName', 'worldId', 'speed',
+          'lengthTiles', 'items', 'code', 'isPublic', 'sharedWith',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidString(data.title, 1, 40)
+        && isValidId(data.authorUid)
+        && isValidString(data.authorName, 1, 20)
+        && isBoundedNumber(data.worldId, 1, 5)
+        && isBoundedNumber(data.speed, 260, 620)
+        && isBoundedNumber(data.lengthTiles, 24, 160)
+        && isStringList(data.items, 250)
+        && isValidString(data.code, 4, 16)
+        && data.code.matches('^[A-Z0-9\\-]+$')
+        && data.isPublic is bool
+        && isStringList(data.sharedWith, 25)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
     // --- Collection Rules ---
     match /appState/{docId} {
       allow get: if isVerified() && isValidId(docId);
@@ -473,6 +500,47 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'startAtMs', 'durationMin', 'active', 'stepsJson', 'updatedAt']);
       allow delete: if isAdmin() && isValidId(scheduleId);
+    }
+
+    match /customLevels/{levelId} {
+      allow get: if isVerified() && isValidId(levelId) && (
+        isAdmin() ||
+        existing().authorUid == request.auth.uid ||
+        existing().isPublic == true ||
+        request.auth.uid in existing().sharedWith
+      );
+      allow list: if isAdmin() || (
+        isVerified() && (
+          resource.data.authorUid == request.auth.uid ||
+          resource.data.isPublic == true ||
+          request.auth.uid in resource.data.sharedWith
+        )
+      );
+      allow create: if isNotBannedPlayer()
+        && isValidId(levelId)
+        && isValidCustomLevel(incoming())
+        && incoming().id == levelId
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isVerified()
+        && isValidId(levelId)
+        && isValidCustomLevel(incoming())
+        && incoming().id == existing().id
+        && incoming().authorUid == existing().authorUid
+        && incoming().code == existing().code
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          (
+            isNotBannedPlayer()
+            && existing().authorUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'authorName', 'worldId', 'speed', 'lengthTiles',
+              'items', 'isPublic', 'sharedWith', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerified() && isValidId(levelId) && (isAdmin() || existing().authorUid == request.auth.uid);
     }
   }
 }
