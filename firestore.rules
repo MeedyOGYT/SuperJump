@@ -348,7 +348,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'id', 'skinId', 'name', 'price', 'primary', 'secondary', 'accent',
-          'pattern', 'tier', 'category', 'secret', 'limitedUntilMs',
+          'pattern', 'pixelData', 'tier', 'category', 'secret', 'limitedUntilMs',
           'status', 'releaseVersion', 'publishedAtMs', 'createdBy', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
@@ -361,8 +361,16 @@ service cloud.firestore {
         && (data.pattern in [
           'diamond', 'frame', 'cross', 'eye', 'grid', 'stripes', 'chevron', 'core',
           'rings', 'crown', 'star', 'bolt', 'heart', 'wings', 'santa', 'reindeer',
-          'snowman', 'tree', 'candycane', 'gingerbread', 'secret', 'eve24', 'solid'
+          'snowman', 'tree', 'candycane', 'gingerbread', 'secret', 'eve24', 'solid',
+          'pixel', 'skull', 'fire', 'moon', 'sun', 'atom', 'target', 'hexagon',
+          'spiral', 'robot', 'cat', 'demon', 'alien', 'sword', 'shield', 'music',
+          'prism', 'checker', 'diag', 'circuit', 'snowflake', 'infinity', 'ghost',
+          'ninja', 'glitch', 'comet'
         ])
+        && (!('pixelData' in data) || (
+          isValidStringOrEmpty(data.pixelData, 260)
+          && data.pixelData.matches('^$|^(#[0-9a-fA-F]{6})(,#[0-9a-fA-F]{6}){0,15}\\|[0-9a-f.]{64}$')
+        ))
         && (data.tier in ['Standard', 'Selten', 'Episch', 'Meister', 'Legende', 'Mythic', 'Update', 'Weihnachten', 'Secret'])
         && (data.category in ['update', 'normal', 'christmas'])
         && data.secret is bool
@@ -691,7 +699,7 @@ service cloud.firestore {
         && incoming().createdBy == existing().createdBy
         && incoming().createdAt == existing().createdAt
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'name', 'price', 'primary', 'secondary', 'accent', 'pattern',
+          'name', 'price', 'primary', 'secondary', 'accent', 'pattern', 'pixelData',
           'tier', 'category', 'secret', 'limitedUntilMs', 'status',
           'releaseVersion', 'publishedAtMs', 'updatedAt'
         ]);

@@ -867,6 +867,70 @@
       background: #ef4444; color: #fff; font-weight: 900; font-size: 10px;
       letter-spacing: 0.08em; text-transform: uppercase;
     }
+    .skin-mode-tabs {
+      display: inline-flex; gap: 6px; padding: 4px; border-radius: 12px;
+      background: rgba(6, 9, 18, 0.85); border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+    .skin-mode-tab {
+      padding: 6px 12px; border-radius: 9px; font-size: 11px; font-weight: 900;
+      color: #cbd5e1; background: transparent; border: none; cursor: pointer; transition: 0.14s ease;
+    }
+    .skin-mode-tab.active {
+      background: linear-gradient(135deg, #c026d3, #0891b2); color: #fff;
+      box-shadow: 0 3px 10px rgba(192, 38, 211, 0.35);
+    }
+    .color-swatch-row {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(22px, 1fr)); gap: 5px;
+    }
+    .color-swatch {
+      width: 100%; aspect-ratio: 1 / 1; border-radius: 6px;
+      border: 2px solid rgba(255,255,255,0.2); cursor: pointer; padding: 0;
+      transition: transform 0.1s ease, border-color 0.1s ease;
+    }
+    .color-swatch:hover { transform: scale(1.14); border-color: #fff; }
+    .color-swatch.active { border-color: #fde047; box-shadow: 0 0 0 2px #fde047; transform: scale(1.1); }
+    .pixel-designer-wrap {
+      display: grid; grid-template-columns: 248px 1fr; gap: 14px; align-items: start;
+      padding: 12px; border-radius: 14px; border: 1px solid rgba(232,121,249,0.45);
+      background: rgba(5, 8, 18, 0.85);
+    }
+    @media (max-width: 720px) {
+      .pixel-designer-wrap { grid-template-columns: 1fr; }
+    }
+    .pixel-grid {
+      display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px;
+      width: 240px; height: 240px; padding: 4px; border-radius: 12px;
+      background: #020617; border: 2px solid rgba(232,121,249,0.65);
+      touch-action: none; user-select: none;
+    }
+    .pixel-cell {
+      width: 100%; height: 100%; border-radius: 3px; cursor: crosshair;
+      border: 1px solid rgba(148, 163, 184, 0.18); padding: 0;
+      transition: border-color 0.08s ease;
+    }
+    .pixel-cell:hover { border-color: #fde047; }
+    .pixel-tool-btn {
+      padding: 5px 9px; border-radius: 8px; font-size: 10px; font-weight: 800;
+      border: 1px solid #334155; background: #0f172a; color: #e2e8f0; cursor: pointer;
+    }
+    .pixel-tool-btn.active {
+      border-color: #22d3ee; background: rgba(8, 145, 178, 0.4); color: #fff;
+    }
+    .pattern-chip-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px;
+      max-height: 224px; overflow-y: auto; padding: 6px; border-radius: 12px;
+      background: rgba(5, 8, 18, 0.72); border: 1px solid rgba(148, 163, 184, 0.28);
+    }
+    .pattern-chip {
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 5px 3px; border-radius: 9px; border: 2px solid #1e293b;
+      background: #090f1d; color: #cbd5e1; cursor: pointer; font-size: 9px; font-weight: 700;
+    }
+    .pattern-chip:hover { border-color: #64748b; }
+    .pattern-chip.active {
+      border-color: #e879f9; background: rgba(112, 26, 117, 0.42); color: #fff;
+      box-shadow: 0 0 10px rgba(232, 121, 249, 0.35);
+    }
   </style>
 </head>
 <body>
@@ -1453,6 +1517,7 @@
           secondary: /^#[0-9a-fA-F]{6}$/.test(d.secondary || '') ? d.secondary : '#0F172A',
           accent: /^#[0-9a-fA-F]{6}$/.test(d.accent || '') ? d.accent : '#FDE047',
           pattern: String(d.pattern || 'star'),
+          pixelData: typeof d.pixelData === 'string' && /^$|^(#[0-9a-fA-F]{6})(,#[0-9a-fA-F]{6}){0,15}\|[0-9a-f.]{64}$/.test(d.pixelData) ? d.pixelData : '',
           tier: String(d.tier || 'Update'),
           category: String(d.category || 'update'),
           secret: Boolean(d.secret),
@@ -2287,7 +2352,15 @@
     },
     async adminSaveCustomSkin(input) {
       if (!isAdminFlag || !currentUser) return { ok: false, error: 'Nur der Admin darf Skins erstellen.' };
-      const validPatterns = ['diamond', 'frame', 'cross', 'eye', 'grid', 'stripes', 'chevron', 'core', 'rings', 'crown', 'star', 'bolt', 'heart', 'wings', 'santa', 'reindeer', 'snowman', 'tree', 'candycane', 'gingerbread', 'secret', 'eve24', 'solid'];
+      const validPatterns = [
+        'diamond', 'frame', 'cross', 'eye', 'grid', 'stripes', 'chevron', 'core',
+        'rings', 'crown', 'star', 'bolt', 'heart', 'wings', 'santa', 'reindeer',
+        'snowman', 'tree', 'candycane', 'gingerbread', 'secret', 'eve24', 'solid',
+        'pixel', 'skull', 'fire', 'moon', 'sun', 'atom', 'target', 'hexagon',
+        'spiral', 'robot', 'cat', 'demon', 'alien', 'sword', 'shield', 'music',
+        'prism', 'checker', 'diag', 'circuit', 'snowflake', 'infinity', 'ghost',
+        'ninja', 'glitch', 'comet',
+      ];
       const validTiers = ['Standard', 'Selten', 'Episch', 'Meister', 'Legende', 'Mythic', 'Update', 'Weihnachten', 'Secret'];
       const validCats = ['update', 'normal', 'christmas'];
       const name = String(input.name || '').trim().slice(0, 24);
@@ -2298,6 +2371,8 @@
       const secondary = hex(input.secondary, '#0F172A');
       const accent = hex(input.accent, '#FDE047');
       const pattern = validPatterns.includes(input.pattern) ? input.pattern : 'star';
+      const rawPx = typeof input.pixelData === 'string' ? input.pixelData.trim() : '';
+      const pixelData = (rawPx.length <= 260 && /^$|^(#[0-9a-fA-F]{6})(,#[0-9a-fA-F]{6}){0,15}\|[0-9a-f.]{64}$/.test(rawPx)) ? rawPx : '';
       const tier = validTiers.includes(input.tier) ? input.tier : 'Update';
       const category = validCats.includes(input.category) ? input.category : 'update';
       const secret = Boolean(input.secret);
@@ -2314,7 +2389,7 @@
       }
       const id = existing ? existing.docId : safeId(`skin_${skinId}_${Date.now().toString(36)}`);
       const payload = {
-        name, price, primary, secondary, accent, pattern, tier, category, secret, limitedUntilMs,
+        name, price, primary, secondary, accent, pattern, pixelData, tier, category, secret, limitedUntilMs,
         status: existing ? existing.status : 'draft',
         releaseVersion: existing ? String(existing.releaseVersion || '').slice(0, 20) : '',
         publishedAtMs: existing ? Number(existing.publishedAtMs || 0) : 0,
@@ -2629,23 +2704,151 @@
     { id: 80, name: 'Heiligabend-Stern', price: 0, primary: '#0F172A', secondary: '#991B1B', accent: '#FDE047', pattern: 'eve24', tier: 'Heiligabend 2026', category: 'christmas', exclusiveEve24: true },
   ];
   const SKIN_PATTERNS = [
-    ['star', '★ Stern'], ['bolt', '⚡ Blitz'], ['crown', '♛ Krone'], ['wings', '🪽 Flügel'],
-    ['heart', '❤ Herz'], ['diamond', '◆ Diamant'], ['core', '● Kern'], ['rings', '◎ Ringe'],
-    ['eye', '◉ Auge'], ['chevron', '⌃ Pfeil'], ['frame', '▢ Rahmen'], ['cross', '✚ Kreuz'],
-    ['grid', '▦ Gitter'], ['stripes', '▤ Streifen'], ['solid', '■ Clean'],
-    ['secret', '✦ Secret-Portal'], ['eve24', '🌟 Heiligabend'],
+    ['pixel', '🖌 Selbst gemalt'],
+    ['skull', '☠ Totenkopf'], ['demon', '😈 Dämon'], ['robot', '🤖 Roboter'], ['cat', '🐱 Katze'],
+    ['alien', '👽 Alien'], ['ghost', '👻 Geist'], ['ninja', '🥷 Ninja'], ['fire', '🔥 Flamme'],
+    ['sword', '⚔ Schwert'], ['shield', '🛡 Schild'], ['star', '★ Stern'], ['bolt', '⚡ Blitz'],
+    ['crown', '♛ Krone'], ['wings', '🪽 Flügel'], ['heart', '❤ Herz'], ['diamond', '◆ Diamant'],
+    ['moon', '🌙 Mond'], ['sun', '☀ Sonne'], ['atom', '⚛ Atom'], ['comet', '☄ Komet'],
+    ['hexagon', '⬡ Hexagon'], ['spiral', '🌀 Spirale'], ['target', '◎ Ziel'], ['prism', '△ Prisma'],
+    ['infinity', '∞ Unendlich'], ['music', '♪ Musik'], ['snowflake', '❄ Flocke'], ['circuit', '⌘ Cyber'],
+    ['glitch', '▓ Glitch'], ['checker', '🏁 Schach'], ['diag', '⟋ Diagonal'],
+    ['core', '● Kern'], ['rings', '◎ Ringe'], ['eye', '◉ Auge'], ['chevron', '⌃ Pfeil'],
+    ['frame', '▢ Rahmen'], ['cross', '✚ Kreuz'], ['grid', '▦ Gitter'], ['stripes', '▤ Streifen'],
+    ['solid', '■ Clean'], ['secret', '✦ Secret'], ['eve24', '🌟 Heiligabend'],
     ['santa', '🎅 Nikolaus'], ['reindeer', '🦌 Rentier'], ['snowman', '☃ Schneemann'],
-    ['tree', '🎄 Tannenbaum'], ['candycane', '🍬 Zuckerstange'], ['gingerbread', '🍪 Lebkuchen'],
+    ['tree', '🎄 Baum'], ['candycane', '🍬 Zuckerstange'], ['gingerbread', '🍪 Lebkuchen'],
+  ];
+  const SKIN_COLORS = [
+    '#FFFFFF', '#E2E8F0', '#94A3B8', '#475569', '#1E293B', '#090D16', '#000000',
+    '#EF4444', '#DC2626', '#F43F5E', '#FB7185', '#EC4899', '#E879F9', '#A855F7',
+    '#7C3AED', '#6366F1', '#3B82F6', '#0EA5E9', '#38BDF8', '#22D3EE', '#67E8F9',
+    '#14B8A6', '#10B981', '#34D399', '#84CC16', '#A3E635', '#FDE047', '#FACC15',
+    '#F59E0B', '#FB923C', '#F97316', '#92400E',
   ];
   const SKIN_TIERS = ['Update', 'Standard', 'Selten', 'Episch', 'Meister', 'Legende', 'Mythic', 'Weihnachten', 'Secret'];
   const SKIN_PRESETS = [
     { label: '⚡ Cyber', primary: '#06B6D4', secondary: '#090D16', accent: '#FDE047', pattern: 'bolt', tier: 'Episch' },
     { label: '👑 Gold', primary: '#F59E0B', secondary: '#09090B', accent: '#FFFBEB', pattern: 'crown', tier: 'Legende' },
-    { label: '🔥 Lava', primary: '#EF4444', secondary: '#270A0A', accent: '#FACC15', pattern: 'core', tier: 'Meister' },
-    { label: '❄ Frost', primary: '#67E8F9', secondary: '#082F49', accent: '#FFFFFF', pattern: 'star', tier: 'Episch' },
+    { label: '🔥 Lava', primary: '#EF4444', secondary: '#270A0A', accent: '#FACC15', pattern: 'fire', tier: 'Meister' },
+    { label: '❄ Frost', primary: '#67E8F9', secondary: '#082F49', accent: '#FFFFFF', pattern: 'snowflake', tier: 'Episch' },
     { label: '🌌 Galaxis', primary: '#7C3AED', secondary: '#050814', accent: '#F472B6', pattern: 'wings', tier: 'Mythic' },
     { label: '💎 Smaragd', primary: '#10B981', secondary: '#022C22', accent: '#FEF08A', pattern: 'diamond', tier: 'Meister' },
+    { label: '😈 Dämon', primary: '#DC2626', secondary: '#09090B', accent: '#FDE047', pattern: 'demon', tier: 'Mythic' },
+    { label: '☠ Skull', primary: '#1E293B', secondary: '#020617', accent: '#F8FAFC', pattern: 'skull', tier: 'Legende' },
+    { label: '🥷 Ninja', primary: '#0F172A', secondary: '#000000', accent: '#EF4444', pattern: 'ninja', tier: 'Episch' },
+    { label: '🤖 Robo', primary: '#475569', secondary: '#0F172A', accent: '#22D3EE', pattern: 'robot', tier: 'Selten' },
+    { label: '🐱 Katze', primary: '#FB7185', secondary: '#4C0519', accent: '#FFFBEB', pattern: 'cat', tier: 'Episch' },
+    { label: '👽 Alien', primary: '#84CC16', secondary: '#1A2E05', accent: '#000000', pattern: 'alien', tier: 'Selten' },
+    { label: '👻 Geist', primary: '#E2E8F0', secondary: '#334155', accent: '#0F172A', pattern: 'ghost', tier: 'Episch' },
+    { label: '▓ Glitch', primary: '#090D16', secondary: '#EC4899', accent: '#22D3EE', pattern: 'glitch', tier: 'Legende' },
+    { label: '⚛ Atom', primary: '#0EA5E9', secondary: '#082F49', accent: '#A3E635', pattern: 'atom', tier: 'Meister' },
+    { label: '🌙 Blutmond', primary: '#4C0519', secondary: '#09090B', accent: '#FB7185', pattern: 'moon', tier: 'Legende' },
+    { label: '☀ Solar', primary: '#F97316', secondary: '#431407', accent: '#FEF08A', pattern: 'sun', tier: 'Meister' },
+    { label: '⚔ Klinge', primary: '#6366F1', secondary: '#0F172A', accent: '#E0F2FE', pattern: 'sword', tier: 'Legende' },
   ];
+  const PIXEL_TEMPLATES = {
+    empty: () => Array(64).fill(''),
+    smiley: () => [
+      '','','','','','','','',
+      '','#000000','#000000','','','#000000','#000000','',
+      '','#000000','#FFFFFF','','','#000000','#FFFFFF','',
+      '','','','','','','','',
+      '','#000000','','','','','#000000','',
+      '','','#000000','#000000','#000000','#000000','','',
+      '','','','','','','','',
+      '','','','','','','','',
+    ],
+    skull: () => [
+      '','','#FFFFFF','#FFFFFF','#FFFFFF','#FFFFFF','','',
+      '','#FFFFFF','#FFFFFF','#FFFFFF','#FFFFFF','#FFFFFF','#FFFFFF','',
+      '','#FFFFFF','#000000','#000000','#FFFFFF','#000000','#000000','#FFFFFF',
+      '','#FFFFFF','#000000','#000000','#FFFFFF','#000000','#000000','#FFFFFF',
+      '','','#FFFFFF','#FFFFFF','#000000','#FFFFFF','#FFFFFF','',
+      '','','#FFFFFF','#FFFFFF','#FFFFFF','#FFFFFF','#FFFFFF','',
+      '','','#FFFFFF','#000000','#FFFFFF','#000000','#FFFFFF','',
+      '','','','','','','','',
+    ],
+    heart: () => [
+      '','','','','','','','',
+      '','#EF4444','#EF4444','','','#EF4444','#EF4444','',
+      '#EF4444','#FB7185','#EF4444','#EF4444','#EF4444','#EF4444','#EF4444','#EF4444',
+      '#EF4444','#EF4444','#EF4444','#EF4444','#EF4444','#EF4444','#EF4444','#EF4444',
+      '','#EF4444','#EF4444','#EF4444','#EF4444','#EF4444','#EF4444','',
+      '','','#EF4444','#EF4444','#EF4444','#EF4444','','',
+      '','','','#EF4444','#EF4444','','','',
+      '','','','','','','','',
+    ],
+    invader: () => [
+      '','','#34D399','','','','#34D399','',
+      '','','','#34D399','#34D399','','','',
+      '','','#34D399','#34D399','#34D399','#34D399','','',
+      '','#34D399','#090D16','#34D399','#34D399','#090D16','#34D399','',
+      '#34D399','#34D399','#34D399','#34D399','#34D399','#34D399','#34D399','#34D399',
+      '#34D399','','#34D399','#34D399','#34D399','#34D399','','#34D399',
+      '#34D399','','#34D399','','','#34D399','','#34D399',
+      '','','','#34D399','#34D399','','','',
+    ],
+    bolt: () => [
+      '','','','','#FDE047','#FDE047','','',
+      '','','','#FDE047','#FDE047','','','',
+      '','','#FDE047','#FDE047','','','','',
+      '','#FDE047','#FDE047','#FDE047','#FDE047','#FDE047','#FDE047','',
+      '','','','','#FDE047','#FDE047','','',
+      '','','','#FDE047','#FDE047','','','',
+      '','','#FDE047','#FDE047','','','','',
+      '','','#FDE047','','','','','',
+    ],
+    sword: () => [
+      '','','','','','','#E2E8F0','#FFFFFF',
+      '','','','','','#E2E8F0','#FFFFFF','#E2E8F0',
+      '','','','','#E2E8F0','#FFFFFF','#E2E8F0','',
+      '','','#F59E0B','#E2E8F0','#FFFFFF','#E2E8F0','','',
+      '','','#F59E0B','#F59E0B','#E2E8F0','','','',
+      '','','#92400E','#F59E0B','#F59E0B','','','',
+      '','#92400E','#FDE047','','','','','',
+      '#F59E0B','#F59E0B','','','','','','',
+    ],
+  };
+  function decodePixelData(pixelData) {
+    if (typeof pixelData !== 'string' || !pixelData.includes('|')) return Array(64).fill('');
+    const [palStr, gridStr] = pixelData.split('|');
+    if (!palStr || !gridStr || gridStr.length !== 64) return Array(64).fill('');
+    const pal = palStr.split(',').map((h) => /^#[0-9a-fA-F]{6}$/.test(h) ? h.toUpperCase() : '');
+    const out = Array(64).fill('');
+    for (let i = 0; i < 64; i++) {
+      const ch = gridStr[i];
+      if (ch === '.') continue;
+      const idx = parseInt(ch, 16);
+      if (idx >= 0 && idx < pal.length && pal[idx]) out[i] = pal[idx];
+    }
+    return out;
+  }
+  function encodePixelData(grid) {
+    if (!Array.isArray(grid) || grid.length !== 64) return '';
+    const pal = [];
+    const idxMap = new Map();
+    let cells = '';
+    for (let i = 0; i < 64; i++) {
+      const raw = typeof grid[i] === 'string' && /^#[0-9a-fA-F]{6}$/.test(grid[i]) ? grid[i].toUpperCase() : '';
+      if (!raw) { cells += '.'; continue; }
+      let idx = idxMap.get(raw);
+      if (idx === undefined) {
+        if (pal.length >= 16) {
+          // Fallback to last color if palette limit (16) is hit
+          idx = 15;
+        } else {
+          idx = pal.length;
+          pal.push(raw);
+          idxMap.set(raw, idx);
+        }
+      }
+      cells += idx.toString(16);
+    }
+    if (!pal.length) return '';
+    const encoded = `${pal.join(',')}|${cells}`;
+    return encoded.length <= 260 ? encoded : '';
+  }
   const getCustomSkinsAll = () => (loadDb().customSkins || []);
   const getPublishedCustomSkins = () => getCustomSkinsAll().filter((s) => s.status === 'published');
   const getDraftCustomSkins = () => getCustomSkinsAll().filter((s) => s.status === 'draft');
@@ -4809,13 +5012,101 @@
       case 'eve24':
         inner = `<circle cx="24" cy="24" r="16" fill="none" stroke="#FDE047" stroke-width="2" opacity="0.7"/><polygon points="24,5 27.5,19.5 42,24 27.5,28.5 24,43 20.5,28.5 6,24 20.5,19.5" fill="#FDE047" stroke="#991B1B" stroke-width="1.2"/><polygon points="24,11 30,18 37,11 30,24 37,37 24,30 11,37 18,24 11,11 24,18" fill="#FEF08A" opacity="0.5"/><circle cx="24" cy="24" r="4.5" fill="#EF4444" stroke="#FFFFFF" stroke-width="1.5"/><circle cx="11" cy="11" r="2" fill="#BAE6FD"/><circle cx="37" cy="11" r="2" fill="#BAE6FD"/><circle cx="11" cy="37" r="2" fill="#BAE6FD"/><circle cx="37" cy="37" r="2" fill="#BAE6FD"/>`;
         break;
+      case 'pixel': {
+        const px = decodePixelData(skin.pixelData || '');
+        const step = 40 / 8;
+        let rects = '';
+        for (let i = 0; i < 64; i++) {
+          if (!px[i]) continue;
+          const x = 4 + (i % 8) * step;
+          const y = 4 + Math.floor(i / 8) * step;
+          rects += `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${(step + 0.12).toFixed(2)}" height="${(step + 0.12).toFixed(2)}" fill="${px[i]}"/>`;
+        }
+        inner = rects || `<text x="24" y="29" text-anchor="middle" fill="${skin.accent}" font-size="14" font-weight="900">8×8</text>`;
+        break;
+      }
+      case 'skull':
+        inner = `<rect x="11" y="10" width="26" height="20" rx="8" fill="${skin.accent}"/><rect x="16" y="27" width="16" height="11" rx="2" fill="${skin.accent}"/><circle cx="18.5" cy="20" r="4" fill="${skin.secondary}"/><circle cx="29.5" cy="20" r="4" fill="${skin.secondary}"/><polygon points="24,23 21,28 27,28" fill="${skin.secondary}"/><rect x="19" y="32" width="2.2" height="6" fill="${skin.secondary}"/><rect x="26.8" y="32" width="2.2" height="6" fill="${skin.secondary}"/>`;
+        break;
+      case 'fire':
+        inner = `<path d="M24,6 C31,15 38,20 35,31 C33,37 29,40 24,40 C19,40 15,37 13,31 C10,21 18,16 20,10 C21,14 23,14 24,6 Z" fill="${skin.accent}" stroke="${skin.secondary}" stroke-width="1.5"/><path d="M24,18 C28,24 31,27 29,33 C28,36 26,38 24,38 C22,38 20,36 19,33 C17,27 21,24 24,18 Z" fill="#FFFFFF" opacity="0.65"/>`;
+        break;
+      case 'moon':
+        inner = `<path d="M29,10 A14,14 0 1,0 38,31 A11,11 0 1,1 29,10 Z" fill="${skin.accent}"/><circle cx="33" cy="14" r="2.2" fill="${skin.accent}"/><circle cx="37" cy="21" r="1.4" fill="${skin.accent}"/>`;
+        break;
+      case 'sun':
+        inner = `<circle cx="24" cy="24" r="9" fill="${skin.accent}"/><g stroke="${skin.accent}" stroke-width="3" stroke-linecap="round"><line x1="24" y1="6" x2="24" y2="11"/><line x1="24" y1="37" x2="24" y2="42"/><line x1="6" y1="24" x2="11" y2="24"/><line x1="37" y1="24" x2="42" y2="24"/><line x1="11.5" y1="11.5" x2="15" y2="15"/><line x1="33" y1="33" x2="36.5" y2="36.5"/><line x1="36.5" y1="11.5" x2="33" y2="15"/><line x1="15" y1="33" x2="11.5" y2="36.5"/></g>`;
+        break;
+      case 'atom':
+        inner = `<ellipse cx="24" cy="24" rx="16" ry="6.5" fill="none" stroke="${skin.accent}" stroke-width="2.2"/><ellipse cx="24" cy="24" rx="16" ry="6.5" fill="none" stroke="${skin.accent}" stroke-width="2.2" transform="rotate(60 24 24)"/><ellipse cx="24" cy="24" rx="16" ry="6.5" fill="none" stroke="${skin.accent}" stroke-width="2.2" transform="rotate(120 24 24)"/><circle cx="24" cy="24" r="4" fill="#FFFFFF"/>`;
+        break;
+      case 'target':
+        inner = `<circle cx="24" cy="24" r="14" fill="none" stroke="${skin.accent}" stroke-width="3"/><circle cx="24" cy="24" r="8" fill="none" stroke="${skin.accent}" stroke-width="2.5"/><circle cx="24" cy="24" r="3.4" fill="#EF4444"/><line x1="24" y1="5" x2="24" y2="12" stroke="${skin.accent}" stroke-width="2"/><line x1="24" y1="36" x2="24" y2="43" stroke="${skin.accent}" stroke-width="2"/><line x1="5" y1="24" x2="12" y2="24" stroke="${skin.accent}" stroke-width="2"/><line x1="36" y1="24" x2="43" y2="24" stroke="${skin.accent}" stroke-width="2"/>`;
+        break;
+      case 'hexagon':
+        inner = `<polygon points="24,8 38,16 38,32 24,40 10,32 10,16" fill="none" stroke="${skin.accent}" stroke-width="3.5"/><polygon points="24,15 32,19.5 32,28.5 24,33 16,28.5 16,19.5" fill="${skin.accent}" opacity="0.85"/>`;
+        break;
+      case 'spiral':
+        inner = `<path d="M24,24 C24,20 29,20 29,24 C29,30 19,30 19,23 C19,15 34,15 34,25 C34,36 14,36 14,22 C14,10 38,10 39,24" fill="none" stroke="${skin.accent}" stroke-width="3" stroke-linecap="round"/>`;
+        break;
+      case 'robot':
+        inner = `<line x1="24" y1="6" x2="24" y2="12" stroke="${skin.accent}" stroke-width="2.5"/><circle cx="24" cy="6" r="2.5" fill="#EF4444"/><rect x="10" y="13" width="28" height="10" rx="3" fill="${skin.secondary}"/><circle cx="17.5" cy="18" r="3.4" fill="${skin.accent}"/><circle cx="30.5" cy="18" r="3.4" fill="${skin.accent}"/><rect x="12" y="29" width="24" height="8" rx="2" fill="${skin.secondary}"/><rect x="15" y="31" width="4" height="4" fill="${skin.accent}"/><rect x="22" y="31" width="4" height="4" fill="${skin.accent}"/><rect x="29" y="31" width="4" height="4" fill="${skin.accent}"/>`;
+        break;
+      case 'cat':
+        inner = `<polygon points="9,19 10,6 20,15" fill="${skin.accent}"/><polygon points="39,19 38,6 28,15" fill="${skin.accent}"/><ellipse cx="16.5" cy="23" rx="3.2" ry="4" fill="${skin.secondary}"/><ellipse cx="31.5" cy="23" rx="3.2" ry="4" fill="${skin.secondary}"/><polygon points="24,27 21,31 27,31" fill="${skin.accent}"/><path d="M18,34 Q24,39 30,34" fill="none" stroke="${skin.secondary}" stroke-width="2.2" stroke-linecap="round"/><line x1="6" y1="28" x2="14" y2="29" stroke="${skin.accent}" stroke-width="1.6"/><line x1="34" y1="29" x2="42" y2="28" stroke="${skin.accent}" stroke-width="1.6"/>`;
+        break;
+      case 'demon':
+        inner = `<polygon points="9,17 6,6 19,14" fill="${skin.accent}"/><polygon points="39,17 42,6 29,14" fill="${skin.accent}"/><polygon points="10,18 21,23 11,26" fill="${skin.accent}"/><polygon points="38,18 27,23 37,26" fill="${skin.accent}"/><polygon points="11,31 15,38 19,32 24,38 29,32 33,38 37,31 32,33 24,30 16,33" fill="${skin.accent}"/>`;
+        break;
+      case 'alien':
+        inner = `<ellipse cx="16.5" cy="22" rx="5.5" ry="7.5" transform="rotate(-22 16.5 22)" fill="${skin.accent}"/><ellipse cx="31.5" cy="22" rx="5.5" ry="7.5" transform="rotate(22 31.5 22)" fill="${skin.accent}"/><circle cx="15" cy="19" r="1.5" fill="#FFFFFF" opacity="0.7"/><circle cx="30" cy="19" r="1.5" fill="#FFFFFF" opacity="0.7"/><rect x="20" y="34" width="8" height="2.4" rx="1.2" fill="${skin.accent}"/>`;
+        break;
+      case 'sword':
+        inner = `<polygon points="24,6 28,12 27,29 21,29 20,12" fill="${skin.accent}" stroke="${skin.secondary}" stroke-width="1.4"/><rect x="13" y="28" width="22" height="4.5" rx="2" fill="${skin.secondary}" stroke="${skin.accent}" stroke-width="1.2"/><rect x="21.5" y="32" width="5" height="8" fill="${skin.accent}"/><circle cx="24" cy="40.5" r="2.8" fill="${skin.accent}"/>`;
+        break;
+      case 'shield':
+        inner = `<path d="M24,7 L38,12 L36,27 C34,34 29,38 24,41 C19,38 14,34 12,27 L10,12 Z" fill="${skin.secondary}" stroke="${skin.accent}" stroke-width="3"/><polygon points="24,14 29,24 24,33 19,24" fill="${skin.accent}"/>`;
+        break;
+      case 'music':
+        inner = `<ellipse cx="17" cy="34" rx="5.5" ry="4.2" fill="${skin.accent}"/><ellipse cx="32" cy="30" rx="5.5" ry="4.2" fill="${skin.accent}"/><rect x="20.5" y="13" width="3.2" height="21" fill="${skin.accent}"/><rect x="35.5" y="9" width="3.2" height="21" fill="${skin.accent}"/><polygon points="20.5,13 38.7,9 38.7,14 20.5,18" fill="${skin.accent}"/>`;
+        break;
+      case 'prism':
+        inner = `<polygon points="24,9 40,36 8,36" fill="none" stroke="${skin.accent}" stroke-width="3.5" stroke-linejoin="round"/><polygon points="24,17 32,32 16,32" fill="${skin.accent}" opacity="0.55"/>`;
+        break;
+      case 'checker':
+        inner = `<g fill="${skin.accent}"><rect x="4" y="4" width="10" height="10"/><rect x="24" y="4" width="10" height="10"/><rect x="14" y="14" width="10" height="10"/><rect x="34" y="14" width="10" height="10"/><rect x="4" y="24" width="10" height="10"/><rect x="24" y="24" width="10" height="10"/><rect x="14" y="34" width="10" height="10"/><rect x="34" y="34" width="10" height="10"/></g>`;
+        break;
+      case 'diag':
+        inner = `<polygon points="4,16 16,4 24,4 4,24" fill="${skin.accent}"/><polygon points="4,32 32,4 40,4 4,40" fill="${skin.accent}"/><polygon points="16,44 44,16 44,24 24,44" fill="${skin.accent}"/><polygon points="32,44 44,32 44,40 40,44" fill="${skin.accent}"/>`;
+        break;
+      case 'circuit':
+        inner = `<g stroke="${skin.accent}" stroke-width="2.4" fill="none"><polyline points="6,14 16,14 20,20 28,20"/><polyline points="42,14 34,14 30,20"/><polyline points="6,34 15,34 20,28 30,28 34,34 42,34"/><line x1="24" y1="7" x2="24" y2="20"/><line x1="24" y1="28" x2="24" y2="41"/></g><circle cx="24" cy="24" r="4" fill="${skin.accent}"/><circle cx="16" cy="14" r="2.2" fill="#FFFFFF"/><circle cx="34" cy="34" r="2.2" fill="#FFFFFF"/>`;
+        break;
+      case 'snowflake':
+        inner = `<g stroke="${skin.accent}" stroke-width="2.8" stroke-linecap="round"><line x1="24" y1="7" x2="24" y2="41"/><line x1="9" y1="15.5" x2="39" y2="32.5"/><line x1="39" y1="15.5" x2="9" y2="32.5"/><polyline points="20,11 24,15 28,11" fill="none"/><polyline points="20,37 24,33 28,37" fill="none"/></g><circle cx="24" cy="24" r="4" fill="#FFFFFF"/>`;
+        break;
+      case 'infinity':
+        inner = `<path d="M16,24 C16,17 9,17 9,24 C9,31 16,31 24,24 C32,17 39,17 39,24 C39,31 32,31 24,24" fill="none" stroke="${skin.accent}" stroke-width="4" stroke-linecap="round"/>`;
+        break;
+      case 'ghost':
+        inner = `<path d="M12,38 L12,21 A12,12 0 0,1 36,21 L36,38 L30,33 L24,38 L18,33 Z" fill="${skin.accent}"/><circle cx="19" cy="21" r="3" fill="${skin.secondary}"/><circle cx="29" cy="21" r="3" fill="${skin.secondary}"/>`;
+        break;
+      case 'ninja':
+        inner = `<rect x="4" y="13" width="40" height="10" fill="${skin.accent}"/><polygon points="40,18 46,12 45,20" fill="${skin.accent}"/><rect x="8" y="17" width="32" height="9" rx="2" fill="${skin.secondary}"/><rect x="13" y="20" width="8" height="3.5" fill="#FFFFFF"/><rect x="27" y="20" width="8" height="3.5" fill="#FFFFFF"/>`;
+        break;
+      case 'glitch':
+        inner = `<rect x="6" y="10" width="24" height="5" fill="${skin.accent}"/><rect x="16" y="16" width="26" height="4" fill="${skin.secondary}"/><rect x="10" y="22" width="14" height="6" fill="#FFFFFF"/><rect x="26" y="24" width="15" height="5" fill="${skin.accent}"/><rect x="8" y="32" width="28" height="4" fill="${skin.secondary}"/><rect x="22" y="36" width="18" height="4" fill="${skin.accent}"/>`;
+        break;
+      case 'comet':
+        inner = `<polygon points="8,36 27,15 33,21 12,40" fill="${skin.accent}" opacity="0.55"/><circle cx="32" cy="17" r="7.5" fill="${skin.accent}"/><circle cx="32" cy="17" r="3.8" fill="#FFFFFF"/><circle cx="12" cy="14" r="1.8" fill="#FFFFFF"/><circle cx="18" cy="11" r="1.2" fill="${skin.accent}"/>`;
+        break;
       default:
         inner = `<rect x="15" y="15" width="18" height="18" rx="2" fill="${skin.accent}"/>`;
     }
     return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-label="Skin ${esc(skin.name)}"><rect x="2" y="2" width="44" height="44" rx="5" fill="${skin.primary}" stroke="${skin.secondary}" stroke-width="3"/><rect x="7" y="7" width="34" height="34" rx="2" fill="${skin.secondary}" opacity="0.22"/>${inner}</svg>`;
   }
 
-  function drawSkinCube(ctx, size, primary, secondary, accent, pattern) {
+  function drawSkinCube(ctx, size, primary, secondary, accent, pattern, pixelData = '') {
     const h = size / 2, k = size / 44;
     ctx.fillStyle = primary; ctx.strokeStyle = secondary; ctx.lineWidth = 3 * k;
     ctx.fillRect(-h, -h, size, size);
@@ -4927,6 +5218,148 @@
       [[-12, -12], [12, -12], [-12, 12], [12, 12]].forEach(([x, y]) => {
         ctx.beginPath(); ctx.arc(x * k, y * k, 1.8 * k, 0, Math.PI * 2); ctx.fill();
       });
+    } else if (pattern === 'pixel') {
+      const px = decodePixelData(pixelData);
+      const cell = (size - 6 * k) / 8;
+      for (let i = 0; i < 64; i++) {
+        if (!px[i]) continue;
+        ctx.fillStyle = px[i];
+        ctx.fillRect(-h + 3 * k + (i % 8) * cell, -h + 3 * k + Math.floor(i / 8) * cell, cell + 0.5, cell + 0.5);
+      }
+    } else if (pattern === 'skull') {
+      ctx.beginPath(); ctx.arc(0, -3 * k, 11 * k, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(-7 * k, 4 * k, 14 * k, 9 * k);
+      ctx.fillStyle = secondary;
+      ctx.beginPath(); ctx.arc(-5 * k, -3 * k, 3.6 * k, 0, Math.PI * 2); ctx.arc(5 * k, -3 * k, 3.6 * k, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(-4 * k, 8 * k, 2 * k, 5 * k); ctx.fillRect(2 * k, 8 * k, 2 * k, 5 * k);
+    } else if (pattern === 'fire') {
+      ctx.beginPath(); ctx.moveTo(0, -16 * k); ctx.quadraticCurveTo(14 * k, -2 * k, 10 * k, 10 * k);
+      ctx.quadraticCurveTo(0, 17 * k, -10 * k, 10 * k); ctx.quadraticCurveTo(-14 * k, -2 * k, 0, -16 * k); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.arc(0, 6 * k, 5 * k, 0, Math.PI * 2); ctx.fill();
+    } else if (pattern === 'moon') {
+      ctx.beginPath(); ctx.arc(2 * k, 0, 12 * k, 0.4, Math.PI * 1.75); ctx.quadraticCurveTo(0, 0, 13 * k, 5 * k); ctx.fill();
+      ctx.beginPath(); ctx.arc(9 * k, -9 * k, 2 * k, 0, Math.PI * 2); ctx.fill();
+    } else if (pattern === 'sun') {
+      ctx.beginPath(); ctx.arc(0, 0, 8 * k, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 2.6 * k;
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        ctx.beginPath(); ctx.moveTo(Math.cos(a) * 11 * k, Math.sin(a) * 11 * k); ctx.lineTo(Math.cos(a) * 16 * k, Math.sin(a) * 16 * k); ctx.stroke();
+      }
+    } else if (pattern === 'atom') {
+      ctx.lineWidth = 2 * k;
+      for (let i = 0; i < 3; i++) {
+        ctx.save(); ctx.rotate((i * Math.PI) / 3);
+        ctx.beginPath(); ctx.ellipse(0, 0, 15 * k, 6 * k, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(0, 0, 3.6 * k, 0, Math.PI * 2); ctx.fill();
+    } else if (pattern === 'target') {
+      ctx.lineWidth = 2.6 * k;
+      ctx.beginPath(); ctx.arc(0, 0, 13 * k, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 7.5 * k, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#EF4444'; ctx.beginPath(); ctx.arc(0, 0, 3.2 * k, 0, Math.PI * 2); ctx.fill();
+    } else if (pattern === 'hexagon') {
+      ctx.lineWidth = 3 * k;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / 3;
+        const x = Math.cos(a) * 14 * k, y = Math.sin(a) * 14 * k;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath(); ctx.stroke();
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / 3;
+        const x = Math.cos(a) * 7.5 * k, y = Math.sin(a) * 7.5 * k;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.closePath(); ctx.fill();
+    } else if (pattern === 'spiral') {
+      ctx.lineWidth = 2.6 * k; ctx.beginPath();
+      for (let t = 0; t < 3.6 * Math.PI; t += 0.25) {
+        const r = (t / (3.6 * Math.PI)) * 14 * k;
+        const x = Math.cos(t) * r, y = Math.sin(t) * r;
+        if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    } else if (pattern === 'robot') {
+      ctx.fillStyle = secondary; ctx.fillRect(-13 * k, -10 * k, 26 * k, 9 * k); ctx.fillRect(-11 * k, 5 * k, 22 * k, 7 * k);
+      ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(-6 * k, -5.5 * k, 3 * k, 0, Math.PI * 2); ctx.arc(6 * k, -5.5 * k, 3 * k, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(-8 * k, 7 * k, 4 * k, 3.5 * k); ctx.fillRect(-2 * k, 7 * k, 4 * k, 3.5 * k); ctx.fillRect(4 * k, 7 * k, 4 * k, 3.5 * k);
+    } else if (pattern === 'cat') {
+      ctx.beginPath(); ctx.moveTo(-14 * k, -5 * k); ctx.lineTo(-13 * k, -16 * k); ctx.lineTo(-4 * k, -8 * k); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(14 * k, -5 * k); ctx.lineTo(13 * k, -16 * k); ctx.lineTo(4 * k, -8 * k); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = secondary; ctx.fillRect(-10 * k, -4 * k, 6 * k, 7 * k); ctx.fillRect(4 * k, -4 * k, 6 * k, 7 * k);
+      ctx.fillStyle = accent; ctx.beginPath(); ctx.moveTo(0, 4 * k); ctx.lineTo(-3 * k, 8 * k); ctx.lineTo(3 * k, 8 * k); ctx.closePath(); ctx.fill();
+    } else if (pattern === 'demon') {
+      ctx.beginPath(); ctx.moveTo(-14 * k, -6 * k); ctx.lineTo(-17 * k, -16 * k); ctx.lineTo(-5 * k, -9 * k); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(14 * k, -6 * k); ctx.lineTo(17 * k, -16 * k); ctx.lineTo(5 * k, -9 * k); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-12 * k, -4 * k); ctx.lineTo(-2 * k, 1 * k); ctx.lineTo(-11 * k, 3 * k); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(12 * k, -4 * k); ctx.lineTo(2 * k, 1 * k); ctx.lineTo(11 * k, 3 * k); ctx.closePath(); ctx.fill();
+      ctx.fillRect(-10 * k, 8 * k, 20 * k, 4.5 * k);
+    } else if (pattern === 'alien') {
+      ctx.save(); ctx.translate(-7 * k, -2 * k); ctx.rotate(-0.35); ctx.beginPath(); ctx.ellipse(0, 0, 5 * k, 7 * k, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      ctx.save(); ctx.translate(7 * k, -2 * k); ctx.rotate(0.35); ctx.beginPath(); ctx.ellipse(0, 0, 5 * k, 7 * k, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      ctx.fillRect(-4 * k, 9 * k, 8 * k, 2.5 * k);
+    } else if (pattern === 'sword') {
+      ctx.beginPath(); ctx.moveTo(0, -16 * k); ctx.lineTo(3.5 * k, -10 * k); ctx.lineTo(2.8 * k, 6 * k); ctx.lineTo(-2.8 * k, 6 * k); ctx.lineTo(-3.5 * k, -10 * k); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = secondary; ctx.fillRect(-10 * k, 5 * k, 20 * k, 4 * k);
+      ctx.fillStyle = accent; ctx.fillRect(-2.5 * k, 9 * k, 5 * k, 7 * k);
+    } else if (pattern === 'shield') {
+      ctx.fillStyle = secondary; ctx.strokeStyle = accent; ctx.lineWidth = 2.8 * k;
+      ctx.beginPath(); ctx.moveTo(0, -15 * k); ctx.lineTo(13 * k, -10 * k); ctx.lineTo(11 * k, 4 * k); ctx.lineTo(0, 15 * k); ctx.lineTo(-11 * k, 4 * k); ctx.lineTo(-13 * k, -10 * k); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = accent; ctx.beginPath(); ctx.moveTo(0, -8 * k); ctx.lineTo(5 * k, 0); ctx.lineTo(0, 8 * k); ctx.lineTo(-5 * k, 0); ctx.closePath(); ctx.fill();
+    } else if (pattern === 'music') {
+      ctx.beginPath(); ctx.arc(-6 * k, 9 * k, 4.5 * k, 0, Math.PI * 2); ctx.arc(8 * k, 5 * k, 4.5 * k, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(-3 * k, -10 * k, 3 * k, 19 * k); ctx.fillRect(10.5 * k, -14 * k, 3 * k, 19 * k);
+      ctx.fillRect(-3 * k, -12 * k, 16.5 * k, 4 * k);
+    } else if (pattern === 'prism') {
+      ctx.lineWidth = 3 * k;
+      ctx.beginPath(); ctx.moveTo(0, -14 * k); ctx.lineTo(14 * k, 11 * k); ctx.lineTo(-14 * k, 11 * k); ctx.closePath(); ctx.stroke();
+      ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.moveTo(0, -6 * k); ctx.lineTo(7 * k, 8 * k); ctx.lineTo(-7 * k, 8 * k); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+    } else if (pattern === 'checker') {
+      const c = (size - 6 * k) / 4;
+      for (let r = 0; r < 4; r++) for (let col = 0; col < 4; col++) if ((r + col) % 2 === 0) ctx.fillRect(-h + 3 * k + col * c, -h + 3 * k + r * c, c, c);
+    } else if (pattern === 'diag') {
+      ctx.save(); ctx.beginPath(); ctx.rect(-h + 3 * k, -h + 3 * k, size - 6 * k, size - 6 * k); ctx.clip();
+      ctx.lineWidth = 6 * k;
+      for (let d = -size; d <= size; d += 14 * k) { ctx.beginPath(); ctx.moveTo(d, h); ctx.lineTo(d + size, -h); ctx.stroke(); }
+      ctx.restore();
+    } else if (pattern === 'circuit') {
+      ctx.lineWidth = 2.2 * k;
+      ctx.beginPath(); ctx.moveTo(-16 * k, -9 * k); ctx.lineTo(-7 * k, -9 * k); ctx.lineTo(-2 * k, 0); ctx.lineTo(16 * k, 0);
+      ctx.moveTo(-16 * k, 9 * k); ctx.lineTo(-7 * k, 9 * k); ctx.lineTo(-2 * k, 0); ctx.moveTo(0, -15 * k); ctx.lineTo(0, 15 * k); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 4 * k, 0, Math.PI * 2); ctx.fill();
+    } else if (pattern === 'snowflake') {
+      ctx.lineWidth = 2.5 * k;
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 15 * k, Math.sin(a) * 15 * k); ctx.stroke();
+      }
+      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(0, 0, 3.6 * k, 0, Math.PI * 2); ctx.fill();
+    } else if (pattern === 'infinity') {
+      ctx.lineWidth = 3.5 * k;
+      ctx.beginPath(); ctx.arc(-7 * k, 0, 6.5 * k, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(7 * k, 0, 6.5 * k, 0, Math.PI * 2); ctx.stroke();
+    } else if (pattern === 'ghost') {
+      ctx.beginPath(); ctx.arc(0, -3 * k, 11 * k, Math.PI, 0); ctx.lineTo(11 * k, 13 * k); ctx.lineTo(5 * k, 8 * k); ctx.lineTo(0, 13 * k); ctx.lineTo(-5 * k, 8 * k); ctx.lineTo(-11 * k, 13 * k); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = secondary; ctx.beginPath(); ctx.arc(-4.5 * k, -3 * k, 2.6 * k, 0, Math.PI * 2); ctx.arc(4.5 * k, -3 * k, 2.6 * k, 0, Math.PI * 2); ctx.fill();
+    } else if (pattern === 'ninja') {
+      ctx.fillRect(-h + 2 * k, -9 * k, size - 4 * k, 9 * k);
+      ctx.fillStyle = secondary; ctx.fillRect(-h + 6 * k, -6 * k, size - 12 * k, 8 * k);
+      ctx.fillStyle = '#FFFFFF'; ctx.fillRect(-10 * k, -3 * k, 6.5 * k, 3 * k); ctx.fillRect(3.5 * k, -3 * k, 6.5 * k, 3 * k);
+    } else if (pattern === 'glitch') {
+      ctx.fillRect(-16 * k, -13 * k, 22 * k, 4.5 * k);
+      ctx.fillStyle = secondary; ctx.fillRect(-8 * k, -6 * k, 24 * k, 4 * k);
+      ctx.fillStyle = '#FFFFFF'; ctx.fillRect(-12 * k, 0, 14 * k, 5 * k);
+      ctx.fillStyle = accent; ctx.fillRect(4 * k, 2 * k, 12 * k, 4.5 * k); ctx.fillRect(-4 * k, 10 * k, 19 * k, 4 * k);
+    } else if (pattern === 'comet') {
+      ctx.globalAlpha = 0.55;
+      ctx.beginPath(); ctx.moveTo(-15 * k, 13 * k); ctx.lineTo(3 * k, -7 * k); ctx.lineTo(9 * k, -1 * k); ctx.lineTo(-11 * k, 16 * k); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.arc(7 * k, -7 * k, 6.8 * k, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(7 * k, -7 * k, 3.4 * k, 0, Math.PI * 2); ctx.fill();
     } else {
       ctx.fillRect(-8 * k, -8 * k, 16 * k, 16 * k);
     }
@@ -5224,11 +5657,40 @@
       secondary: '#090D16',
       accent: '#FDE047',
       pattern: 'star',
+      pixelData: '',
       tier: 'Update',
       category: 'update',
       secret: false,
       limitedHours: 0,
     };
+  }
+  const skinStudioUi = {
+    mode: 'patterns', // 'patterns' | 'pixel'
+    colorTarget: 'primary', // 'primary' | 'secondary' | 'accent'
+    pixelTool: 'pen', // 'pen' | 'fill' | 'erase'
+    pixelColor: '#FFFFFF',
+    mirrorX: true,
+    mirrorY: false,
+    undoStack: [],
+  };
+  function floodFillPixelGrid(grid, startIdx, newColor) {
+    const next = grid.slice();
+    const target = next[startIdx];
+    if (target === newColor) return next;
+    const stack = [startIdx];
+    const seen = new Set();
+    while (stack.length) {
+      const idx = stack.pop();
+      if (seen.has(idx) || next[idx] !== target) continue;
+      seen.add(idx);
+      next[idx] = newColor;
+      const x = idx % 8, y = Math.floor(idx / 8);
+      if (x > 0) stack.push(idx - 1);
+      if (x < 7) stack.push(idx + 1);
+      if (y > 0) stack.push(idx - 8);
+      if (y < 7) stack.push(idx + 8);
+    }
+    return next;
   }
   function createDefaultUpdateDraft() {
     return {
@@ -7057,7 +7519,7 @@
       ctx.rotate(oppRot);
       ctx.shadowColor = oppSkin.primary;
       ctx.shadowBlur = oppAir ? 14 : 6;
-      drawSkinCube(ctx, CS, oppSkin.primary, oppSkin.secondary, oppSkin.accent, oppSkin.pattern);
+      drawSkinCube(ctx, CS, oppSkin.primary, oppSkin.secondary, oppSkin.accent, oppSkin.pattern, oppSkin.pixelData || '');
       ctx.shadowBlur = 0;
       ctx.restore();
       ctx.save(); ctx.font = '800 13px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
@@ -7074,7 +7536,7 @@
     ctx.rotate(st.rotation);
     ctx.shadowColor = st.hasShield ? '#22D3EE' : skin.primary;
     ctx.shadowBlur = 16 + ((st.speedMult - 1) / GAME.SPEED_RAMP_MAX_BONUS) * 18;
-    drawSkinCube(ctx, CS, skin.primary, skin.secondary, skin.accent, skin.pattern);
+    drawSkinCube(ctx, CS, skin.primary, skin.secondary, skin.accent, skin.pattern, skin.pixelData || '');
     ctx.shadowBlur = 0;
     ctx.restore();
 
@@ -8671,27 +9133,36 @@
           </div>
 
           <div class="skin-studio-card">
-            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
               <div>
-                <h2 class="display" style="font-size:20px;font-weight:900;text-transform:uppercase;color:#f5d0fe">${sd.docId ? '✏ Skin bearbeiten' : '🎨 Skin-Studio (Neu erstellen & vorplanen)'}</h2>
-                <p style="font-size:11px;color:#cbd5e1;margin-top:2px">Erstelle echte neue Skins! Entwürfe sind <strong>unsichtbar für Spieler</strong> — erst wenn du das Update startest, erscheinen sie sofort im Shop &amp; im Spiel!</p>
+                <h2 class="display" style="font-size:20px;font-weight:900;text-transform:uppercase;color:#f5d0fe">${sd.docId ? '✏ Skin bearbeiten' : '🎨 Skin-Studio (Neu erstellen & selbst designen)'}</h2>
+                <p style="font-size:11px;color:#cbd5e1;margin-top:2px"><strong>48 Muster, 32 Farben, 18 Vorlagen</strong> oder im <strong>8×8 Pixel-Editor</strong> komplett selbst malen! Entwürfe bleiben für Spieler unsichtbar bis zum Update-Start.</p>
               </div>
-              ${sd.docId ? `<button type="button" class="btn btn-slate" id="cskin-reset-btn" style="padding:6px 11px;font-size:11px">＋ Neuer Skin</button>` : ''}
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+                <div class="skin-mode-tabs">
+                  <button type="button" class="skin-mode-tab ${skinStudioUi.mode === 'patterns' ? 'active' : ''}" data-cskin-mode="patterns">🧩 Muster (${SKIN_PATTERNS.length - 1})</button>
+                  <button type="button" class="skin-mode-tab ${skinStudioUi.mode === 'pixel' ? 'active' : ''}" data-cskin-mode="pixel">🖌 Selbst designen</button>
+                </div>
+                <button type="button" class="btn btn-amber" id="cskin-random-btn" style="padding:7px 11px;font-size:11px">🎲 Zufall</button>
+                ${sd.docId ? `<button type="button" class="btn btn-slate" id="cskin-reset-btn" style="padding:7px 11px;font-size:11px">＋ Neu</button>` : ''}
+              </div>
             </div>
-            <form id="cskin-form" style="margin-top:14px;display:grid;grid-template-columns:130px 1fr;gap:16px;align-items:start">
+            <form id="cskin-form" style="margin-top:14px;display:grid;grid-template-columns:138px 1fr;gap:16px;align-items:start">
               <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
-                <div id="cskin-preview-box" style="width:120px;height:120px;border-radius:18px;border:2px solid rgba(232,121,249,0.65);background:#060912;display:flex;align-items:center;justify-content:center">
+                <div id="cskin-preview-box" style="width:126px;height:126px;border-radius:18px;border:2px solid rgba(232,121,249,0.7);background:#060912;display:flex;align-items:center;justify-content:center;box-shadow:0 0 20px rgba(232,121,249,0.2)">
                   ${cubeSvg(sd, 96, false)}
                 </div>
-                <div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center">
-                  ${SKIN_PRESETS.map((pr, idx) => `<button type="button" class="btn btn-slate" data-cskin-preset="${idx}" style="padding:3px 6px;font-size:9px">${esc(pr.label)}</button>`).join('')}
+                <div style="display:flex;align-items:center;gap:8px;padding:5px 9px;border-radius:10px;background:rgba(5,8,18,0.8);border:1px solid rgba(148,163,184,0.25)">
+                  <span id="cskin-preview-mini">${cubeSvg(sd, 28, false)}</span>
+                  <span class="mono" style="font-size:9px;color:#94a3b8">Im Spiel</span>
                 </div>
+                <div class="mono" id="cskin-pattern-badge" style="font-size:9px;color:#f5d0fe;text-align:center">${esc((SKIN_PATTERNS.find(([k]) => k === sd.pattern) || ['', sd.pattern])[1])}</div>
               </div>
-              <div style="display:flex;flex-direction:column;gap:10px">
+              <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
                 <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px">
                   <div>
                     <label class="field-label" for="cskin-name">Skin-Name</label>
-                    <input id="cskin-name" class="field" maxlength="24" minlength="2" value="${esc(sd.name)}" placeholder="z. B. Galaxis-Ritter" required />
+                    <input id="cskin-name" class="field" maxlength="24" minlength="2" value="${esc(sd.name)}" placeholder="z. B. Galaxis-Dämon" required />
                   </div>
                   <div>
                     <label class="field-label" for="cskin-price">Preis (Coins)</label>
@@ -8702,23 +9173,103 @@
                     <input id="cskin-limited" class="field mono tabular" type="number" min="0" max="720" value="${Number(sd.limitedHours) || 0}" title="0 = für immer im Shop" />
                   </div>
                 </div>
-                <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr 1fr;gap:8px;align-items:end">
-                  <div><label class="field-label" for="cskin-p1">Primär</label><input id="cskin-p1" type="color" value="${esc(sd.primary)}" style="width:100%;height:38px;border-radius:10px;border:1px solid #334155;background:#0a1222;cursor:pointer" /></div>
-                  <div><label class="field-label" for="cskin-p2">Rand</label><input id="cskin-p2" type="color" value="${esc(sd.secondary)}" style="width:100%;height:38px;border-radius:10px;border:1px solid #334155;background:#0a1222;cursor:pointer" /></div>
-                  <div><label class="field-label" for="cskin-p3">Akzent</label><input id="cskin-p3" type="color" value="${esc(sd.accent)}" style="width:100%;height:38px;border-radius:10px;border:1px solid #334155;background:#0a1222;cursor:pointer" /></div>
-                  <div style="grid-column:span 2"><label class="field-label" for="cskin-pattern">Muster</label><select id="cskin-pattern" class="field">${SKIN_PATTERNS.map(([k, l]) => `<option value="${k}" ${sd.pattern === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
-                  <div><label class="field-label" for="cskin-tier">Stufe</label><select id="cskin-tier" class="field">${SKIN_TIERS.map((t) => `<option value="${t}" ${sd.tier === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
-                </div>
-                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
-                  <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
-                    <select id="cskin-cat" class="field" style="width:140px;padding:6px 8px;font-size:11px">
+
+                ${skinStudioUi.mode === 'pixel' ? (() => {
+                  const pxGrid = decodePixelData(sd.pixelData || '');
+                  const usedCount = new Set(pxGrid.filter(Boolean)).size;
+                  return `
+                  <div class="pixel-designer-wrap">
+                    <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+                      <div class="pixel-grid" id="cskin-pixel-grid">
+                        ${pxGrid.map((col, idx) => `<button type="button" class="pixel-cell" data-px-idx="${idx}" style="background:${col || 'transparent'}" aria-label="Pixel ${idx + 1}"></button>`).join('')}
+                      </div>
+                      <div class="mono" style="font-size:9px;color:#94a3b8">Klicken &amp; ziehen zum Malen · <span id="cskin-px-count" style="color:${usedCount >= 16 ? '#fca5a5' : '#6ee7b7'}">${usedCount}/16 Farben</span></div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:9px;min-width:0">
+                      <div style="display:flex;flex-wrap:wrap;gap:5px">
+                        <button type="button" class="pixel-tool-btn ${skinStudioUi.pixelTool === 'pen' ? 'active' : ''}" data-px-tool="pen">🖌 Stift</button>
+                        <button type="button" class="pixel-tool-btn ${skinStudioUi.pixelTool === 'fill' ? 'active' : ''}" data-px-tool="fill">🪣 Füllen</button>
+                        <button type="button" class="pixel-tool-btn ${skinStudioUi.pixelTool === 'erase' ? 'active' : ''}" data-px-tool="erase">⬜ Radierer</button>
+                        <button type="button" class="pixel-tool-btn ${skinStudioUi.mirrorX ? 'active' : ''}" data-px-mirror="x">↔ Spiegel L/R</button>
+                        <button type="button" class="pixel-tool-btn ${skinStudioUi.mirrorY ? 'active' : ''}" data-px-mirror="y">↕ Spiegel O/U</button>
+                        <button type="button" class="pixel-tool-btn" id="cskin-px-undo">↩ Zurück</button>
+                        <button type="button" class="pixel-tool-btn" id="cskin-px-clear" style="color:#fca5a5">🗑 Leer</button>
+                      </div>
+                      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+                        <span class="mono" style="font-size:9px;color:#cbd5e1">Vorlage:</span>
+                        <button type="button" class="pixel-tool-btn" data-px-tpl="smiley">Smiley</button>
+                        <button type="button" class="pixel-tool-btn" data-px-tpl="skull">Skull</button>
+                        <button type="button" class="pixel-tool-btn" data-px-tpl="heart">Herz</button>
+                        <button type="button" class="pixel-tool-btn" data-px-tpl="invader">Invader</button>
+                        <button type="button" class="pixel-tool-btn" data-px-tpl="bolt">Blitz</button>
+                        <button type="button" class="pixel-tool-btn" data-px-tpl="sword">Schwert</button>
+                      </div>
+                      <div>
+                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;gap:8px">
+                          <span class="mono" style="font-size:9px;color:#cbd5e1">Pinsel-Farbe (32 Farben + frei wählbar)</span>
+                          <input id="cskin-px-picker" type="color" value="${esc(skinStudioUi.pixelColor)}" style="width:42px;height:24px;border-radius:6px;border:1px solid #475569;background:#0a1222;cursor:pointer" />
+                        </div>
+                        <div class="color-swatch-row">
+                          ${SKIN_COLORS.map((hex) => `<button type="button" class="color-swatch ${skinStudioUi.pixelColor.toUpperCase() === hex ? 'active' : ''}" data-px-color="${hex}" style="background:${hex}" title="${hex}"></button>`).join('')}
+                        </div>
+                      </div>
+                      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                        <label class="mono" style="display:flex;align-items:center;gap:6px;font-size:9px;color:#cbd5e1">Hintergrund<input id="cskin-p1" type="color" value="${esc(sd.primary)}" style="flex:1;height:26px;border-radius:7px;border:1px solid #334155;background:#0a1222;cursor:pointer" /></label>
+                        <label class="mono" style="display:flex;align-items:center;gap:6px;font-size:9px;color:#cbd5e1">Rahmen<input id="cskin-p2" type="color" value="${esc(sd.secondary)}" style="flex:1;height:26px;border-radius:7px;border:1px solid #334155;background:#0a1222;cursor:pointer" /></label>
+                      </div>
+                    </div>
+                  </div>`;
+                })() : `
+                  <div style="padding:10px;border-radius:12px;border:1px solid rgba(148,163,184,0.28);background:rgba(5,8,18,0.68);display:flex;flex-direction:column;gap:8px">
+                    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+                      <div style="display:flex;flex-direction:column;gap:3px">
+                        <button type="button" class="pixel-tool-btn ${skinStudioUi.colorTarget === 'primary' ? 'active' : ''}" data-cskin-ctarget="primary">1. Primär</button>
+                        <input id="cskin-p1" type="color" value="${esc(sd.primary)}" style="width:100%;height:30px;border-radius:8px;border:1px solid #334155;background:#0a1222;cursor:pointer" />
+                      </div>
+                      <div style="display:flex;flex-direction:column;gap:3px">
+                        <button type="button" class="pixel-tool-btn ${skinStudioUi.colorTarget === 'secondary' ? 'active' : ''}" data-cskin-ctarget="secondary">2. Rand</button>
+                        <input id="cskin-p2" type="color" value="${esc(sd.secondary)}" style="width:100%;height:30px;border-radius:8px;border:1px solid #334155;background:#0a1222;cursor:pointer" />
+                      </div>
+                      <div style="display:flex;flex-direction:column;gap:3px">
+                        <button type="button" class="pixel-tool-btn ${skinStudioUi.colorTarget === 'accent' ? 'active' : ''}" data-cskin-ctarget="accent">3. Akzent</button>
+                        <input id="cskin-p3" type="color" value="${esc(sd.accent)}" style="width:100%;height:30px;border-radius:8px;border:1px solid #334155;background:#0a1222;cursor:pointer" />
+                      </div>
+                    </div>
+                    <div class="color-swatch-row">
+                      ${SKIN_COLORS.map((hex) => {
+                        const curHex = String(sd[skinStudioUi.colorTarget] || '').toUpperCase();
+                        return `<button type="button" class="color-swatch ${curHex === hex ? 'active' : ''}" data-cskin-swatch="${hex}" style="background:${hex}" title="${hex}"></button>`;
+                      }).join('')}
+                    </div>
+                  </div>
+                  <div>
+                    <div class="mono" style="font-size:10px;font-weight:900;color:#cbd5e1;margin-bottom:5px">Muster wählen (${SKIN_PATTERNS.length - 1} Muster)</div>
+                    <div class="pattern-chip-grid" id="cskin-pattern-grid">
+                      ${SKIN_PATTERNS.filter(([k]) => k !== 'pixel').map(([k, l]) => {
+                        const shortLabel = l.replace(/^[^\wÄÖÜäöüß]+/, '').trim().slice(0, 9);
+                        return `<button type="button" class="pattern-chip ${sd.pattern === k ? 'active' : ''}" data-cskin-pat="${k}" title="${esc(l)}">${cubeSvg({ ...sd, pattern: k, name: l }, 30, false)}<span>${esc(shortLabel)}</span></button>`;
+                      }).join('')}
+                    </div>
+                  </div>
+                  <div>
+                    <div class="mono" style="font-size:10px;font-weight:900;color:#cbd5e1;margin-bottom:4px">18 Schnell-Vorlagen</div>
+                    <div style="display:flex;flex-wrap:wrap;gap:4px">
+                      ${SKIN_PRESETS.map((pr, idx) => `<button type="button" class="btn btn-slate" data-cskin-preset="${idx}" style="padding:4px 7px;font-size:9px">${esc(pr.label)}</button>`).join('')}
+                    </div>
+                  </div>
+                `}
+
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-top:4px">
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+                    <select id="cskin-tier" class="field" style="width:130px;padding:6px 8px;font-size:11px">${SKIN_TIERS.map((t) => `<option value="${t}" ${sd.tier === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
+                    <select id="cskin-cat" class="field" style="width:136px;padding:6px 8px;font-size:11px">
                       <option value="update" ${sd.category === 'update' ? 'selected' : ''}>🚀 Update-Skin</option>
                       <option value="christmas" ${sd.category === 'christmas' ? 'selected' : ''}>❄ Weihnachten</option>
                       <option value="normal" ${sd.category === 'normal' ? 'selected' : ''}>Normal</option>
                     </select>
                     <label style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#e879f9;cursor:pointer">
                       <input type="checkbox" id="cskin-secret" ${sd.secret ? 'checked' : ''} style="accent-color:#d946ef" />
-                      <span>Geheim (nur per Code/Geschenk)</span>
+                      <span>Geheim</span>
                     </label>
                   </div>
                   <button type="submit" class="btn btn-indigo" style="padding:10px 18px;font-size:12px">${sd.docId ? '💾 Skin speichern' : '＋ Als Entwurf anlegen'}</button>
@@ -9441,8 +9992,14 @@
     };
     // Admin Skin Studio & Planned Updates form bindings
     const refreshSkinPreview = () => {
+      const sdCur = state.adminSkinDraft;
+      if (!sdCur) return;
       const box = document.getElementById('cskin-preview-box');
-      if (box && state.adminSkinDraft) box.innerHTML = cubeSvg(state.adminSkinDraft, 96, false);
+      if (box) box.innerHTML = cubeSvg(sdCur, 96, false);
+      const mini = document.getElementById('cskin-preview-mini');
+      if (mini) mini.innerHTML = cubeSvg(sdCur, 28, false);
+      const badge = document.getElementById('cskin-pattern-badge');
+      if (badge) badge.textContent = (SKIN_PATTERNS.find(([k]) => k === sdCur.pattern) || ['', sdCur.pattern])[1];
     };
     const csName = document.getElementById('cskin-name');
     if (csName) csName.oninput = (e) => { if (state.adminSkinDraft) state.adminSkinDraft.name = e.target.value; };
@@ -9456,8 +10013,8 @@
     if (csP2) csP2.oninput = (e) => { if (state.adminSkinDraft) { state.adminSkinDraft.secondary = e.target.value; refreshSkinPreview(); } };
     const csP3 = document.getElementById('cskin-p3');
     if (csP3) csP3.oninput = (e) => { if (state.adminSkinDraft) { state.adminSkinDraft.accent = e.target.value; refreshSkinPreview(); } };
-    const csPat = document.getElementById('cskin-pattern');
-    if (csPat) csPat.onchange = (e) => { if (state.adminSkinDraft) { state.adminSkinDraft.pattern = e.target.value; refreshSkinPreview(); } };
+    const csPxPicker = document.getElementById('cskin-px-picker');
+    if (csPxPicker) csPxPicker.oninput = (e) => { skinStudioUi.pixelColor = String(e.target.value || '#FFFFFF').toUpperCase(); skinStudioUi.pixelTool = 'pen'; };
     const csTier = document.getElementById('cskin-tier');
     if (csTier) csTier.onchange = (e) => { if (state.adminSkinDraft) state.adminSkinDraft.tier = e.target.value; };
     const csCat = document.getElementById('cskin-cat');
@@ -9465,11 +10022,94 @@
     const csSec = document.getElementById('cskin-secret');
     if (csSec) csSec.onchange = (e) => { if (state.adminSkinDraft) state.adminSkinDraft.secret = e.target.checked; };
     const csReset = document.getElementById('cskin-reset-btn');
-    if (csReset) csReset.onclick = () => { state.adminSkinDraft = createDefaultSkinDraft(); renderApp(); };
+    if (csReset) csReset.onclick = () => { state.adminSkinDraft = createDefaultSkinDraft(); skinStudioUi.mode = 'patterns'; skinStudioUi.undoStack = []; renderApp(); };
+    const csRand = document.getElementById('cskin-random-btn');
+    if (csRand) csRand.onclick = () => {
+      if (!state.adminSkinDraft) state.adminSkinDraft = createDefaultSkinDraft();
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+      const pats = SKIN_PATTERNS.map(([k]) => k).filter((k) => k !== 'pixel' && k !== 'eve24' && k !== 'secret');
+      const c1 = pick(SKIN_COLORS);
+      let c2 = pick(SKIN_COLORS); if (c2 === c1) c2 = '#090D16';
+      let c3 = pick(SKIN_COLORS); if (c3 === c1) c3 = '#FFFFFF';
+      Object.assign(state.adminSkinDraft, { primary: c1, secondary: c2, accent: c3, pattern: pick(pats) });
+      skinStudioUi.mode = 'patterns';
+      renderApp();
+    };
+    const pxGridEl = document.getElementById('cskin-pixel-grid');
+    if (pxGridEl && state.adminSkinDraft) {
+      let painting = false;
+      const paintCell = (idx, pushUndo) => {
+        if (!Number.isFinite(idx) || idx < 0 || idx > 63 || !state.adminSkinDraft) return;
+        const grid = decodePixelData(state.adminSkinDraft.pixelData || '');
+        if (pushUndo) {
+          skinStudioUi.undoStack.push(state.adminSkinDraft.pixelData || '');
+          if (skinStudioUi.undoStack.length > 25) skinStudioUi.undoStack.shift();
+        }
+        const color = skinStudioUi.pixelTool === 'erase' ? '' : skinStudioUi.pixelColor.toUpperCase();
+        let next = grid;
+        if (skinStudioUi.pixelTool === 'fill') {
+          next = floodFillPixelGrid(grid, idx, color);
+        } else {
+          next = grid.slice();
+          const x = idx % 8, y = Math.floor(idx / 8);
+          const pts = [[x, y]];
+          if (skinStudioUi.mirrorX) pts.push([7 - x, y]);
+          if (skinStudioUi.mirrorY) pts.push([x, 7 - y]);
+          if (skinStudioUi.mirrorX && skinStudioUi.mirrorY) pts.push([7 - x, 7 - y]);
+          pts.forEach(([px, py]) => { next[py * 8 + px] = color; });
+        }
+        state.adminSkinDraft.pattern = 'pixel';
+        state.adminSkinDraft.pixelData = encodePixelData(next);
+        const applied = decodePixelData(state.adminSkinDraft.pixelData);
+        const btns = pxGridEl.querySelectorAll('.pixel-cell');
+        btns.forEach((b, i) => { b.style.background = applied[i] || 'transparent'; });
+        const cntEl = document.getElementById('cskin-px-count');
+        if (cntEl) {
+          const cnt = new Set(applied.filter(Boolean)).size;
+          cntEl.textContent = `${cnt}/16 Farben`;
+          cntEl.style.color = cnt >= 16 ? '#fca5a5' : '#6ee7b7';
+        }
+        refreshSkinPreview();
+      };
+      pxGridEl.addEventListener('pointerdown', (ev) => {
+        const btn = ev.target.closest('[data-px-idx]');
+        if (!btn) return;
+        ev.preventDefault();
+        painting = true;
+        paintCell(Number(btn.dataset.pxIdx), true);
+      });
+      pxGridEl.addEventListener('pointermove', (ev) => {
+        if (!painting || skinStudioUi.pixelTool === 'fill') return;
+        if (ev.pointerType === 'mouse' && ev.buttons === 0) { painting = false; return; }
+        const under = document.elementFromPoint(ev.clientX, ev.clientY);
+        const btn = under?.closest?.('[data-px-idx]');
+        if (btn && pxGridEl.contains(btn)) paintCell(Number(btn.dataset.pxIdx), false);
+      });
+      const stopPaint = () => { painting = false; };
+      pxGridEl.addEventListener('pointerup', stopPaint);
+      pxGridEl.addEventListener('pointercancel', stopPaint);
+      pxGridEl.addEventListener('pointerleave', stopPaint);
+    }
+    const pxUndo = document.getElementById('cskin-px-undo');
+    if (pxUndo) pxUndo.onclick = () => {
+      if (!state.adminSkinDraft || !skinStudioUi.undoStack.length) return;
+      state.adminSkinDraft.pixelData = skinStudioUi.undoStack.pop();
+      renderApp();
+    };
+    const pxClear = document.getElementById('cskin-px-clear');
+    if (pxClear) pxClear.onclick = () => {
+      if (!state.adminSkinDraft) return;
+      skinStudioUi.undoStack.push(state.adminSkinDraft.pixelData || '');
+      state.adminSkinDraft.pixelData = '';
+      renderApp();
+    };
     const csForm = document.getElementById('cskin-form');
     if (csForm) csForm.onsubmit = async (e) => {
       e.preventDefault();
       if (!isAdmin(state.account) || !window.SJCloud || !state.adminSkinDraft) return;
+      if (skinStudioUi.mode === 'pixel' && state.adminSkinDraft.pixelData) {
+        state.adminSkinDraft.pattern = 'pixel';
+      }
       const res = await window.SJCloud.adminSaveCustomSkin(state.adminSkinDraft);
       if (res && res.ok) {
         soundFx.playWin();
@@ -9480,6 +10120,7 @@
         }
         state.adminMsg = `🎨 Skin „${res.skin.name}“ (#${res.skin.skinId}) als Entwurf gespeichert und direkt ins Update eingepackt!`;
         state.adminSkinDraft = createDefaultSkinDraft();
+        skinStudioUi.undoStack = [];
       } else {
         state.adminMsg = res?.error || 'Skin konnte nicht gespeichert werden.';
       }
@@ -9900,11 +10541,59 @@
     }
     if (el.dataset.lbTab) { state.lbTab = el.dataset.lbTab; renderApp(); return; }
     if (el.dataset.adminTab) { state.adminTab = el.dataset.adminTab; state.adminMsg = ''; state.adminConfirmDelete = ''; state.adminRenameUid = ''; state.adminRenameInput = ''; state.adminUpdateConfirmPub = ''; state.adminUpdateConfirmDel = ''; state.adminSkinConfirmDel = ''; renderApp(); return; }
+    if (el.dataset.cskinMode && isAdmin(state.account)) {
+      skinStudioUi.mode = el.dataset.cskinMode === 'pixel' ? 'pixel' : 'patterns';
+      if (!state.adminSkinDraft) state.adminSkinDraft = createDefaultSkinDraft();
+      if (skinStudioUi.mode === 'pixel') state.adminSkinDraft.pattern = 'pixel';
+      else if (state.adminSkinDraft.pattern === 'pixel') state.adminSkinDraft.pattern = 'star';
+      renderApp(); return;
+    }
+    if (el.dataset.cskinCtarget && isAdmin(state.account)) {
+      skinStudioUi.colorTarget = el.dataset.cskinCtarget;
+      renderApp(); return;
+    }
+    if (el.dataset.cskinSwatch && isAdmin(state.account)) {
+      if (!state.adminSkinDraft) state.adminSkinDraft = createDefaultSkinDraft();
+      state.adminSkinDraft[skinStudioUi.colorTarget] = el.dataset.cskinSwatch;
+      renderApp(); return;
+    }
+    if (el.dataset.cskinPat && isAdmin(state.account)) {
+      if (!state.adminSkinDraft) state.adminSkinDraft = createDefaultSkinDraft();
+      state.adminSkinDraft.pattern = el.dataset.cskinPat;
+      skinStudioUi.mode = 'patterns';
+      renderApp(); return;
+    }
+    if (el.dataset.pxTool && isAdmin(state.account)) {
+      skinStudioUi.pixelTool = el.dataset.pxTool;
+      renderApp(); return;
+    }
+    if (el.dataset.pxMirror && isAdmin(state.account)) {
+      if (el.dataset.pxMirror === 'x') skinStudioUi.mirrorX = !skinStudioUi.mirrorX;
+      else skinStudioUi.mirrorY = !skinStudioUi.mirrorY;
+      renderApp(); return;
+    }
+    if (el.dataset.pxColor && isAdmin(state.account)) {
+      skinStudioUi.pixelColor = el.dataset.pxColor;
+      skinStudioUi.pixelTool = 'pen';
+      renderApp(); return;
+    }
+    if (el.dataset.pxTpl && isAdmin(state.account)) {
+      if (!state.adminSkinDraft) state.adminSkinDraft = createDefaultSkinDraft();
+      const fn = PIXEL_TEMPLATES[el.dataset.pxTpl];
+      if (fn) {
+        skinStudioUi.undoStack.push(state.adminSkinDraft.pixelData || '');
+        state.adminSkinDraft.pattern = 'pixel';
+        state.adminSkinDraft.pixelData = encodePixelData(fn());
+        renderApp();
+      }
+      return;
+    }
     if (el.dataset.cskinPreset !== undefined && isAdmin(state.account)) {
       const pr = SKIN_PRESETS[Number(el.dataset.cskinPreset)];
       if (pr) {
         if (!state.adminSkinDraft) state.adminSkinDraft = createDefaultSkinDraft();
         Object.assign(state.adminSkinDraft, { primary: pr.primary, secondary: pr.secondary, accent: pr.accent, pattern: pr.pattern, tier: pr.tier });
+        skinStudioUi.mode = 'patterns';
         renderApp();
       }
       return;
@@ -9913,7 +10602,9 @@
       const s = getCustomSkinsAll().find((x) => x.docId === el.dataset.cskinEdit);
       if (s) {
         const hrs = s.limitedUntilMs > Date.now() ? Math.ceil((s.limitedUntilMs - Date.now()) / 3600000) : 0;
-        state.adminSkinDraft = { docId: s.docId, name: s.name, price: s.price, primary: s.primary, secondary: s.secondary, accent: s.accent, pattern: s.pattern, tier: s.tier, category: s.category, secret: Boolean(s.secret), limitedHours: hrs };
+        state.adminSkinDraft = { docId: s.docId, name: s.name, price: s.price, primary: s.primary, secondary: s.secondary, accent: s.accent, pattern: s.pattern, pixelData: s.pixelData || '', tier: s.tier, category: s.category, secret: Boolean(s.secret), limitedHours: hrs };
+        skinStudioUi.mode = s.pattern === 'pixel' ? 'pixel' : 'patterns';
+        skinStudioUi.undoStack = [];
         renderApp();
       }
       return;

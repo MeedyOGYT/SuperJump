@@ -271,6 +271,7 @@
         "secondary": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
         "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
         "pattern": { "type": "string" },
+        "pixelData": { "type": "string", "maxLength": 260, "pattern": "^$|^(#[0-9a-fA-F]{6})(,#[0-9a-fA-F]{6}){0,15}\\|[0-9a-f.]{64}$" },
         "tier": { "type": "string", "enum": ["Standard", "Selten", "Episch", "Meister", "Legende", "Mythic", "Update", "Weihnachten", "Secret"] },
         "category": { "type": "string", "enum": ["update", "normal", "christmas"] },
         "secret": { "type": "boolean" },
