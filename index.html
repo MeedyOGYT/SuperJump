@@ -753,11 +753,21 @@
     .replay-card.last { border-color: rgba(56,189,248,0.55); }
 
     /* Level Editor */
+    .editor-tools-groups {
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .editor-tools-row {
+      display: flex; flex-wrap: wrap; gap: 7px; align-items: center;
+    }
+    .editor-group-lbl {
+      font-size: 10px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
+      color: #64748b; min-width: 82px; padding-right: 4px;
+    }
     .editor-tools {
-      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      display: flex; flex-wrap: wrap; gap: 7px; align-items: center;
     }
     .editor-tool-btn {
-      padding: 8px 12px; border-radius: 12px; font-size: 12px; font-weight: 800;
+      padding: 7px 11px; border-radius: 12px; font-size: 12px; font-weight: 800;
       border: 2px solid #334155; background: #0a1222; color: #e2e8f0;
       display: inline-flex; align-items: center; gap: 6px;
       transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
@@ -791,6 +801,71 @@
       display: inline-flex; align-items: center; justify-content: center;
       min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
       background: #ec4899; color: #fff; font-size: 10px; font-weight: 900; margin-left: 6px;
+    }
+
+    /* Live Update & Server-Restart Overlay */
+    .update-restart-backdrop {
+      position: fixed; inset: 0; z-index: 260;
+      background: rgba(3, 7, 18, 0.88); backdrop-filter: blur(10px);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .update-restart-card {
+      width: 100%; max-width: 520px; border-radius: 24px; padding: 28px;
+      border: 2px solid rgba(52, 211, 153, 0.78);
+      background: linear-gradient(180deg, rgba(6, 78, 59, 0.42), rgba(7, 12, 24, 0.96));
+      box-shadow: 0 24px 64px rgba(0,0,0,0.72), 0 0 42px rgba(16,185,129,0.28);
+      text-align: center;
+    }
+    .update-restart-card.info-only {
+      border-color: rgba(56, 189, 248, 0.75);
+      background: linear-gradient(180deg, rgba(12, 74, 110, 0.45), rgba(7, 12, 24, 0.96));
+      box-shadow: 0 24px 64px rgba(0,0,0,0.72), 0 0 40px rgba(34,211,238,0.25);
+    }
+    .update-restart-track {
+      margin-top: 18px; width: 100%; height: 10px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(52, 211, 153, 0.4); overflow: hidden;
+    }
+    .update-restart-fill {
+      height: 100%; width: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, #10b981, #22d3ee, #fde047);
+      transform-origin: left center; transition: transform 0.1s linear;
+    }
+    .update-draft-card {
+      padding: 16px; border-radius: 18px; border: 2px solid #334155;
+      background: rgba(11, 18, 32, 0.92); display: flex; flex-direction: column; gap: 10px;
+    }
+    .update-draft-card.draft { border-color: rgba(251, 191, 36, 0.58); }
+    .update-draft-card.published { border-color: rgba(16, 185, 129, 0.5); background: rgba(6, 36, 29, 0.52); }
+    .skin-studio-card {
+      padding: 20px; border-radius: 20px; border: 2px solid rgba(232, 121, 249, 0.55);
+      background: linear-gradient(135deg, rgba(46, 16, 101, 0.42), rgba(11, 18, 32, 0.94));
+    }
+    .skin-bundle-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px;
+    }
+    .skin-bundle-item {
+      display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 12px;
+      border: 2px solid #334155; background: rgba(8, 14, 28, 0.85); cursor: pointer; transition: 0.14s ease;
+    }
+    .skin-bundle-item.checked {
+      border-color: #34d399; background: rgba(6, 78, 59, 0.42); box-shadow: 0 0 14px rgba(16, 185, 129, 0.25);
+    }
+    .skin-tile.update-new {
+      border-color: rgba(52, 211, 153, 0.72);
+      background: linear-gradient(180deg, rgba(6, 78, 59, 0.4), rgba(11, 18, 32, 0.94));
+      box-shadow: 0 5px 0 rgba(6, 78, 59, 0.7), 0 0 14px rgba(16, 185, 129, 0.22);
+    }
+    .live-update-banner {
+      width: 100%; max-width: 780px; margin: 0 auto 14px; padding: 10px 16px;
+      border-radius: 14px; border: 2px solid #22d3ee;
+      background: linear-gradient(90deg, rgba(8, 145, 178, 0.28), rgba(15, 23, 42, 0.92));
+      display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    }
+    .shop-discount-tag {
+      display: inline-block; padding: 3px 8px; border-radius: 8px;
+      background: #ef4444; color: #fff; font-weight: 900; font-size: 10px;
+      letter-spacing: 0.08em; text-transform: uppercase;
     }
   </style>
 </head>
@@ -849,6 +924,7 @@
   <div id="profile-modal-root"></div>
   <div id="lang-modal-root"></div>
   <div id="replay-modal-root"></div>
+  <div id="update-restart-root"></div>
 
 <script type="module">
   import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
@@ -975,6 +1051,22 @@
       broadcastText: '',
       broadcastSender: 'MeedyOG',
       broadcastAtMs: 0,
+      releaseId: '',
+      releaseVersion: '',
+      releaseTitle: '',
+      releaseNotes: '',
+      releaseAtMs: 0,
+      releaseRestart: true,
+      releaseFx: 'confetti',
+      releaseGiftCoins: 0,
+      releaseGiftSkinId: -1,
+      releasePromoCode: '',
+      releasePromoCoins: 0,
+      releasePromoSkinId: -1,
+      shopDiscountPct: 0,
+      updateBannerText: '',
+      updateBannerColor: '#22D3EE',
+      speedBonusPct: 0,
     },
     playersByUid: {},
     friendships: {},
@@ -984,6 +1076,8 @@
     friendMessages: {},
     abuseSchedules: {},
     customLevels: {},
+    plannedUpdates: {},
+    customSkins: {},
   };
 
   function emitChange() {
@@ -1006,6 +1100,8 @@
     cache.friendMessages = {};
     cache.abuseSchedules = {};
     cache.customLevels = {};
+    cache.plannedUpdates = {};
+    cache.customSkins = {};
     playersLoaded = false;
   }
 
@@ -1019,8 +1115,8 @@
       unlockedLevel: Math.max(1, Math.min(100, Number(d.unlockedLevel) || 1)),
       completedLevels: Array.isArray(d.completedLevels) ? d.completedLevels.slice(0, 100) : [],
       bestProgress: d.bestProgress && typeof d.bestProgress === 'object' ? { ...d.bestProgress } : {},
-      ownedSkins: Array.isArray(d.ownedSkins) && d.ownedSkins.length ? d.ownedSkins.slice(0, 81) : [0],
-      equippedSkin: Math.max(0, Math.min(80, Number(d.equippedSkin) || 0)),
+      ownedSkins: Array.isArray(d.ownedSkins) && d.ownedSkins.length ? d.ownedSkins.slice(0, 151) : [0],
+      equippedSkin: Math.max(0, Math.min(150, Number(d.equippedSkin) || 0)),
       completedEvents: Array.isArray(d.completedEvents) ? d.completedEvents.slice(0, 20) : [],
       totalLevelWins: Math.max(0, Number(d.totalLevelWins) || 0),
       clanName: String(d.clanName || '').slice(0, 24),
@@ -1031,6 +1127,8 @@
       banned: Boolean(d.banned),
       banReason: String(d.banReason || '').slice(0, 200),
       isOwner: Boolean(d.isOwner),
+      lastClaimedReleaseId: String(d.lastClaimedReleaseId || '').slice(0, 64),
+      redeemedCodes: Array.isArray(d.redeemedCodes) ? d.redeemedCodes.map(String).slice(0, 20) : [],
       createdAt: tsToIso(d.createdAt),
     };
   }
@@ -1082,6 +1180,22 @@
           broadcastText: String(d.broadcastText || ''),
           broadcastSender: String(d.broadcastSender || 'MeedyOG'),
           broadcastAtMs: Number(d.broadcastAtMs) || 0,
+          releaseId: String(d.releaseId || ''),
+          releaseVersion: String(d.releaseVersion || ''),
+          releaseTitle: String(d.releaseTitle || ''),
+          releaseNotes: String(d.releaseNotes || ''),
+          releaseAtMs: Number(d.releaseAtMs) || 0,
+          releaseRestart: d.releaseRestart !== false,
+          releaseFx: ['none', 'confetti', 'gold', 'neon_wave', 'coin_rain'].includes(d.releaseFx) ? d.releaseFx : 'confetti',
+          releaseGiftCoins: Math.max(0, Math.min(50000, Number(d.releaseGiftCoins) || 0)),
+          releaseGiftSkinId: Number.isFinite(Number(d.releaseGiftSkinId)) ? Math.max(-1, Math.min(150, Number(d.releaseGiftSkinId))) : -1,
+          releasePromoCode: String(d.releasePromoCode || '').toUpperCase().slice(0, 24),
+          releasePromoCoins: Math.max(0, Math.min(50000, Number(d.releasePromoCoins) || 0)),
+          releasePromoSkinId: Number.isFinite(Number(d.releasePromoSkinId)) ? Math.max(-1, Math.min(150, Number(d.releasePromoSkinId))) : -1,
+          shopDiscountPct: [0, 10, 25, 50, 75].includes(Number(d.shopDiscountPct)) ? Number(d.shopDiscountPct) : 0,
+          updateBannerText: String(d.updateBannerText || '').slice(0, 140),
+          updateBannerColor: String(d.updateBannerColor || '#22D3EE').slice(0, 20),
+          speedBonusPct: Math.max(-15, Math.min(30, Number(d.speedBonusPct) || 0)),
         };
       }
       emitChange();
@@ -1279,6 +1393,84 @@
     }, (err) => {
       handleFirestoreError(err, OperationType.LIST, 'customLevels');
     }));
+
+    // 9. Planned Updates (strictly Admin-only; regular players receive live releases via appState/global)
+    if (isAdminFlag) {
+      unsubs.push(onSnapshot(query(collection(db, 'plannedUpdates'), limit(40)), (snap) => {
+        const next = {};
+        snap.forEach((docSnap) => {
+          const d = docSnap.data();
+          next[docSnap.id] = {
+            id: String(d.id || docSnap.id),
+            version: String(d.version || 'v1.0').slice(0, 20),
+            title: String(d.title || 'Update').slice(0, 60),
+            notes: String(d.notes || '').slice(0, 500),
+            applyEvents: Boolean(d.applyEvents),
+            enabledEvents: Array.isArray(d.enabledEvents) ? d.enabledEvents.filter((x) => ALL_EVENT_IDS.includes(x)).slice(0, 20) : [],
+            applyBoost: Boolean(d.applyBoost),
+            globalCoinBoost: [1, 2, 3, 5, 10].includes(Number(d.globalCoinBoost)) ? Number(d.globalCoinBoost) : 1,
+            restartClients: d.restartClients !== false,
+            skinDocIds: Array.isArray(d.skinDocIds) ? d.skinDocIds.map(String).slice(0, 20) : [],
+            releaseFx: ['none', 'confetti', 'gold', 'neon_wave', 'coin_rain'].includes(d.releaseFx) ? d.releaseFx : 'confetti',
+            giftCoins: Math.max(0, Math.min(50000, Number(d.giftCoins) || 0)),
+            giftSkinId: Number.isFinite(Number(d.giftSkinId)) ? Math.max(-1, Math.min(150, Number(d.giftSkinId))) : -1,
+            promoCode: String(d.promoCode || '').toUpperCase().slice(0, 24),
+            promoCoins: Math.max(0, Math.min(50000, Number(d.promoCoins) || 0)),
+            promoSkinId: Number.isFinite(Number(d.promoSkinId)) ? Math.max(-1, Math.min(150, Number(d.promoSkinId))) : -1,
+            shopDiscountPct: [0, 10, 25, 50, 75].includes(Number(d.shopDiscountPct)) ? Number(d.shopDiscountPct) : 0,
+            updateBannerText: String(d.updateBannerText || '').slice(0, 140),
+            updateBannerColor: String(d.updateBannerColor || '#22D3EE').slice(0, 20),
+            speedBonusPct: Math.max(-15, Math.min(30, Number(d.speedBonusPct) || 0)),
+            status: d.status === 'published' ? 'published' : 'draft',
+            publishedAtMs: Math.max(0, Number(d.publishedAtMs) || 0),
+            createdBy: String(d.createdBy || ''),
+            createdAt: tsToIso(d.createdAt),
+            updatedAt: tsToIso(d.updatedAt),
+          };
+        });
+        cache.plannedUpdates = next;
+        emitChange();
+      }, (err) => {
+        handleFirestoreError(err, OperationType.LIST, 'plannedUpdates');
+      }));
+    }
+
+    // 10. Dynamic Custom Skins (Admin sees drafts + published; players strictly query published only)
+    const skinsQuery = isAdminFlag
+      ? query(collection(db, 'customSkins'), limit(70))
+      : query(collection(db, 'customSkins'), where('status', '==', 'published'), limit(70));
+    unsubs.push(onSnapshot(skinsQuery, (snap) => {
+      const next = {};
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        next[docSnap.id] = {
+          docId: String(d.id || docSnap.id),
+          id: Math.max(81, Math.min(150, Math.round(Number(d.skinId) || 81))),
+          skinId: Math.max(81, Math.min(150, Math.round(Number(d.skinId) || 81))),
+          name: String(d.name || 'Neuer Skin').slice(0, 24),
+          price: Math.max(0, Math.min(999999, Math.round(Number(d.price) || 0))),
+          primary: /^#[0-9a-fA-F]{6}$/.test(d.primary || '') ? d.primary : '#38BDF8',
+          secondary: /^#[0-9a-fA-F]{6}$/.test(d.secondary || '') ? d.secondary : '#0F172A',
+          accent: /^#[0-9a-fA-F]{6}$/.test(d.accent || '') ? d.accent : '#FDE047',
+          pattern: String(d.pattern || 'star'),
+          tier: String(d.tier || 'Update'),
+          category: String(d.category || 'update'),
+          secret: Boolean(d.secret),
+          limitedUntilMs: Math.max(0, Number(d.limitedUntilMs) || 0),
+          status: d.status === 'published' ? 'published' : 'draft',
+          releaseVersion: String(d.releaseVersion || '').slice(0, 20),
+          publishedAtMs: Math.max(0, Number(d.publishedAtMs) || 0),
+          isCustom: true,
+          createdBy: String(d.createdBy || ''),
+          createdAt: tsToIso(d.createdAt),
+          updatedAt: tsToIso(d.updatedAt),
+        };
+      });
+      cache.customSkins = next;
+      emitChange();
+    }, (err) => {
+      handleFirestoreError(err, OperationType.LIST, 'customSkins');
+    }));
   }
 
   function buildSnapshotDb() {
@@ -1384,6 +1576,23 @@
       active: true,
     } : null;
 
+    const liveRelease = b.releaseId && b.releaseTitle ? {
+      id: b.releaseId,
+      version: b.releaseVersion || '',
+      title: b.releaseTitle || '',
+      notes: b.releaseNotes || '',
+      atMs: b.releaseAtMs || 0,
+      restart: b.releaseRestart !== false,
+      fx: b.releaseFx || 'confetti',
+      giftCoins: Math.max(0, Number(b.releaseGiftCoins) || 0),
+      giftSkinId: Number.isFinite(Number(b.releaseGiftSkinId)) ? Number(b.releaseGiftSkinId) : -1,
+      promoCode: String(b.releasePromoCode || '').toUpperCase(),
+      promoCoins: Math.max(0, Number(b.releasePromoCoins) || 0),
+      promoSkinId: Number.isFinite(Number(b.releasePromoSkinId)) ? Number(b.releasePromoSkinId) : -1,
+      shopDiscountPct: [0, 10, 25, 50, 75].includes(Number(b.shopDiscountPct)) ? Number(b.shopDiscountPct) : 0,
+      speedBonusPct: Math.max(-15, Math.min(30, Number(b.speedBonusPct) || 0)),
+    } : null;
+
     return {
       version: 6,
       lastUser: me?.username || '',
@@ -1393,12 +1602,22 @@
       clubChats: cache.clubMessages,
       friendChats,
       ownerBroadcast,
+      liveRelease,
+      shopDiscountPct: [0, 10, 25, 50, 75].includes(Number(b.shopDiscountPct)) ? Number(b.shopDiscountPct) : 0,
+      updateBannerText: String(b.updateBannerText || ''),
+      updateBannerColor: String(b.updateBannerColor || '#22D3EE'),
+      speedBonusPct: Math.max(-15, Math.min(30, Number(b.speedBonusPct) || 0)),
       friendRequests,
       raceRequests,
       activeRaces,
       globalCoinBoost: b.globalCoinBoost,
       abuseSchedules: Object.values(cache.abuseSchedules).sort((a, b2) => a.startAtMs - b2.startAtMs),
       customLevels: Object.values(cache.customLevels).sort((a, b2) => Date.parse(b2.updatedAt || b2.createdAt) - Date.parse(a.updatedAt || a.createdAt)),
+      plannedUpdates: Object.values(cache.plannedUpdates).sort((a, b2) => {
+        if (a.status !== b2.status) return a.status === 'draft' ? -1 : 1;
+        return Date.parse(b2.updatedAt || b2.createdAt) - Date.parse(a.updatedAt || a.createdAt);
+      }),
+      customSkins: Object.values(cache.customSkins).sort((a, b2) => a.skinId - b2.skinId),
     };
   }
 
@@ -1583,22 +1802,24 @@
       if (!cur) return;
       const cleanPatch = {};
       const allowed = isAdminFlag
-        ? ['username', 'usernameLower', 'coins', 'unlockedLevel', 'completedLevels', 'bestProgress', 'ownedSkins', 'equippedSkin', 'completedEvents', 'totalLevelWins', 'clanName', 'clanTag', 'clanColor', 'raceWins', 'raceLosses', 'banned', 'banReason']
-        : ['username', 'usernameLower', 'coins', 'unlockedLevel', 'completedLevels', 'bestProgress', 'ownedSkins', 'equippedSkin', 'completedEvents', 'totalLevelWins', 'clanName', 'clanTag', 'clanColor', 'raceWins', 'raceLosses'];
+        ? ['username', 'usernameLower', 'coins', 'unlockedLevel', 'completedLevels', 'bestProgress', 'ownedSkins', 'equippedSkin', 'completedEvents', 'totalLevelWins', 'clanName', 'clanTag', 'clanColor', 'raceWins', 'raceLosses', 'banned', 'banReason', 'lastClaimedReleaseId', 'redeemedCodes']
+        : ['username', 'usernameLower', 'coins', 'unlockedLevel', 'completedLevels', 'bestProgress', 'ownedSkins', 'equippedSkin', 'completedEvents', 'totalLevelWins', 'clanName', 'clanTag', 'clanColor', 'raceWins', 'raceLosses', 'lastClaimedReleaseId', 'redeemedCodes'];
       allowed.forEach((k) => {
         if (patch[k] !== undefined) cleanPatch[k] = patch[k];
       });
       if (cleanPatch.coins !== undefined) cleanPatch.coins = Math.max(0, Math.min(999999999, Math.round(Number(cleanPatch.coins) || 0)));
       if (cleanPatch.unlockedLevel !== undefined) cleanPatch.unlockedLevel = Math.max(1, Math.min(100, Math.round(Number(cleanPatch.unlockedLevel) || 1)));
       if (cleanPatch.completedLevels !== undefined) cleanPatch.completedLevels = Array.from(new Set(cleanPatch.completedLevels.map((x) => Math.round(Number(x))))).slice(0, 100);
-      if (cleanPatch.ownedSkins !== undefined) cleanPatch.ownedSkins = Array.from(new Set(cleanPatch.ownedSkins.map((x) => Math.round(Number(x))))).filter((x) => x >= 0 && x <= 80).slice(0, 81);
-      if (cleanPatch.equippedSkin !== undefined) cleanPatch.equippedSkin = Math.max(0, Math.min(80, Math.round(Number(cleanPatch.equippedSkin) || 0)));
+      if (cleanPatch.ownedSkins !== undefined) cleanPatch.ownedSkins = Array.from(new Set(cleanPatch.ownedSkins.map((x) => Math.round(Number(x))))).filter((x) => x >= 0 && x <= 150).slice(0, 151);
+      if (cleanPatch.equippedSkin !== undefined) cleanPatch.equippedSkin = Math.max(0, Math.min(150, Math.round(Number(cleanPatch.equippedSkin) || 0)));
       if (cleanPatch.completedEvents !== undefined) cleanPatch.completedEvents = Array.from(new Set(cleanPatch.completedEvents.map(String))).slice(0, 20);
       if (cleanPatch.bestProgress !== undefined) cleanPatch.bestProgress = sanitizeBestProgress(cleanPatch.bestProgress);
       if (cleanPatch.clanName !== undefined) cleanPatch.clanName = String(cleanPatch.clanName || '').slice(0, 24);
       if (cleanPatch.clanTag !== undefined) cleanPatch.clanTag = String(cleanPatch.clanTag || '').toUpperCase().slice(0, 5);
       if (cleanPatch.clanColor !== undefined) cleanPatch.clanColor = String(cleanPatch.clanColor || '#F59E0B').slice(0, 20);
       if (cleanPatch.banReason !== undefined) cleanPatch.banReason = String(cleanPatch.banReason || '').slice(0, 200);
+      if (cleanPatch.lastClaimedReleaseId !== undefined) cleanPatch.lastClaimedReleaseId = safeId(cleanPatch.lastClaimedReleaseId).slice(0, 64);
+      if (cleanPatch.redeemedCodes !== undefined) cleanPatch.redeemedCodes = Array.from(new Set(cleanPatch.redeemedCodes.map((x) => String(x || '').toUpperCase().slice(0, 24)).filter(Boolean))).slice(0, 20);
       if (!Object.keys(cleanPatch).length) return;
       cache.playersByUid[uid] = { ...cur, ...cleanPatch };
       if (uid === currentUser?.uid && cleanPatch.clanTag !== undefined) syncClubListener(cleanPatch.clanTag);
@@ -1615,6 +1836,22 @@
         broadcastText: patch.broadcastText !== undefined ? String(patch.broadcastText).slice(0, 220) : cache.appState.broadcastText,
         broadcastSender: patch.broadcastSender !== undefined ? String(patch.broadcastSender).slice(0, 40) : cache.appState.broadcastSender,
         broadcastAtMs: patch.broadcastAtMs !== undefined ? Number(patch.broadcastAtMs) : cache.appState.broadcastAtMs,
+        releaseId: patch.releaseId !== undefined ? safeId(patch.releaseId).slice(0, 64) : String(cache.appState.releaseId || ''),
+        releaseVersion: patch.releaseVersion !== undefined ? String(patch.releaseVersion).slice(0, 20) : String(cache.appState.releaseVersion || ''),
+        releaseTitle: patch.releaseTitle !== undefined ? String(patch.releaseTitle).slice(0, 60) : String(cache.appState.releaseTitle || ''),
+        releaseNotes: patch.releaseNotes !== undefined ? String(patch.releaseNotes).slice(0, 500) : String(cache.appState.releaseNotes || ''),
+        releaseAtMs: patch.releaseAtMs !== undefined ? Number(patch.releaseAtMs) : Number(cache.appState.releaseAtMs || 0),
+        releaseRestart: patch.releaseRestart !== undefined ? Boolean(patch.releaseRestart) : (cache.appState.releaseRestart !== false),
+        releaseFx: patch.releaseFx !== undefined ? (['none', 'confetti', 'gold', 'neon_wave', 'coin_rain'].includes(patch.releaseFx) ? patch.releaseFx : 'confetti') : (cache.appState.releaseFx || 'confetti'),
+        releaseGiftCoins: patch.releaseGiftCoins !== undefined ? Math.max(0, Math.min(50000, Math.round(Number(patch.releaseGiftCoins) || 0))) : Math.max(0, Number(cache.appState.releaseGiftCoins) || 0),
+        releaseGiftSkinId: patch.releaseGiftSkinId !== undefined ? Math.max(-1, Math.min(150, Math.round(Number(patch.releaseGiftSkinId)))) : (Number.isFinite(Number(cache.appState.releaseGiftSkinId)) ? Number(cache.appState.releaseGiftSkinId) : -1),
+        releasePromoCode: patch.releasePromoCode !== undefined ? String(patch.releasePromoCode || '').toUpperCase().replace(/[^A-Z0-9_\-]/g, '').slice(0, 24) : String(cache.appState.releasePromoCode || ''),
+        releasePromoCoins: patch.releasePromoCoins !== undefined ? Math.max(0, Math.min(50000, Math.round(Number(patch.releasePromoCoins) || 0))) : Math.max(0, Number(cache.appState.releasePromoCoins) || 0),
+        releasePromoSkinId: patch.releasePromoSkinId !== undefined ? Math.max(-1, Math.min(150, Math.round(Number(patch.releasePromoSkinId)))) : (Number.isFinite(Number(cache.appState.releasePromoSkinId)) ? Number(cache.appState.releasePromoSkinId) : -1),
+        shopDiscountPct: patch.shopDiscountPct !== undefined ? ([0, 10, 25, 50, 75].includes(Number(patch.shopDiscountPct)) ? Number(patch.shopDiscountPct) : 0) : ([0, 10, 25, 50, 75].includes(Number(cache.appState.shopDiscountPct)) ? Number(cache.appState.shopDiscountPct) : 0),
+        updateBannerText: patch.updateBannerText !== undefined ? String(patch.updateBannerText || '').slice(0, 140) : String(cache.appState.updateBannerText || ''),
+        updateBannerColor: patch.updateBannerColor !== undefined ? String(patch.updateBannerColor || '#22D3EE').slice(0, 20) : String(cache.appState.updateBannerColor || '#22D3EE'),
+        speedBonusPct: patch.speedBonusPct !== undefined ? Math.max(-15, Math.min(30, Math.round(Number(patch.speedBonusPct) || 0))) : Math.max(-15, Math.min(30, Number(cache.appState.speedBonusPct) || 0)),
       };
       cache.appState = next;
       emitChange();
@@ -2048,6 +2285,214 @@
       if (!clean) return null;
       return Object.values(cache.customLevels).find((l) => l.code === clean) || null;
     },
+    async adminSaveCustomSkin(input) {
+      if (!isAdminFlag || !currentUser) return { ok: false, error: 'Nur der Admin darf Skins erstellen.' };
+      const validPatterns = ['diamond', 'frame', 'cross', 'eye', 'grid', 'stripes', 'chevron', 'core', 'rings', 'crown', 'star', 'bolt', 'heart', 'wings', 'santa', 'reindeer', 'snowman', 'tree', 'candycane', 'gingerbread', 'secret', 'eve24', 'solid'];
+      const validTiers = ['Standard', 'Selten', 'Episch', 'Meister', 'Legende', 'Mythic', 'Update', 'Weihnachten', 'Secret'];
+      const validCats = ['update', 'normal', 'christmas'];
+      const name = String(input.name || '').trim().slice(0, 24);
+      if (name.length < 2) return { ok: false, error: 'Bitte einen Skin-Namen (min. 2 Zeichen) eingeben.' };
+      const price = Math.max(0, Math.min(999999, Math.round(Number(input.price) || 0)));
+      const hex = (v, fb) => /^#[0-9a-fA-F]{6}$/.test(String(v || '')) ? String(v).toUpperCase() : fb;
+      const primary = hex(input.primary, '#38BDF8');
+      const secondary = hex(input.secondary, '#0F172A');
+      const accent = hex(input.accent, '#FDE047');
+      const pattern = validPatterns.includes(input.pattern) ? input.pattern : 'star';
+      const tier = validTiers.includes(input.tier) ? input.tier : 'Update';
+      const category = validCats.includes(input.category) ? input.category : 'update';
+      const secret = Boolean(input.secret);
+      const limHours = Math.max(0, Number(input.limitedHours) || 0);
+      const existing = input.docId && cache.customSkins[input.docId] ? cache.customSkins[input.docId] : null;
+      const limitedUntilMs = input.limitedUntilMs !== undefined
+        ? Math.max(0, Number(input.limitedUntilMs) || 0)
+        : (limHours > 0 ? Date.now() + Math.round(limHours * 3600000) : (existing ? Number(existing.limitedUntilMs || 0) : 0));
+      let skinId = existing ? existing.skinId : 0;
+      if (!skinId) {
+        const used = new Set(Object.values(cache.customSkins).map((s) => s.skinId));
+        for (let k = 81; k <= 150; k++) { if (!used.has(k)) { skinId = k; break; } }
+        if (!skinId) return { ok: false, error: 'Maximum von 70 eigenen Skins (ID 81–150) erreicht!' };
+      }
+      const id = existing ? existing.docId : safeId(`skin_${skinId}_${Date.now().toString(36)}`);
+      const payload = {
+        name, price, primary, secondary, accent, pattern, tier, category, secret, limitedUntilMs,
+        status: existing ? existing.status : 'draft',
+        releaseVersion: existing ? String(existing.releaseVersion || '').slice(0, 20) : '',
+        publishedAtMs: existing ? Number(existing.publishedAtMs || 0) : 0,
+        updatedAt: serverTimestamp(),
+      };
+      try {
+        if (existing) {
+          await updateDoc(doc(db, 'customSkins', id), payload);
+          cache.customSkins[id] = { ...existing, ...payload, docId: id, id: skinId, skinId, isCustom: true, updatedAt: new Date().toISOString() };
+        } else {
+          const fullDoc = { id, skinId, ...payload, createdBy: currentUser.uid, createdAt: serverTimestamp() };
+          await setDoc(doc(db, 'customSkins', id), fullDoc);
+          const nowIso = new Date().toISOString();
+          cache.customSkins[id] = { ...fullDoc, docId: id, id: skinId, skinId, isCustom: true, createdAt: nowIso, updatedAt: nowIso };
+        }
+        emitChange();
+        return { ok: true, skin: cache.customSkins[id] };
+      } catch (err) {
+        handleFirestoreError(err, existing ? OperationType.UPDATE : OperationType.CREATE, `customSkins/${id}`);
+        return { ok: false, error: 'Skin konnte nicht gespeichert werden.' };
+      }
+    },
+    async adminSetCustomSkinStatus(docId, status, releaseVersion = '') {
+      if (!isAdminFlag || !docId || !cache.customSkins[docId]) return { ok: false, error: 'Skin nicht gefunden.' };
+      const nextStatus = status === 'published' ? 'published' : 'draft';
+      const nowMs = nextStatus === 'published' ? Date.now() : 0;
+      const ver = String(releaseVersion || cache.customSkins[docId].releaseVersion || '').slice(0, 20);
+      try {
+        await updateDoc(doc(db, 'customSkins', docId), {
+          status: nextStatus,
+          publishedAtMs: nowMs,
+          releaseVersion: ver,
+          updatedAt: serverTimestamp(),
+        });
+        cache.customSkins[docId] = { ...cache.customSkins[docId], status: nextStatus, publishedAtMs: nowMs, releaseVersion: ver, updatedAt: new Date().toISOString() };
+        emitChange();
+        return { ok: true };
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `customSkins/${docId}`);
+        return { ok: false, error: 'Status konnte nicht geändert werden.' };
+      }
+    },
+    async adminDeleteCustomSkin(docId) {
+      if (!isAdminFlag || !docId) return { ok: false, error: 'Keine Berechtigung.' };
+      try {
+        await deleteDoc(doc(db, 'customSkins', docId));
+        delete cache.customSkins[docId];
+        emitChange();
+        return { ok: true };
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, `customSkins/${docId}`);
+        return { ok: false, error: 'Skin konnte nicht gelöscht werden.' };
+      }
+    },
+    async adminSavePlannedUpdate(input) {
+      if (!isAdminFlag || !currentUser) return { ok: false, error: 'Nur der Admin darf Updates planen.' };
+      const version = String(input.version || '').trim().slice(0, 20);
+      const title = String(input.title || '').trim().slice(0, 60);
+      const notes = String(input.notes || '').trim().slice(0, 500);
+      if (!version || !title) return { ok: false, error: 'Bitte Version und Titel eingeben.' };
+      const applyEvents = Boolean(input.applyEvents);
+      const enabledEvents = Array.isArray(input.enabledEvents)
+        ? input.enabledEvents.filter((x) => ALL_EVENT_IDS.includes(x)).slice(0, 20)
+        : [];
+      const applyBoost = Boolean(input.applyBoost);
+      const boostRaw = Number(input.globalCoinBoost);
+      const globalCoinBoost = [1, 2, 3, 5, 10].includes(boostRaw) ? boostRaw : 1;
+      const restartClients = input.restartClients !== false;
+      const skinDocIds = Array.isArray(input.skinDocIds) ? Array.from(new Set(input.skinDocIds.map(String))).filter((x) => Boolean(cache.customSkins[x])).slice(0, 20) : [];
+      const releaseFx = ['none', 'confetti', 'gold', 'neon_wave', 'coin_rain'].includes(input.releaseFx) ? input.releaseFx : 'confetti';
+      const giftCoins = Math.max(0, Math.min(50000, Math.round(Number(input.giftCoins) || 0)));
+      const giftSkinId = Number.isFinite(Number(input.giftSkinId)) ? Math.max(-1, Math.min(150, Math.round(Number(input.giftSkinId)))) : -1;
+      const promoCode = String(input.promoCode || '').toUpperCase().replace(/[^A-Z0-9_\-]/g, '').slice(0, 24);
+      const promoCoins = Math.max(0, Math.min(50000, Math.round(Number(input.promoCoins) || 0)));
+      const promoSkinId = Number.isFinite(Number(input.promoSkinId)) ? Math.max(-1, Math.min(150, Math.round(Number(input.promoSkinId)))) : -1;
+      const shopDiscountPct = [0, 10, 25, 50, 75].includes(Number(input.shopDiscountPct)) ? Number(input.shopDiscountPct) : 0;
+      const updateBannerText = String(input.updateBannerText || '').trim().slice(0, 140);
+      const updateBannerColor = String(input.updateBannerColor || '#22D3EE').slice(0, 20);
+      const speedBonusPct = Math.max(-15, Math.min(30, Math.round(Number(input.speedBonusPct) || 0)));
+      const existing = input.id && cache.plannedUpdates[input.id] ? cache.plannedUpdates[input.id] : null;
+      const id = existing ? existing.id : safeId(`upd_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
+      const payload = {
+        version, title, notes, applyEvents, enabledEvents, applyBoost, globalCoinBoost, restartClients,
+        skinDocIds, releaseFx, giftCoins, giftSkinId, promoCode, promoCoins, promoSkinId,
+        shopDiscountPct, updateBannerText, updateBannerColor, speedBonusPct,
+        status: existing ? existing.status : 'draft',
+        publishedAtMs: existing ? Number(existing.publishedAtMs || 0) : 0,
+        updatedAt: serverTimestamp(),
+      };
+      try {
+        if (existing) {
+          await updateDoc(doc(db, 'plannedUpdates', id), payload);
+          cache.plannedUpdates[id] = { ...existing, ...payload, updatedAt: new Date().toISOString() };
+        } else {
+          const fullDoc = { id, ...payload, createdBy: currentUser.uid, createdAt: serverTimestamp() };
+          await setDoc(doc(db, 'plannedUpdates', id), fullDoc);
+          const nowIso = new Date().toISOString();
+          cache.plannedUpdates[id] = { ...fullDoc, createdAt: nowIso, updatedAt: nowIso };
+        }
+        emitChange();
+        return { ok: true, update: cache.plannedUpdates[id] };
+      } catch (err) {
+        handleFirestoreError(err, existing ? OperationType.UPDATE : OperationType.CREATE, `plannedUpdates/${id}`);
+        return { ok: false, error: 'Update konnte nicht gespeichert werden.' };
+      }
+    },
+    async adminDeletePlannedUpdate(updateId) {
+      if (!isAdminFlag || !updateId) return { ok: false, error: 'Keine Berechtigung.' };
+      try {
+        await deleteDoc(doc(db, 'plannedUpdates', updateId));
+        delete cache.plannedUpdates[updateId];
+        emitChange();
+        return { ok: true };
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, `plannedUpdates/${updateId}`);
+        return { ok: false, error: 'Update konnte nicht gelöscht werden.' };
+      }
+    },
+    async adminPublishPlannedUpdate(updateId) {
+      if (!isAdminFlag || !currentUser) return { ok: false, error: 'Nur der Admin darf Updates starten.' };
+      const u = cache.plannedUpdates[updateId];
+      if (!u) return { ok: false, error: 'Update nicht gefunden.' };
+      const nowMs = Date.now();
+      const releaseId = safeId(`rel_${nowMs}_${Math.random().toString(36).slice(2, 6)}`).slice(0, 64);
+      const bundledSkinIds = Array.isArray(u.skinDocIds) ? u.skinDocIds.filter((sid) => Boolean(cache.customSkins[sid])) : [];
+      const appPatch = {
+        releaseId,
+        releaseVersion: u.version.slice(0, 20),
+        releaseTitle: u.title.slice(0, 60),
+        releaseNotes: u.notes.slice(0, 500),
+        releaseAtMs: nowMs,
+        releaseRestart: u.restartClients !== false,
+        releaseFx: ['none', 'confetti', 'gold', 'neon_wave', 'coin_rain'].includes(u.releaseFx) ? u.releaseFx : 'confetti',
+        releaseGiftCoins: Math.max(0, Math.min(50000, Math.round(Number(u.giftCoins) || 0))),
+        releaseGiftSkinId: Number.isFinite(Number(u.giftSkinId)) ? Math.max(-1, Math.min(150, Math.round(Number(u.giftSkinId)))) : -1,
+        releasePromoCode: String(u.promoCode || '').toUpperCase().replace(/[^A-Z0-9_\-]/g, '').slice(0, 24),
+        releasePromoCoins: Math.max(0, Math.min(50000, Math.round(Number(u.promoCoins) || 0))),
+        releasePromoSkinId: Number.isFinite(Number(u.promoSkinId)) ? Math.max(-1, Math.min(150, Math.round(Number(u.promoSkinId)))) : -1,
+        shopDiscountPct: [0, 10, 25, 50, 75].includes(Number(u.shopDiscountPct)) ? Number(u.shopDiscountPct) : 0,
+        updateBannerText: String(u.updateBannerText || '').trim().slice(0, 140),
+        updateBannerColor: String(u.updateBannerColor || '#22D3EE').slice(0, 20),
+        speedBonusPct: Math.max(-15, Math.min(30, Math.round(Number(u.speedBonusPct) || 0))),
+        broadcastId: releaseId,
+        broadcastText: `🚀 UPDATE ${u.version}: ${u.title}${bundledSkinIds.length ? ` (+${bundledSkinIds.length} neue Skins!)` : ''}${u.restartClients !== false ? ' — Neustart in 5 Sek.!' : ''}`.slice(0, 220),
+        broadcastSender: this.getMyPlayer()?.username || 'MeedyOG',
+        broadcastAtMs: nowMs,
+      };
+      if (u.applyEvents) appPatch.enabledEvents = u.enabledEvents.slice(0, 20);
+      if (u.applyBoost) appPatch.globalCoinBoost = [1, 2, 3, 5, 10].includes(Number(u.globalCoinBoost)) ? Number(u.globalCoinBoost) : 1;
+      try {
+        // 1. Publish all bundled custom skins AND mark the plannedUpdate as published atomically!
+        const batch = writeBatch(db);
+        for (const docId of bundledSkinIds) {
+          batch.update(doc(db, 'customSkins', docId), {
+            status: 'published',
+            releaseVersion: u.version.slice(0, 20),
+            publishedAtMs: nowMs,
+            updatedAt: serverTimestamp(),
+          });
+        }
+        batch.update(doc(db, 'plannedUpdates', updateId), {
+          status: 'published',
+          publishedAtMs: nowMs,
+          updatedAt: serverTimestamp(),
+        });
+        await batch.commit();
+        for (const docId of bundledSkinIds) {
+          cache.customSkins[docId] = { ...cache.customSkins[docId], status: 'published', releaseVersion: u.version.slice(0, 20), publishedAtMs: nowMs, updatedAt: new Date(nowMs).toISOString() };
+        }
+        cache.plannedUpdates[updateId] = { ...u, status: 'published', publishedAtMs: nowMs, updatedAt: new Date(nowMs).toISOString() };
+        // 2. Push live release config & trigger client restart/countdown/FX!
+        await this.adminUpdateAppState(appPatch);
+        return { ok: true, releaseId, publishedSkins: bundledSkinIds.length };
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, `plannedUpdates/${updateId}`);
+        return { ok: false, error: 'Update konnte nicht gestartet werden.' };
+      }
+    },
   };
 </script>
 
@@ -2183,7 +2628,37 @@
     // #81: Einmaliger Exklusiv-Skin NUR am 24. Dezember 2026 (danach nie wieder!)
     { id: 80, name: 'Heiligabend-Stern', price: 0, primary: '#0F172A', secondary: '#991B1B', accent: '#FDE047', pattern: 'eve24', tier: 'Heiligabend 2026', category: 'christmas', exclusiveEve24: true },
   ];
-  const getSkinById = (id) => SKINS.find((s) => s.id === id) || SKINS[0];
+  const SKIN_PATTERNS = [
+    ['star', '★ Stern'], ['bolt', '⚡ Blitz'], ['crown', '♛ Krone'], ['wings', '🪽 Flügel'],
+    ['heart', '❤ Herz'], ['diamond', '◆ Diamant'], ['core', '● Kern'], ['rings', '◎ Ringe'],
+    ['eye', '◉ Auge'], ['chevron', '⌃ Pfeil'], ['frame', '▢ Rahmen'], ['cross', '✚ Kreuz'],
+    ['grid', '▦ Gitter'], ['stripes', '▤ Streifen'], ['solid', '■ Clean'],
+    ['secret', '✦ Secret-Portal'], ['eve24', '🌟 Heiligabend'],
+    ['santa', '🎅 Nikolaus'], ['reindeer', '🦌 Rentier'], ['snowman', '☃ Schneemann'],
+    ['tree', '🎄 Tannenbaum'], ['candycane', '🍬 Zuckerstange'], ['gingerbread', '🍪 Lebkuchen'],
+  ];
+  const SKIN_TIERS = ['Update', 'Standard', 'Selten', 'Episch', 'Meister', 'Legende', 'Mythic', 'Weihnachten', 'Secret'];
+  const SKIN_PRESETS = [
+    { label: '⚡ Cyber', primary: '#06B6D4', secondary: '#090D16', accent: '#FDE047', pattern: 'bolt', tier: 'Episch' },
+    { label: '👑 Gold', primary: '#F59E0B', secondary: '#09090B', accent: '#FFFBEB', pattern: 'crown', tier: 'Legende' },
+    { label: '🔥 Lava', primary: '#EF4444', secondary: '#270A0A', accent: '#FACC15', pattern: 'core', tier: 'Meister' },
+    { label: '❄ Frost', primary: '#67E8F9', secondary: '#082F49', accent: '#FFFFFF', pattern: 'star', tier: 'Episch' },
+    { label: '🌌 Galaxis', primary: '#7C3AED', secondary: '#050814', accent: '#F472B6', pattern: 'wings', tier: 'Mythic' },
+    { label: '💎 Smaragd', primary: '#10B981', secondary: '#022C22', accent: '#FEF08A', pattern: 'diamond', tier: 'Meister' },
+  ];
+  const getCustomSkinsAll = () => (loadDb().customSkins || []);
+  const getPublishedCustomSkins = () => getCustomSkinsAll().filter((s) => s.status === 'published');
+  const getDraftCustomSkins = () => getCustomSkinsAll().filter((s) => s.status === 'draft');
+  const getShopSkins = () => [...SKINS, ...getPublishedCustomSkins()];
+  const getSkinById = (id) => SKINS.find((s) => s.id === id) || getCustomSkinsAll().find((s) => s.id === id) || SKINS[0];
+  const getShopDiscountPct = () => [0, 10, 25, 50, 75].includes(Number(loadDb().shopDiscountPct)) ? Number(loadDb().shopDiscountPct) : 0;
+  const getSpeedBonusPct = () => Math.max(-15, Math.min(30, Number(loadDb().speedBonusPct) || 0));
+  const getEffectiveSkinPrice = (s) => {
+    const base = Math.max(0, Number(s?.price) || 0);
+    if (!base || s?.secret || s?.exclusiveEve24) return base;
+    const disc = getShopDiscountPct();
+    return disc > 0 ? Math.max(10, Math.round(base * (1 - disc / 100) / 10) * 10) : base;
+  };
   const hasSecretSkin = (acc) => Boolean(acc && (acc.ownedSkins || []).includes(SECRET_SKIN_ID));
   const hasEve24Skin = (acc) => Boolean(acc && (acc.ownedSkins || []).includes(XMAS_EVE_SKIN_ID));
 
@@ -2246,18 +2721,22 @@
     const portals = [];
     const enemies = [];
     const pads = [];
+    const orbs = [];
     const shields = [];
     const ceilingZones = [];
     const coins = [
-      { tileX: 6, tileY: 0.45, value: 10 },
-      { tileX: 7.4, tileY: 0.45, value: 10 },
-      { tileX: 8.8, tileY: 0.45, value: 10 },
+      { tileX: 6, tileY: 0.45, value: 1 },
+      { tileX: 7.4, tileY: 0.45, value: 1 },
+      { tileX: 8.8, tileY: 0.45, value: 1 },
     ];
     let cursor = id <= 5 ? 13 : 11;
     const sectionCount = id <= 5 ? (5 + id) : (8 + Math.floor(id / 10));
-    let speedBoosted = false;
+    let speedMode = 'normal'; // 'normal' | 'turbo' | 'slow'
     let placedGravity = false;
     let placedWarp = false;
+    let placedOrb = false;
+    let placedSaw = false;
+    let placedMini = false;
     let placedShield = false;
     let shieldCooldown = 0;
 
@@ -2265,6 +2744,7 @@
     const allowPortals = wId >= 2;
     const allowPads = wId >= 2;
     const allowEnemies = wId >= 3;
+    const allowMini = wId >= 3;
     const allowShields = wId >= 4;
 
     // Gentle beginner curve in W1-W3, challenging yet fair & doable in W4-W5
@@ -2275,17 +2755,23 @@
       shieldCooldown = Math.max(0, shieldCooldown - 1);
       const roll = rng();
 
-      // Beginner-friendly Levels 1–5: only single spikes & friendly low blocks with generous spacing
+      // Beginner-friendly Levels 1–5: spikes, blocks & friendly GD half-slabs
       if (id <= 5) {
-        if (roll < 0.65 || i === 0) {
+        if (roll < 0.55 || i === 0) {
           obstacles.push({ type: 'spike', tileX: cursor, tileY: 0, widthTiles: 1, heightTiles: 1 });
-          coins.push({ tileX: cursor + 0.5, tileY: 1.85, value: 15 });
-          coins.push({ tileX: cursor + 3.6, tileY: 0.45, value: 10 });
+          coins.push({ tileX: cursor + 0.5, tileY: 1.85, value: 1 });
+          coins.push({ tileX: cursor + 3.6, tileY: 0.45, value: 1 });
           cursor += 7 + Math.floor(rng() * 2);
+        } else if (id >= 3 && roll < 0.78) {
+          obstacles.push({ type: 'slab', tileX: cursor, tileY: 0, widthTiles: 2, heightTiles: 0.45 });
+          obstacles.push({ type: 'slab', tileX: cursor + 2.5, tileY: 0.65, widthTiles: 2, heightTiles: 0.45 });
+          coins.push({ tileX: cursor + 1, tileY: 1.15, value: 1 });
+          coins.push({ tileX: cursor + 3.5, tileY: 1.85, value: 1 });
+          cursor += 9;
         } else {
           const w = 2 + (id >= 3 && rng() > 0.55 ? 1 : 0);
           obstacles.push({ type: 'block', tileX: cursor, tileY: 0, widthTiles: w, heightTiles: 1 });
-          coins.push({ tileX: cursor + w * 0.5, tileY: 1.45, value: 20 });
+          coins.push({ tileX: cursor + w * 0.5, tileY: 1.45, value: 1 });
           cursor += w + 7;
         }
         continue;
@@ -2298,22 +2784,28 @@
         shieldCooldown = wId >= 5 ? 2 : 3;
       }
 
-      // 1) Gravity-Flip Portal Section: strictly World 2+
-      if (allowPortals && i >= 2 && i < sectionCount - 2 && ((!placedGravity && i >= Math.floor(sectionCount * 0.45)) || roll < 0.12 + diff * 0.08)) {
+      // 1) Gravity-Flip Portal Section (or Blue Grav-Orb entry in W4+): strictly World 2+
+      if (allowPortals && i >= 2 && i < sectionCount - 2 && ((!placedGravity && i >= Math.floor(sectionCount * 0.45)) || roll < 0.12 + diff * 0.06)) {
         placedGravity = true;
         const zoneStart = cursor;
-        portals.push({ type: 'gravity', dir: -1, tileX: zoneStart, label: 'GRAVITATION ↑' });
+        const useGravOrb = wId >= 4 && rng() > 0.55;
+        if (useGravOrb) {
+          orbs.push({ tileX: zoneStart + 1, tileY: 1.25, kind: 'grav' });
+          obstacles.push({ type: 'spike', tileX: zoneStart + 1, tileY: 0, widthTiles: 1, heightTiles: 1 });
+        } else {
+          portals.push({ type: 'gravity', dir: -1, tileX: zoneStart, label: 'GRAVITATION ↑' });
+        }
         const segLen = 2 + (wId >= 4 ? 1 : 0) + (wId >= 5 && rng() > 0.5 ? 1 : 0);
         let zc = zoneStart + 4;
         for (let s = 0; s < segLen; s++) {
           if (rng() < 0.38 && wId >= 4) {
             obstacles.push({ type: 'spike', tileX: zc, tileY: 0, widthTiles: 1, heightTiles: 1, onCeiling: true });
             obstacles.push({ type: 'spike', tileX: zc + 1, tileY: 0, widthTiles: 1, heightTiles: 1, onCeiling: true });
-            coins.push({ tileX: zc + 1, tileY: 2.65, value: 35 });
+            coins.push({ tileX: zc + 1, tileY: 2.65, value: 1 });
             zc += 7;
           } else {
             obstacles.push({ type: 'spike', tileX: zc, tileY: 0, widthTiles: 1, heightTiles: 1, onCeiling: true });
-            coins.push({ tileX: zc + 0.5, tileY: 2.75, value: 25 });
+            coins.push({ tileX: zc + 0.5, tileY: 2.75, value: 1 });
             zc += 6 + (wId <= 3 ? 1 : 0);
           }
         }
@@ -2325,7 +2817,7 @@
       }
 
       // 2) Linked Warp Portal Pair skipping a hazard wall: strictly World 2+
-      if (allowPortals && i >= 1 && i < sectionCount - 2 && ((!placedWarp && i >= 3) || roll < 0.22 + diff * 0.05)) {
+      if (allowPortals && i >= 1 && i < sectionCount - 2 && ((!placedWarp && i >= 3) || roll < 0.19 + diff * 0.04)) {
         placedWarp = true;
         const entryX = cursor;
         const exitX = cursor + 6;
@@ -2335,26 +2827,84 @@
         obstacles.push({ type: 'spike', tileX: entryX + 1.2, tileY: 0, widthTiles: 1, heightTiles: 1 });
         obstacles.push({ type: 'spike', tileX: entryX + 3.8, tileY: 0, widthTiles: 1, heightTiles: 1 });
         portals.push({ type: 'warp', role: 'exit', pairId, tileX: exitX, targetTileX: exitX, label: '' });
-        coins.push({ tileX: exitX + 2, tileY: 0.9, value: 30 });
+        coins.push({ tileX: exitX + 2, tileY: 0.9, value: 1 });
         cursor = exitX + 6;
         continue;
       }
 
-      // 3) Speed Portal toggle: strictly World 2+
-      if (allowPortals && i >= 1 && i < sectionCount - 2 && roll < 0.31 + diff * 0.05) {
-        if (!speedBoosted) {
-          speedBoosted = true;
-          portals.push({ type: 'speed', mult: wId >= 4 ? 1.28 : 1.22, tileX: cursor, label: 'TURBO!' });
+      // 3) Paired Mini / Groß Portal Section: strictly World 3+
+      if (allowMini && i >= 1 && i < sectionCount - 2 && ((!placedMini && i >= 2) || roll < 0.25)) {
+        placedMini = true;
+        portals.push({ type: 'size', mini: true, tileX: cursor, label: 'MINI' });
+        cursor += 4;
+        obstacles.push({ type: 'slab', tileX: cursor, tileY: 0, widthTiles: 2, heightTiles: 0.45 });
+        coins.push({ tileX: cursor + 1, tileY: 1.2, value: 1 });
+        cursor += 5;
+        obstacles.push({ type: 'spike', tileX: cursor, tileY: 0, widthTiles: 1, heightTiles: 1 });
+        coins.push({ tileX: cursor + 0.5, tileY: 1.6, value: 1 });
+        cursor += 5;
+        obstacles.push({ type: 'saw', tileX: cursor, tileY: 0, widthTiles: 1, heightTiles: 1 });
+        coins.push({ tileX: cursor + 0.5, tileY: 1.85, value: 1 });
+        cursor += 5;
+        portals.push({ type: 'size', mini: false, tileX: cursor, label: 'GROSS' });
+        cursor += 5;
+        continue;
+      }
+
+      // 4) Speed Portal toggle (Turbo / Langsam / Normal): strictly World 2+
+      if (allowPortals && i >= 1 && i < sectionCount - 2 && roll < 0.32 + diff * 0.04) {
+        if (speedMode === 'normal') {
+          if (rng() > 0.38) {
+            speedMode = 'turbo';
+            portals.push({ type: 'speed', mult: wId >= 4 ? 1.32 : 1.24, tileX: cursor, label: 'TURBO!' });
+          } else {
+            speedMode = 'slow';
+            portals.push({ type: 'speed', mult: 0.78, tileX: cursor, label: 'LANGSAM' });
+          }
         } else {
-          speedBoosted = false;
-          portals.push({ type: 'speed', mult: 1.0, tileX: cursor, label: 'TEMPO ↓' });
+          speedMode = 'normal';
+          portals.push({ type: 'speed', mult: 1.0, tileX: cursor, label: 'NORMAL' });
         }
         cursor += 5;
         continue;
       }
 
-      // 4) Patrolling Enemies back-and-forth: strictly World 3+ (tougher in W4-W5)
-      if (allowEnemies && roll < 0.54 + diff * 0.08) {
+      // 5) GD Jump Orbs (Yellow & Pink Mini-Orb): all Levels 6+!
+      if ((!placedOrb && i >= 1) || (roll >= 0.32 && roll < 0.45)) {
+        placedOrb = true;
+        const isPink = rng() < 0.42;
+        if (isPink) {
+          orbs.push({ tileX: cursor + 1.2, tileY: 1.25, kind: 'pink' });
+          obstacles.push({ type: 'spike', tileX: cursor + 2.2, tileY: 0, widthTiles: 1, heightTiles: 1 });
+          coins.push({ tileX: cursor + 2.7, tileY: 2.35, value: 1 });
+          cursor += 7;
+        } else {
+          orbs.push({ tileX: cursor + 1.5, tileY: 1.45, kind: 'yellow' });
+          obstacles.push({ type: 'spike', tileX: cursor + 2.5, tileY: 0, widthTiles: 1, heightTiles: 1 });
+          if (wId >= 2 || indexInWorld >= 8) obstacles.push({ type: 'spike', tileX: cursor + 3.5, tileY: 0, widthTiles: 1, heightTiles: 1 });
+          coins.push({ tileX: cursor + 3.2, tileY: 2.9, value: 1 });
+          cursor += 8;
+        }
+        continue;
+      }
+
+      // 6) Spinning Stationary Sawblade (Kreissäge): all Levels 6+!
+      if ((!placedSaw && i >= 2) || (roll >= 0.45 && roll < 0.54)) {
+        placedSaw = true;
+        obstacles.push({ type: 'saw', tileX: cursor, tileY: 0, widthTiles: 1, heightTiles: 1 });
+        coins.push({ tileX: cursor + 0.5, tileY: 2.15, value: 1 });
+        if (wId >= 3 && rng() > 0.45) {
+          obstacles.push({ type: 'slab', tileX: cursor + 3, tileY: 0, widthTiles: 2, heightTiles: 0.45 });
+          coins.push({ tileX: cursor + 4, tileY: 1.15, value: 1 });
+          cursor += 9 - gapTrim;
+        } else {
+          cursor += 7 - gapTrim;
+        }
+        continue;
+      }
+
+      // 7) Patrolling Enemies back-and-forth: strictly World 3+ (tougher in W4-W5)
+      if (allowEnemies && roll < 0.62 + diff * 0.06) {
         const patrolSpan = 3 + (wId >= 4 && rng() > 0.5 ? 1 : 0);
         const kind = (wId >= 4 && rng() > 0.45) || (wId === 3 && rng() > 0.72) ? 'saw' : 'drone';
         const enemySpeed = 1.45 + diff * 1.4 + rng() * 0.5;
@@ -2366,71 +2916,83 @@
           phase: rng() * Math.PI * 2,
           kind,
         });
-        coins.push({ tileX: cursor + patrolSpan * 0.5, tileY: 2.1, value: kind === 'saw' ? 40 : 30 });
+        coins.push({ tileX: cursor + patrolSpan * 0.5, tileY: 2.1, value: 1 });
         if (allowPads && rng() > 0.35) {
-          pads.push({ tileX: cursor - 1.5, tileY: 0, power: 1.38 });
-          coins.push({ tileX: cursor + patrolSpan * 0.5, tileY: 3.1, value: 50 });
+          pads.push({ tileX: cursor - 1.5, tileY: 0, power: 1.38, kind: 'normal' });
+          coins.push({ tileX: cursor + patrolSpan * 0.5, tileY: 3.1, value: 1 });
         }
         cursor += patrolSpan + 6 - gapTrim;
         continue;
       }
 
-      // 5) Bounce Pads over spike gauntlets: strictly World 2+
-      if (allowPads && roll < 0.68) {
-        pads.push({ tileX: cursor, tileY: 0, power: 1.42 });
+      // 8) Bounce Pads & Red Super-Pad over spike gauntlets: strictly World 2+
+      if (allowPads && roll < 0.74) {
+        const isSuper = wId >= 3 && rng() > 0.52;
+        pads.push({ tileX: cursor, tileY: 0, power: isSuper ? 1.66 : 1.42, kind: isSuper ? 'super' : 'normal' });
         obstacles.push({ type: 'spike', tileX: cursor + 2, tileY: 0, widthTiles: 1, heightTiles: 1 });
         obstacles.push({ type: 'spike', tileX: cursor + 3, tileY: 0, widthTiles: 1, heightTiles: 1 });
-        if (wId >= 4) obstacles.push({ type: 'spike', tileX: cursor + 4, tileY: 0, widthTiles: 1, heightTiles: 1 });
-        coins.push({ tileX: cursor + 2.8, tileY: 3.15, value: 35 });
-        coins.push({ tileX: cursor + 4.1, tileY: 2.75, value: 25 });
-        cursor += (wId >= 4 ? 9 : 8);
+        if (wId >= 4 || isSuper) obstacles.push({ type: 'spike', tileX: cursor + 4, tileY: 0, widthTiles: 1, heightTiles: 1 });
+        coins.push({ tileX: cursor + 2.8, tileY: isSuper ? 3.8 : 3.15, value: 1 });
+        coins.push({ tileX: cursor + 4.1, tileY: isSuper ? 3.35 : 2.75, value: 1 });
+        cursor += (isSuper ? 10 : (wId >= 4 ? 9 : 8));
         continue;
       }
 
-      // 6) Classic + smooth spike & block combos (easier in W1-W3, challenging in W4-W5)
-      if (roll < 0.48) {
+      // 9) Classic + GD Slabs, Ghost Fake Blocks & Spike/Block Combos
+      if (roll < 0.42) {
         obstacles.push({ type: 'spike', tileX: cursor, tileY: 0, widthTiles: 1, heightTiles: 1 });
-        coins.push({ tileX: cursor + 0.5, tileY: 1.9, value: 15 });
-        if (rng() > 0.4) coins.push({ tileX: cursor + 3.4, tileY: 0.45, value: 10 });
+        coins.push({ tileX: cursor + 0.5, tileY: 1.9, value: 1 });
+        if (rng() > 0.4) coins.push({ tileX: cursor + 3.4, tileY: 0.45, value: 1 });
         cursor += 6 + Math.floor(rng() * 2);
+      } else if (roll < 0.58) {
+        obstacles.push({ type: 'slab', tileX: cursor, tileY: 0, widthTiles: 2, heightTiles: 0.45 });
+        obstacles.push({ type: 'slab', tileX: cursor + 3, tileY: 0.75, widthTiles: 2, heightTiles: 0.45 });
+        coins.push({ tileX: cursor + 1, tileY: 1.15, value: 1 });
+        coins.push({ tileX: cursor + 4, tileY: 1.95, value: 1 });
+        cursor += 9 - gapTrim;
       } else if (roll < 0.72) {
         obstacles.push({ type: 'spike', tileX: cursor, tileY: 0, widthTiles: 1, heightTiles: 1 });
         if (wId >= 2 || indexInWorld >= 8) {
           obstacles.push({ type: 'spike', tileX: cursor + 1, tileY: 0, widthTiles: 1, heightTiles: 1 });
         }
-        coins.push({ tileX: cursor + 0.8, tileY: 2.1, value: 25 });
+        coins.push({ tileX: cursor + 0.8, tileY: 2.1, value: 1 });
         cursor += 7 + Math.floor(rng() * 2) - gapTrim;
       } else if (roll < 0.82 && wId >= 4) {
         obstacles.push({ type: 'spike', tileX: cursor, tileY: 0, widthTiles: 1, heightTiles: 1 });
         obstacles.push({ type: 'spike', tileX: cursor + 1, tileY: 0, widthTiles: 1, heightTiles: 1 });
         obstacles.push({ type: 'spike', tileX: cursor + 2, tileY: 0, widthTiles: 1, heightTiles: 1 });
-        coins.push({ tileX: cursor + 1.5, tileY: 2.25, value: 40 });
+        coins.push({ tileX: cursor + 1.5, tileY: 2.25, value: 1 });
         cursor += 8 + Math.floor(rng() * 2) - gapTrim;
-      } else if (roll < 0.92) {
+      } else if (roll < 0.91) {
         const w = 2 + (rng() > 0.5 ? 1 : 0);
         obstacles.push({ type: 'block', tileX: cursor, tileY: 0, widthTiles: w, heightTiles: 1 });
+        if (wId >= 2 && rng() > 0.62) {
+          // Classic GD fake/ghost pass-through block hiding a bonus coin!
+          obstacles.push({ type: 'fake', tileX: cursor + w + 1.5, tileY: 0, widthTiles: 1, heightTiles: 1 });
+          coins.push({ tileX: cursor + w + 2, tileY: 0.55, value: 1 });
+        }
         if (wId >= 4 && w === 3 && rng() > 0.45) {
           obstacles.push({ type: 'spike', tileX: cursor + 1, tileY: 1, widthTiles: 1, heightTiles: 1 });
-          coins.push({ tileX: cursor + 1.5, tileY: 2.9, value: 45 });
+          coins.push({ tileX: cursor + 1.5, tileY: 2.9, value: 1 });
         } else {
-          coins.push({ tileX: cursor + w * 0.5, tileY: 1.5, value: 20 });
+          coins.push({ tileX: cursor + w * 0.5, tileY: 1.5, value: 1 });
         }
         cursor += w + 6 - gapTrim + Math.floor(rng() * 2);
       } else {
         obstacles.push({ type: 'spike', tileX: cursor, tileY: 0, widthTiles: 1, heightTiles: 1 });
-        coins.push({ tileX: cursor + 0.5, tileY: 1.9, value: 15 });
+        coins.push({ tileX: cursor + 0.5, tileY: 1.9, value: 1 });
         obstacles.push({ type: 'block', tileX: cursor + 4.2, tileY: 0, widthTiles: 2, heightTiles: 1 });
         if (wId >= 4) obstacles.push({ type: 'spike', tileX: cursor + 4.7, tileY: 1, widthTiles: 1, heightTiles: 1 });
-        coins.push({ tileX: cursor + 5.2, tileY: wId >= 4 ? 2.85 : 1.55, value: 30 });
+        coins.push({ tileX: cursor + 5.2, tileY: wId >= 4 ? 2.85 : 1.55, value: 1 });
         cursor += 11 + Math.floor(rng() * 2) - gapTrim;
       }
     }
-    coins.push({ tileX: cursor + 2.5, tileY: 0.45, value: 30 });
+    coins.push({ tileX: cursor + 2.5, tileY: 0.45, value: 1 });
     return {
       id, worldId: world.id, indexInWorld, name: LEVEL_NAMES[indexInWorld - 1],
       rewardCoins: world.baseReward + (indexInWorld - 1) * 6,
       lengthTiles: cursor + 6, speed: world.speed + Math.floor((indexInWorld - 1) * 1.5),
-      obstacles, coins, portals, enemies, pads, shields, ceilingZones,
+      obstacles, coins, portals, enemies, pads, orbs, shields, ceilingZones, checkpoints: [],
     };
   }
 
@@ -2440,11 +3002,12 @@
     const portals = [];
     const enemies = [];
     const pads = [];
+    const orbs = [];
     const shields = [];
     const ceilingZones = [];
-    const coins = [{ tileX: 6.5, tileY: 0.45, value: 15 }, { tileX: 8.5, tileY: 0.45, value: 15 }];
+    const coins = [{ tileX: 6.5, tileY: 0.45, value: 1 }, { tileX: 8.5, tileY: 0.45, value: 1 }];
     let cursor = 12;
-    let speedOn = false;
+    let speedMode = 'normal';
     let shielded = false;
     while (cursor < ev.lengthTiles - 12) {
       const roll = rng();
@@ -2453,57 +3016,87 @@
         shielded = true;
         cursor += 2;
       }
-      if (roll < 0.16 && cursor < ev.lengthTiles - 22) {
+      if (roll < 0.14 && cursor < ev.lengthTiles - 22) {
         const zs = cursor;
-        portals.push({ type: 'gravity', dir: -1, tileX: zs, label: 'GRAVITATION ↑' });
+        if (rng() > 0.5) {
+          orbs.push({ tileX: zs + 1, tileY: 1.25, kind: 'grav' });
+          obstacles.push({ type: 'spike', tileX: zs + 1, tileY: 0, widthTiles: 1, heightTiles: 1 });
+        } else {
+          portals.push({ type: 'gravity', dir: -1, tileX: zs, label: 'GRAVITATION ↑' });
+        }
         obstacles.push({ type: 'spike', tileX: zs + 4, tileY: 0, widthTiles: 1, heightTiles: 1, onCeiling: true });
-        coins.push({ tileX: zs + 4.5, tileY: 2.75, value: 35 });
+        coins.push({ tileX: zs + 4.5, tileY: 2.75, value: 1 });
         const ze = zs + 9;
         portals.push({ type: 'gravity', dir: 1, tileX: ze, label: 'GRAVITATION ↓' });
         ceilingZones.push({ startTileX: zs, endTileX: ze });
         cursor = ze + 5;
-      } else if (roll < 0.34) {
+      } else if (roll < 0.24 && cursor < ev.lengthTiles - 24) {
+        portals.push({ type: 'size', mini: true, tileX: cursor, label: 'MINI' });
+        obstacles.push({ type: 'slab', tileX: cursor + 4, tileY: 0, widthTiles: 2, heightTiles: 0.45 });
+        coins.push({ tileX: cursor + 5, tileY: 1.15, value: 1 });
+        obstacles.push({ type: 'saw', tileX: cursor + 9, tileY: 0, widthTiles: 1, heightTiles: 1 });
+        coins.push({ tileX: cursor + 9.5, tileY: 1.9, value: 1 });
+        portals.push({ type: 'size', mini: false, tileX: cursor + 14, label: 'GROSS' });
+        cursor += 19;
+      } else if (roll < 0.36) {
         const span = 3;
         enemies.push({ minTileX: cursor, maxTileX: cursor + span, tileY: 0, speed: 2.2 + rng() * 1.1, phase: rng() * Math.PI * 2, kind: rng() > 0.5 ? 'saw' : 'drone' });
-        coins.push({ tileX: cursor + 1.5, tileY: 2.2, value: 35 });
+        coins.push({ tileX: cursor + 1.5, tileY: 2.2, value: 1 });
         cursor += span + 5;
       } else if (roll < 0.48) {
-        pads.push({ tileX: cursor, tileY: 0, power: 1.38 });
+        const isSuper = rng() > 0.48;
+        pads.push({ tileX: cursor, tileY: 0, power: isSuper ? 1.66 : 1.38, kind: isSuper ? 'super' : 'normal' });
         obstacles.push({ type: 'spike', tileX: cursor + 2, tileY: 0, widthTiles: 1, heightTiles: 1 });
         obstacles.push({ type: 'spike', tileX: cursor + 3, tileY: 0, widthTiles: 1, heightTiles: 1 });
-        coins.push({ tileX: cursor + 2.8, tileY: 3.1, value: 45 });
-        cursor += 7;
-      } else if (roll < 0.56) {
-        speedOn = !speedOn;
-        portals.push({ type: 'speed', mult: speedOn ? 1.3 : 1.0, tileX: cursor, label: speedOn ? 'TURBO!' : 'TEMPO ↓' });
+        if (isSuper) obstacles.push({ type: 'spike', tileX: cursor + 4, tileY: 0, widthTiles: 1, heightTiles: 1 });
+        coins.push({ tileX: cursor + 2.8, tileY: isSuper ? 3.8 : 3.1, value: 1 });
+        cursor += isSuper ? 9 : 7;
+      } else if (roll < 0.59) {
+        const isPink = rng() < 0.4;
+        orbs.push({ tileX: cursor + (isPink ? 1.2 : 1.5), tileY: isPink ? 1.25 : 1.45, kind: isPink ? 'pink' : 'yellow' });
+        obstacles.push({ type: 'spike', tileX: cursor + (isPink ? 2.2 : 2.5), tileY: 0, widthTiles: 1, heightTiles: 1 });
+        if (!isPink) obstacles.push({ type: 'spike', tileX: cursor + 3.5, tileY: 0, widthTiles: 1, heightTiles: 1 });
+        coins.push({ tileX: cursor + 3, tileY: 2.7, value: 1 });
+        cursor += 8;
+      } else if (roll < 0.67) {
+        if (speedMode === 'normal') {
+          if (rng() > 0.4) { speedMode = 'turbo'; portals.push({ type: 'speed', mult: 1.3, tileX: cursor, label: 'TURBO!' }); }
+          else { speedMode = 'slow'; portals.push({ type: 'speed', mult: 0.78, tileX: cursor, label: 'LANGSAM' }); }
+        } else {
+          speedMode = 'normal';
+          portals.push({ type: 'speed', mult: 1.0, tileX: cursor, label: 'NORMAL' });
+        }
         cursor += 4;
-      } else if (roll < 0.72) {
-        obstacles.push({ type: 'spike', tileX: cursor, tileY: 0, widthTiles: 1, heightTiles: 1 });
-        obstacles.push({ type: 'spike', tileX: cursor + 1, tileY: 0, widthTiles: 1, heightTiles: 1 });
-        coins.push({ tileX: cursor + 1, tileY: 2.15, value: 30 });
-        cursor += 7;
-      } else if (roll < 0.88) {
+      } else if (roll < 0.76) {
+        obstacles.push({ type: 'saw', tileX: cursor, tileY: 0, widthTiles: 1, heightTiles: 1 });
+        coins.push({ tileX: cursor + 0.5, tileY: 2.15, value: 1 });
+        cursor += 6;
+      } else if (roll < 0.86) {
         const w = 2 + (rng() > 0.5 ? 1 : 0);
         obstacles.push({ type: 'block', tileX: cursor, tileY: 0, widthTiles: w, heightTiles: 1 });
+        if (rng() > 0.55) {
+          obstacles.push({ type: 'fake', tileX: cursor + w + 1.2, tileY: 0, widthTiles: 1, heightTiles: 1 });
+          coins.push({ tileX: cursor + w + 1.7, tileY: 0.55, value: 1 });
+        }
         if (w === 3 && rng() > 0.4) {
           obstacles.push({ type: 'spike', tileX: cursor + 1, tileY: 1, widthTiles: 1, heightTiles: 1 });
-          coins.push({ tileX: cursor + 1.5, tileY: 2.85, value: 50 });
+          coins.push({ tileX: cursor + 1.5, tileY: 2.85, value: 1 });
         } else {
-          coins.push({ tileX: cursor + w * 0.5, tileY: 1.5, value: 25 });
+          coins.push({ tileX: cursor + w * 0.5, tileY: 1.5, value: 1 });
         }
         cursor += w + 5;
       } else {
-        obstacles.push({ type: 'spike', tileX: cursor, tileY: 0, widthTiles: 1, heightTiles: 1 });
-        obstacles.push({ type: 'spike', tileX: cursor + 1, tileY: 0, widthTiles: 1, heightTiles: 1 });
-        obstacles.push({ type: 'spike', tileX: cursor + 2, tileY: 0, widthTiles: 1, heightTiles: 1 });
-        coins.push({ tileX: cursor + 1.5, tileY: 2.25, value: 40 });
+        obstacles.push({ type: 'slab', tileX: cursor, tileY: 0, widthTiles: 2, heightTiles: 0.45 });
+        obstacles.push({ type: 'spike', tileX: cursor + 3, tileY: 0, widthTiles: 1, heightTiles: 1 });
+        obstacles.push({ type: 'spike', tileX: cursor + 4, tileY: 0, widthTiles: 1, heightTiles: 1 });
+        coins.push({ tileX: cursor + 3.5, tileY: 2.2, value: 1 });
         cursor += 8;
       }
     }
     return {
       id: 0, worldId: 1, indexInWorld: 1, name: ev.title,
       rewardCoins: ev.rewardCoins, lengthTiles: cursor + 8, speed: ev.baseSpeed + 22,
-      obstacles, coins, portals, enemies, pads, shields, ceilingZones,
+      obstacles, coins, portals, enemies, pads, orbs, shields, ceilingZones, checkpoints: [],
     };
   }
 
@@ -2540,6 +3133,8 @@
     },
     playJump() { this.tone('triangle', 220, 480, 0.11, 0.08); },
     playPad() { this.tone('sine', 260, 820, 0.18, 0.1); this.tone('triangle', 420, 1080, 0.14, 0.06, 0.03); },
+    playOrb() { this.tone('triangle', 420, 980, 0.15, 0.09); this.tone('sine', 640, 1280, 0.12, 0.06, 0.02); },
+    playCheckpoint() { [523.25, 659.25, 1046.5].forEach((f, i) => this.tone('triangle', f, 0, 0.16, 0.08, i * 0.045)); },
     playPortal() { this.tone('sine', 330, 880, 0.22, 0.09); this.tone('triangle', 660, 440, 0.18, 0.06, 0.05); },
     playWarp() { this.tone('sawtooth', 760, 180, 0.14, 0.07); this.tone('sine', 240, 980, 0.18, 0.09, 0.06); },
     playSpeed() { this.tone('sawtooth', 260, 620, 0.16, 0.065); },
@@ -4455,6 +5050,11 @@
     adminBroadcastDraft: '',
     adminAbuseDraft: null,
     adminAbuseConfirmDelete: '',
+    adminUpdateDraft: null,
+    adminUpdateConfirmPub: '',
+    adminUpdateConfirmDel: '',
+    adminSkinDraft: null,
+    adminSkinConfirmDel: '',
     editorTab: 'build',
     editorDraft: null,
     editorTool: 'spike',
@@ -4480,6 +5080,183 @@
     return Number.isFinite(t) ? Math.max(0, BROADCAST_DURATION_MS - (Date.now() - t)) : 0;
   }
   let eve24BannerUntilMs = 0;
+  let activeReleaseShownId = '';
+  let releaseCountdownTimer = 0;
+  const SEEN_RELEASE_KEY = 'sj_seen_release_id_v1';
+  function getSeenReleaseId() {
+    try { return localStorage.getItem(SEEN_RELEASE_KEY) || ''; } catch { return ''; }
+  }
+  function setSeenReleaseId(id) {
+    try { localStorage.setItem(SEEN_RELEASE_KEY, String(id || '')); } catch {}
+  }
+  function triggerReleaseFx(fx) {
+    if (!fx || fx === 'none') return;
+    if (fx === 'coin_rain') triggerAbuseFx('coin_rain', 'coin_rain');
+    else if (fx === 'gold') triggerAbuseFx('gold', 'fx_flash');
+    else if (fx === 'neon_wave') triggerAbuseFx('wave', 'fx_flash');
+    else triggerAbuseFx('confetti', 'fx_flash');
+  }
+  function showReleaseOverlay(rel, isPreview = false) {
+    const root = document.getElementById('update-restart-root');
+    if (!root || !rel) return;
+    const bundledSkins = (isPreview && Array.isArray(rel.skinDocIds) && rel.skinDocIds.length)
+      ? getCustomSkinsAll().filter((s) => rel.skinDocIds.includes(s.docId)).slice(0, 6)
+      : getPublishedCustomSkins().filter((s) => rel.version && s.releaseVersion === rel.version).slice(0, 6);
+    const giftSkin = Number(rel.giftSkinId) >= 0 ? getSkinById(Number(rel.giftSkinId)) : null;
+    const chips = [];
+    if (rel.giftCoins > 0) chips.push(`🎁 +${fmtNum(rel.giftCoins)} Gratis-Coins`);
+    if (giftSkin) chips.push(`★ Gratis-Skin: ${giftSkin.name}`);
+    if (rel.promoCode) chips.push(`🎟 Code: ${rel.promoCode}`);
+    if (rel.shopDiscountPct > 0) chips.push(`🏷 −${rel.shopDiscountPct}% Shop-Rabatt`);
+    if (rel.speedBonusPct) chips.push(`🏎 Speed ${rel.speedBonusPct > 0 ? '+' : ''}${rel.speedBonusPct}%`);
+    const skinStrip = bundledSkins.length ? `<div style="margin-top:12px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px">${bundledSkins.map((s) => `<div style="display:flex;flex-direction:column;align-items:center;padding:6px;border-radius:10px;border:1px solid rgba(52,211,153,0.55);background:rgba(6,78,59,0.28)">${cubeSvg(s, 38)}<span class="mono" style="font-size:9px;color:#e2e8f0;margin-top:3px">${esc(s.name)}</span></div>`).join('')}</div>` : '';
+    const chipStrip = chips.length ? `<div style="margin-top:10px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px">${chips.map((c) => `<span class="mono" style="padding:3px 8px;border-radius:8px;background:rgba(251,191,36,0.16);border:1px solid rgba(251,191,36,0.5);font-size:10px;font-weight:900;color:#fde68a">${esc(c)}</span>`).join('')}</div>` : '';
+    triggerReleaseFx(rel.fx || 'confetti');
+    if (rel.restart && !isPreview) {
+      if (GAME.active && !GAME.paused && !GAME.st?.finished) {
+        GAME.paused = true;
+        if (GAME.st) GAME.st.paused = true;
+        levelMusic.setPaused(true);
+      }
+      soundFx.playCheckpoint();
+      const totalMs = 5000;
+      const start = performance.now();
+      root.innerHTML = `
+        <div class="update-restart-backdrop">
+          <div class="update-restart-card">
+            <div class="mono" style="font-size:11px;font-weight:900;letter-spacing:0.2em;color:#6ee7b7;text-transform:uppercase">🔄 SERVER-NEUSTART · UPDATE</div>
+            <h2 class="display" style="margin-top:8px;font-size:28px;font-weight:900;color:#fff">${esc(rel.version)} · ${esc(rel.title)}</h2>
+            ${rel.notes ? `<p style="margin-top:10px;font-size:13px;color:#cbd5e1;white-space:pre-line;line-height:1.45">${esc(rel.notes)}</p>` : ''}
+            ${skinStrip}${chipStrip}
+            <div id="upd-rel-sec" class="mono tabular" style="margin-top:16px;font-size:38px;font-weight:900;color:#fde047">5</div>
+            <p class="mono" style="font-size:11px;color:#94a3b8;margin-top:2px">Spiel startet automatisch neu…</p>
+            <div class="update-restart-track"><div id="upd-rel-fill" class="update-restart-fill"></div></div>
+          </div>
+        </div>`;
+      const secEl = document.getElementById('upd-rel-sec');
+      const fillEl = document.getElementById('upd-rel-fill');
+      if (releaseCountdownTimer) clearInterval(releaseCountdownTimer);
+      releaseCountdownTimer = setInterval(() => {
+        const elapsed = performance.now() - start;
+        const left = Math.max(0, totalMs - elapsed);
+        if (secEl) secEl.textContent = String(Math.ceil(left / 1000));
+        if (fillEl) fillEl.style.transform = `scaleX(${Math.max(0, left / totalMs)})`;
+        if (left <= 0) {
+          clearInterval(releaseCountdownTimer);
+          releaseCountdownTimer = 0;
+          window.location.reload();
+        }
+      }, 100);
+    } else {
+      soundFx.playWin();
+      root.innerHTML = `
+        <div class="update-restart-backdrop" id="upd-info-backdrop">
+          <div class="update-restart-card info-only">
+            <div class="mono" style="font-size:11px;font-weight:900;letter-spacing:0.2em;color:#7dd3fc;text-transform:uppercase">${isPreview ? '👁 VORSCHAU · UPDATE' : '✨ NEUES UPDATE LIVE'}</div>
+            <h2 class="display" style="margin-top:8px;font-size:26px;font-weight:900;color:#fff">${esc(rel.version)} · ${esc(rel.title)}</h2>
+            ${rel.notes ? `<p style="margin-top:10px;font-size:13px;color:#cbd5e1;white-space:pre-line;line-height:1.45">${esc(rel.notes)}</p>` : ''}
+            ${skinStrip}${chipStrip}
+            <button type="button" id="upd-info-close" class="btn btn-cyan" style="margin-top:20px;padding:11px 24px;font-size:13px">${isPreview ? 'Vorschau schließen' : 'Super!'}</button>
+          </div>
+        </div>`;
+      const closeBtn = document.getElementById('upd-info-close');
+      if (closeBtn) closeBtn.onclick = () => { root.innerHTML = ''; };
+    }
+  }
+  function syncLiveReleaseOverlay() {
+    const rel = loadDb().liveRelease;
+    const root = document.getElementById('update-restart-root');
+    if (!root || !rel || !rel.id) return;
+    if (rel.id === activeReleaseShownId) return;
+    const seen = getSeenReleaseId();
+    if (rel.id === seen) return;
+    const ageMs = Date.now() - (Number(rel.atMs) || 0);
+    if (ageMs > 120000) {
+      setSeenReleaseId(rel.id);
+      return;
+    }
+    activeReleaseShownId = rel.id;
+    setSeenReleaseId(rel.id);
+    showReleaseOverlay(rel, false);
+  }
+  let releaseGiftAttemptedId = '';
+  function maybeClaimReleaseGift() {
+    const rel = loadDb().liveRelease;
+    const acc = state.account;
+    if (!rel || !rel.id || !acc || !window.SJCloud) return;
+    if (!rel.giftCoins && Number(rel.giftSkinId) < 0) return;
+    if (acc.lastClaimedReleaseId === rel.id || releaseGiftAttemptedId === rel.id) return;
+    releaseGiftAttemptedId = rel.id;
+    const patch = { lastClaimedReleaseId: rel.id };
+    const rewardParts = [];
+    if (rel.giftCoins > 0) {
+      patch.coins = (acc.coins || 0) + rel.giftCoins;
+      rewardParts.push(`+${fmtNum(rel.giftCoins)} Coins`);
+    }
+    if (Number(rel.giftSkinId) >= 0) {
+      const sid = Number(rel.giftSkinId);
+      const owned = Array.isArray(acc.ownedSkins) ? [...acc.ownedSkins] : [0];
+      if (!owned.includes(sid)) {
+        owned.push(sid);
+        patch.ownedSkins = owned;
+      }
+      rewardParts.push(`Skin „${getSkinById(sid).name}“`);
+    }
+    window.SJCloud.updatePlayerLocalAndRemote(acc.uid, patch);
+    if (rewardParts.length) {
+      soundFx.playWin();
+      triggerAbuseFx('gold', 'fx_flash');
+      const bcLayer = document.getElementById('broadcast-layer');
+      if (bcLayer) {
+        eve24BannerUntilMs = Date.now() + 6000;
+        bcActiveId = '';
+        bcLayer.innerHTML = `<div class="broadcast-card" style="border-color:#34d399;box-shadow:0 16px 40px rgba(0,0,0,0.6),0 0 26px rgba(16,185,129,0.4)"><div class="broadcast-icon" style="background:linear-gradient(135deg,#10b981,#22d3ee)">🎁</div><div style="min-width:0;line-height:1.25"><div class="broadcast-meta" style="color:#6ee7b7">UPDATE-GESCHENK · ${esc(rel.version)}</div><div class="broadcast-text break-words">Du hast ${esc(rewardParts.join(' & '))} erhalten!</div></div></div>`;
+        setTimeout(() => { eve24BannerUntilMs = 0; if (typeof syncBroadcastBanner === 'function') syncBroadcastBanner(); }, 6100);
+      }
+    }
+  }
+  function createDefaultSkinDraft() {
+    return {
+      docId: '',
+      name: '',
+      price: 2500,
+      primary: '#22D3EE',
+      secondary: '#090D16',
+      accent: '#FDE047',
+      pattern: 'star',
+      tier: 'Update',
+      category: 'update',
+      secret: false,
+      limitedHours: 0,
+    };
+  }
+  function createDefaultUpdateDraft() {
+    return {
+      id: '',
+      version: 'v2.0',
+      title: '',
+      notes: '',
+      applyEvents: false,
+      enabledEvents: getEnabledEvents().slice(),
+      applyBoost: false,
+      globalCoinBoost: getGlobalCoinBoost(),
+      restartClients: true,
+      skinDocIds: getDraftCustomSkins().map((s) => s.docId),
+      releaseFx: 'confetti',
+      giftCoins: 0,
+      giftSkinId: -1,
+      promoCode: '',
+      promoCoins: 500,
+      promoSkinId: -1,
+      shopDiscountPct: 0,
+      updateBannerText: '',
+      updateBannerColor: '#22D3EE',
+      speedBonusPct: 0,
+    };
+  }
+  function getPlannedUpdates() {
+    return loadDb().plannedUpdates || [];
+  }
   function syncBroadcastBanner() {
     if (Date.now() < eve24BannerUntilMs) return;
     const layer = document.getElementById('broadcast-layer');
@@ -4869,6 +5646,8 @@
       trail: [], particles: [], rings: [], popups: [],
       clearedIndices: new Set(), clearedEnemyIndices: new Set(),
       triggeredPortalIndices: new Set(), triggeredPadIndices: new Set(),
+      triggeredOrbIndices: new Set(), triggeredCheckpointIndices: new Set(),
+      playerScale: 1, orbCooldown: 0, checkpoint: null,
       collectedShieldIndices: new Set(), collectedCoinIndices: new Set(),
       runCoins: 0, attempt: entry.attempt || 1, bestPct: entry.pct || 0,
       lastEmit: 0, lastRaceSync: 0, elapsed: 0, milestoneShown: false,
@@ -4905,7 +5684,7 @@
     while (rp.coinCursor < coins.length && coins[rp.coinCursor][0] <= rp.t) {
       const ci = coins[rp.coinCursor][1];
       st.collectedCoinIndices.add(ci);
-      st.runCoins += (GAME.levelCoins[ci]?.value || 10);
+      st.runCoins += (GAME.levelCoins[ci]?.value ?? 1);
       rp.coinCursor++;
     }
     const shields = rp.entry.shields || [];
@@ -4945,6 +5724,7 @@
     st.gravityDir = a < 0.5 ? f0[4] : f1[4];
     st.speedMult = f0[5] + (f1[5] - f0[5]) * a;
     st.hasShield = Boolean(a < 0.5 ? f0[6] : f1[6]);
+    st.playerScale = (a < 0.5 ? f0[7] : f1[7]) || 1;
   }
 
   function syncReplayBar() {
@@ -5037,7 +5817,7 @@
     if (!st || GAME.isReplay || GAME.eventDef || GAME.customLevel || !GAME.level || !Array.isArray(st.recFrames) || st.recFrames.length < 3) return null;
     const pct = outcome === 'win' ? 100 : Math.min(99, Math.max(0, Math.round(((st.x - GAME.START_X) / Math.max(1, GAME.goalX - GAME.START_X)) * 100)));
     const lastT = Math.round(st.elapsed * 100) / 100;
-    st.recFrames.push([lastT, Math.round(st.x), Math.round(st.yOffset), Math.round(st.rotation * 100) / 100, st.gravityDir, Math.round(st.speedMult * 100) / 100, st.hasShield ? 1 : 0]);
+    st.recFrames.push([lastT, Math.round(st.x), Math.round(st.yOffset), Math.round(st.rotation * 100) / 100, st.gravityDir, Math.round(st.speedMult * 100) / 100, st.hasShield ? 1 : 0, st.playerScale || 1]);
     const world = getWorldForLevel(GAME.level.id || 1);
     const entry = {
       id: `rp_${Date.now()}`,
@@ -5135,6 +5915,8 @@
     const statusParts = [`Versuch ${st.attempt}`, `Combo ×${st.combo}`];
     if (st.hasShield) statusParts.push('🛡 Schild');
     if (st.gravityDir === -1) statusParts.push('↑ Decke');
+    if ((st.playerScale || 1) < 0.9) statusParts.push('▪ Mini');
+    if (st.checkpoint) statusParts.push('⚑ Check');
     document.getElementById('game-sub').textContent = GAME.raceOpponent
       ? (oppJoined ? `${pct >= oppPct ? '1. Platz' : '2. Platz'} · ${GAME.raceOpponent.username} ${oppPct}%` : `Wartet auf ${GAME.raceOpponent.username}… (${oppPct}%)`)
       : statusParts.join(' · ');
@@ -5252,15 +6034,18 @@
     GAME.st = {
       x: GAME.START_X, yOffset: 0, vy: 0, rotation: 0, grounded: true, jumpHeld: false, jumpBuffer: 0,
       paused: false, finished: false, flash: 0, warpFlash: 0, shieldFlash: 0, shake: 0, squash: 0, speedMult: 1,
-      gravityDir: 1, portalSpeedMult: 1, hasShield: false, invulnTimer: 0, combo: 0, maxCombo: 0,
+      gravityDir: 1, portalSpeedMult: 1, playerScale: 1, orbCooldown: 0, checkpoint: null,
+      hasShield: false, invulnTimer: 0, combo: 0, maxCombo: 0,
       oppDisplayPct: live ? live.oppPct : 0, oppJoined: live ? live.oppJoined : false,
       trail: [], particles: [], rings: [], popups: [],
       clearedIndices: new Set(), clearedEnemyIndices: new Set(),
-      triggeredPortalIndices: new Set(), triggeredPadIndices: new Set(), collectedShieldIndices: new Set(),
+      triggeredPortalIndices: new Set(), triggeredPadIndices: new Set(),
+      triggeredOrbIndices: new Set(), triggeredCheckpointIndices: new Set(),
+      collectedShieldIndices: new Set(),
       collectedCoinIndices: new Set(), runCoins: 0, // Temp only! Lost on crash/restart/abort!
       attempt: incAttempt ? prevAttempt + 1 : 1, bestPct: prevBest, lastEmit: 0, lastRaceSync: 0, elapsed: 0,
       milestoneShown: false,
-      recTimer: 0, recFrames: [[0, GAME.START_X, 0, 0, 1, 1, 0]], recCoins: [], recShields: [],
+      recTimer: 0, recFrames: [[0, GAME.START_X, 0, 0, 1, 1, 0, 1]], recCoins: [], recShields: [],
     };
     GAME.paused = false; GAME.winState = null;
     if (GAME.active) levelMusic.restart();
@@ -5319,12 +6104,12 @@
     GAME.customReturnScreen = '';
     GAME.activeVisualEvent = eventDef || mods.primaryEvent || null;
     GAME.coinMultiplier = eventDef ? Math.round(eventDef.coinMultiplier * mods.globalBoost * 10) / 10 : mods.coinMultiplier;
-    GAME.speedBonus = eventDef ? eventDef.speedBonus : mods.speedBonus;
+    GAME.speedBonus = (eventDef ? eventDef.speedBonus : mods.speedBonus) + (getSpeedBonusPct() / 100);
     GAME.winGain = eventDef ? (1 + eventDef.winBonus) : mods.winGain;
     GAME.level = eventDef ? generateEventLevel(eventDef) : generateLevel(levelId);
     GAME.levelCoins = GAME.level.coins || [];
     GAME.goalX = GAME.level.lengthTiles * GAME.TILE;
-    GAME.baseSpeed = GAME.level.speed * (GAME.TILE / 48) * (1 + GAME.speedBonus);
+    GAME.baseSpeed = Math.max(180, GAME.level.speed * (GAME.TILE / 48) * (1 + GAME.speedBonus));
     const w = getWorldForLevel(GAME.level.id || 1);
     const ev = GAME.activeVisualEvent;
     GAME.theme = ev
@@ -5385,6 +6170,34 @@
           ...a, bestProgress: { ...a.bestProgress, [GAME.level.id]: Math.max(a.bestProgress[GAME.level.id] || 0, pct) },
         }));
       }
+    }
+    if (GAME.customLevel && st.checkpoint) {
+      const cp = st.checkpoint;
+      st.attempt += 1;
+      st.x = cp.x;
+      st.yOffset = cp.yOffset;
+      st.vy = 0;
+      st.rotation = 0;
+      st.grounded = cp.yOffset === 0;
+      st.gravityDir = cp.gravityDir;
+      st.portalSpeedMult = cp.portalSpeedMult;
+      st.playerScale = cp.playerScale;
+      st.invulnTimer = 0.7;
+      st.orbCooldown = 0;
+      st.trail = [];
+      st.combo = 0;
+      st.jumpBuffer = 0;
+      const T = GAME.TILE;
+      const pads = GAME.level.pads || [];
+      pads.forEach((pad, idx) => { if (pad.tileX * T >= cp.x - T) st.triggeredPadIndices.delete(idx); });
+      const orbs = GAME.level.orbs || [];
+      orbs.forEach((orb, idx) => { if (orb.tileX * T >= cp.x - T) st.triggeredOrbIndices.delete(idx); });
+      const portals = GAME.level.portals || [];
+      portals.forEach((po, idx) => { if (po.tileX * T >= cp.x - T) st.triggeredPortalIndices.delete(idx); });
+      spawnBurst(cp.x, -GAME.CUBE_SIZE / 2 + cp.yOffset, '#34D399', 18, 1.1);
+      spawnRing(cp.x, -GAME.CUBE_SIZE / 2 + cp.yOffset, '#34D399', 72);
+      spawnPopup(cp.x, -GAME.CUBE_SIZE - 26 + cp.yOffset, 'CHECKPOINT!', '#34D399');
+      return;
     }
     resetGameRun(true);
   }
@@ -5496,7 +6309,9 @@
     GAME.rafId = requestAnimationFrame(gameStep);
     const dt = Math.min(0.035, Math.max(0.001, (now - GAME.lastTime) / 1000));
     GAME.lastTime = now;
-    const st = GAME.st, T = GAME.TILE, CS = GAME.CUBE_SIZE, theme = GAME.theme;
+    const st = GAME.st, T = GAME.TILE, baseCS = GAME.CUBE_SIZE, theme = GAME.theme;
+    const pScale = st.playerScale || 1;
+    const CS = baseCS * pScale;
     const ceilH = Math.min(GAME.CEIL_H, Math.max(205, GAME.floorY - 92));
     const ceilLimitY = -ceilH + CS;
     const skin = getSkinById(GAME.isReplay ? (GAME.replaySkinId || 0) : state.account.equippedSkin);
@@ -5507,6 +6322,7 @@
       replayTick(dt);
     } else if (!st.paused && !st.finished) {
       if (st.invulnTimer > 0) st.invulnTimer = Math.max(0, st.invulnTimer - dt);
+      if (st.orbCooldown > 0) st.orbCooldown = Math.max(0, st.orbCooldown - dt);
       const wasGrounded = st.grounded, prevBottom = st.yOffset, prevTop = st.yOffset - CS;
       const ratio = Math.min(1, Math.max(0, (st.x - GAME.START_X) / Math.max(1, GAME.goalX - GAME.START_X)));
       st.speedMult = (1 + ratio * GAME.SPEED_RAMP_MAX_BONUS) * st.portalSpeedMult;
@@ -5572,7 +6388,7 @@
         }
       }
 
-      // Bounce Pads
+      // Bounce Pads (Normal Green/Yellow + Super Red)
       const pads = GAME.level.pads || [];
       for (let pi = 0; pi < pads.length; pi++) {
         if (st.triggeredPadIndices.has(pi)) continue;
@@ -5580,12 +6396,65 @@
         const pTop = -pad.tileY * T - 24;
         if (pR > px - 6 && pL < px + pw + 6 && pB >= pTop && pT <= -pad.tileY * T + 6) {
           st.triggeredPadIndices.add(pi);
+          const isSuper = pad.kind === 'super';
           st.vy = GAME.JUMP_VELOCITY * (pad.power || 1.38) * st.gravityDir;
-          st.grounded = false; st.squash = -0.32;
+          st.grounded = false; st.squash = isSuper ? -0.38 : -0.32;
           soundFx.playPad();
-          spawnBurst(px + pw / 2, -6, '#FACC15', 14, 1.15);
-          spawnRing(px + pw / 2, -8, '#34D399', 60);
-          bumpCombo(px + pw / 2, -68, 'BOING!');
+          spawnBurst(px + pw / 2, -6, isSuper ? '#FB7185' : '#FACC15', isSuper ? 18 : 14, isSuper ? 1.3 : 1.15);
+          spawnRing(px + pw / 2, -8, isSuper ? '#F43F5E' : '#34D399', isSuper ? 74 : 60);
+          bumpCombo(px + pw / 2, -68, isSuper ? 'SUPER BOING!' : 'BOING!');
+        }
+      }
+
+      // Jump Orbs (Yellow, Pink Mini, Blue Gravity-Flip)
+      const orbs = GAME.level.orbs || [];
+      for (let oi = 0; oi < orbs.length; oi++) {
+        if (st.triggeredOrbIndices.has(oi)) continue;
+        const orb = orbs[oi], ox = orb.tileX * T, oy = -orb.tileY * T;
+        if ((st.x - ox) ** 2 + (pCY - oy) ** 2 <= 48 * 48 && st.orbCooldown <= 0 && (st.jumpBuffer > 0 || st.jumpHeld)) {
+          st.triggeredOrbIndices.add(oi);
+          st.jumpBuffer = 0;
+          st.orbCooldown = 0.08;
+          st.grounded = false;
+          soundFx.playOrb();
+          if (orb.kind === 'grav') {
+            st.gravityDir = st.gravityDir === 1 ? -1 : 1;
+            st.vy = GAME.JUMP_VELOCITY * 0.55 * st.gravityDir;
+            st.squash = -0.26;
+            spawnBurst(ox, oy, '#38BDF8', 18, 1.15);
+            spawnRing(ox, oy, '#60A5FA', 70);
+            bumpCombo(ox, oy - 34, st.gravityDir === -1 ? 'GRAV ↑' : 'GRAV ↓');
+          } else {
+            const isPink = orb.kind === 'pink';
+            const mult = isPink ? 0.80 : 1.12;
+            st.vy = GAME.JUMP_VELOCITY * mult * st.gravityDir;
+            st.squash = isPink ? -0.20 : -0.30;
+            const col = isPink ? '#F472B6' : '#FACC15';
+            spawnBurst(ox, oy, col, 16, 1.05);
+            spawnRing(ox, oy, col, isPink ? 56 : 68);
+            bumpCombo(ox, oy - 34, isPink ? 'HOP!' : 'ORB!');
+          }
+        }
+      }
+
+      // Checkpoints (Custom Levels Practice-style Respawn Flag)
+      const checkpoints = GAME.level.checkpoints || [];
+      for (let chi = 0; chi < checkpoints.length; chi++) {
+        if (st.triggeredCheckpointIndices.has(chi)) continue;
+        const ch = checkpoints[chi], chx = ch.tileX * T;
+        if (Math.abs(st.x - chx) <= 34) {
+          st.triggeredCheckpointIndices.add(chi);
+          st.checkpoint = {
+            x: chx,
+            yOffset: st.gravityDir === 1 ? 0 : ceilLimitY,
+            gravityDir: st.gravityDir,
+            portalSpeedMult: st.portalSpeedMult,
+            playerScale: st.playerScale || 1,
+          };
+          soundFx.playCheckpoint();
+          spawnBurst(chx, pCY, '#34D399', 18, 1.1);
+          spawnRing(chx, pCY, '#6EE7B7', 72);
+          bumpCombo(chx, pCY - 48, 'CHECKPOINT!');
         }
       }
 
@@ -5611,10 +6480,17 @@
           } else if (po.type === 'speed') {
             st.portalSpeedMult = Number(po.mult) || 1.0;
             soundFx.playSpeed();
-            const col = st.portalSpeedMult > 1.05 ? '#FB923C' : '#38BDF8';
+            const col = st.portalSpeedMult > 1.05 ? '#FB923C' : st.portalSpeedMult < 0.95 ? '#2DD4BF' : '#38BDF8';
             spawnBurst(pox, pCY, col, 18, 1.15);
             spawnRing(pox, pCY, col, 76);
-            bumpCombo(pox, pCY - 48, st.portalSpeedMult > 1.05 ? 'TURBO!' : 'TEMPO ↓');
+            bumpCombo(pox, pCY - 48, st.portalSpeedMult > 1.05 ? 'TURBO!' : st.portalSpeedMult < 0.95 ? 'LANGSAM' : 'TEMPO NORMAL');
+          } else if (po.type === 'size') {
+            st.playerScale = po.mini ? 0.68 : 1;
+            soundFx.playPortal();
+            const col = po.mini ? '#F472B6' : '#38BDF8';
+            spawnBurst(pox, pCY, col, 18, 1.1);
+            spawnRing(pox, pCY, col, 70);
+            bumpCombo(pox, pCY - 48, po.mini ? 'MINI!' : 'GROSS!');
           } else if (po.type === 'warp') {
             const destX = (po.targetTileX || (po.tileX + 5)) * T;
             soundFx.playWarp();
@@ -5640,7 +6516,16 @@
           bumpCombo(st.x, pCY - 38, null);
         }
         if (ox + ow < pL - 70 || ox > pR + 70) continue;
-        if (o.type === 'block') {
+        if (o.type === 'fake') {
+          continue;
+        } else if (o.type === 'saw') {
+          const scx = ox + T * 0.5, scy = -o.tileY * T - T * 0.5;
+          const dx = st.x - scx, dy = pCY - scy;
+          const r = 22 + CS * 0.30;
+          if (dx * dx + dy * dy <= r * r) {
+            if (handlePlayerHit()) return;
+          }
+        } else if (o.type === 'block' || o.type === 'slab') {
           const oh = o.heightTiles * T, oB = -o.tileY * T, oT = oB - oh;
           if (pR > ox && pL < ox + ow && pB > oT && pT < oB) {
             if (st.gravityDir === 1 && st.vy >= 0 && prevBottom <= oT + 22) { st.yOffset = oT; st.vy = 0; landed = true; }
@@ -5726,6 +6611,7 @@
             st.gravityDir,
             Math.round(st.speedMult * 100) / 100,
             st.hasShield ? 1 : 0,
+            st.playerScale || 1,
           ]);
         }
       }
@@ -5881,23 +6767,65 @@
       ctx.restore();
     }
 
-    // Bounce Pads
+    // Bounce Pads (Normal + Red Super-Pad)
     for (const pad of (GAME.level.pads || [])) {
       const px = pad.tileX * T;
       if (px + T < camX - 60 || px > camX + viewW + 60) continue;
       const py = floorY - pad.tileY * T;
-      const bounce = 0.75 + Math.sin(st.elapsed * 9) * 0.25;
-      ctx.fillStyle = '#064E3B'; ctx.fillRect(px + 4, py - 14, T - 8, 14);
-      ctx.fillStyle = '#34D399'; ctx.fillRect(px + 2, py - 18, T - 4, 7);
-      ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 3;
+      const isSuper = pad.kind === 'super';
+      const bounce = 0.75 + Math.sin(st.elapsed * (isSuper ? 12 : 9)) * 0.25;
+      ctx.fillStyle = isSuper ? '#4C0519' : '#064E3B'; ctx.fillRect(px + 4, py - 14, T - 8, 14);
+      ctx.fillStyle = isSuper ? '#FB7185' : '#34D399'; ctx.fillRect(px + 2, py - 18, T - 4, 7);
+      ctx.strokeStyle = isSuper ? '#FDA4AF' : '#FACC15'; ctx.lineWidth = 3;
       const mid = px + T / 2;
       ctx.globalAlpha = bounce;
       ctx.beginPath(); ctx.moveTo(mid - 14, py - 24); ctx.lineTo(mid, py - 37); ctx.lineTo(mid + 14, py - 24); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(mid - 10, py - 35); ctx.lineTo(mid, py - 45); ctx.lineTo(mid + 10, py - 35); ctx.stroke();
+      if (isSuper) {
+        ctx.beginPath(); ctx.moveTo(mid - 7, py - 46); ctx.lineTo(mid, py - 54); ctx.lineTo(mid + 7, py - 46); ctx.stroke();
+      }
       ctx.globalAlpha = 1;
     }
 
-    // Obstacles (Blocks, Floor Spikes, Ceiling Spikes)
+    // Jump Orbs (Yellow, Pink Mini, Blue Gravity-Flip)
+    for (let oi = 0; oi < (GAME.level.orbs || []).length; oi++) {
+      const orb = GAME.level.orbs[oi], ox = orb.tileX * T;
+      if (ox < camX - 60 || ox > camX + viewW + 60) continue;
+      const oy = floorY - orb.tileY * T;
+      const used = st.triggeredOrbIndices.has(oi);
+      const col = orb.kind === 'grav' ? '#38BDF8' : orb.kind === 'pink' ? '#F472B6' : '#FACC15';
+      const pulseO = 0.88 + Math.sin(st.elapsed * 9 + oi) * 0.14;
+      ctx.save(); ctx.translate(ox, oy);
+      if (used) ctx.globalAlpha = 0.35;
+      const og = ctx.createRadialGradient(0, 0, 4, 0, 0, 32 * pulseO);
+      og.addColorStop(0, col + '88'); og.addColorStop(1, col + '00');
+      ctx.fillStyle = og; ctx.beginPath(); ctx.arc(0, 0, 32 * pulseO, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = col; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(0, 0, 19 * pulseO, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#FFF';
+      ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Checkpoints (Practice Flags)
+    for (let chi = 0; chi < (GAME.level.checkpoints || []).length; chi++) {
+      const ch = GAME.level.checkpoints[chi], chx = ch.tileX * T;
+      if (chx < camX - 60 || chx > camX + viewW + 60) continue;
+      const active = st.triggeredCheckpointIndices.has(chi);
+      ctx.save(); ctx.translate(chx, floorY);
+      ctx.fillStyle = '#E2E8F0'; ctx.fillRect(-2, -74, 4, 74);
+      ctx.fillStyle = active ? '#34D399' : '#64748B';
+      ctx.beginPath(); ctx.moveTo(2, -74); ctx.lineTo(34, -60); ctx.lineTo(2, -46); ctx.closePath(); ctx.fill();
+      if (active) {
+        ctx.strokeStyle = '#6EE7B7'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(0, -74, 7 + Math.sin(st.elapsed * 7) * 2, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Obstacles (Blocks, Half-Slabs, Fake Blocks, Saws, Floor Spikes, Ceiling Spikes)
     for (const o of GAME.level.obstacles) {
       const ox = o.tileX * T, ow = o.widthTiles * T;
       if (ox + ow < camX - 60 || ox > camX + viewW + 60) continue;
@@ -5906,6 +6834,34 @@
         ctx.fillStyle = '#090D16'; ctx.fillRect(ox, oTop, ow, oh);
         ctx.strokeStyle = theme.accentColor; ctx.lineWidth = 3; ctx.strokeRect(ox + 1.5, oTop + 1.5, ow - 3, oh - 3);
         ctx.fillStyle = theme.accentColor; ctx.globalAlpha = 0.28; ctx.fillRect(ox + 4, oTop + 4, ow - 8, 11); ctx.globalAlpha = 1;
+      } else if (o.type === 'slab') {
+        const oh = o.heightTiles * T, oTop = floorY - o.tileY * T - oh;
+        ctx.fillStyle = '#0F172A'; ctx.fillRect(ox, oTop, ow, oh);
+        ctx.strokeStyle = '#93C5FD'; ctx.lineWidth = 2.5; ctx.strokeRect(ox + 1.5, oTop + 1.5, ow - 3, oh - 3);
+        ctx.fillStyle = '#38BDF8'; ctx.fillRect(ox + 4, oTop + 3, ow - 8, 6);
+      } else if (o.type === 'fake') {
+        const oh = o.heightTiles * T, oTop = floorY - o.tileY * T - oh;
+        ctx.save(); ctx.globalAlpha = 0.42;
+        ctx.fillStyle = '#090D16'; ctx.fillRect(ox, oTop, ow, oh);
+        ctx.strokeStyle = theme.accentColor; ctx.lineWidth = 2; ctx.setLineDash([7, 5]);
+        ctx.strokeRect(ox + 2, oTop + 2, ow - 4, oh - 4);
+        ctx.restore();
+      } else if (o.type === 'saw') {
+        const scx = ox + T * 0.5, scy = floorY - o.tileY * T - T * 0.5;
+        ctx.save(); ctx.translate(scx, scy); ctx.rotate(st.elapsed * 9.5);
+        ctx.fillStyle = '#1E1B2E'; ctx.strokeStyle = '#FB7185'; ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        const teeth = 10;
+        for (let t = 0; t < teeth * 2; t++) {
+          const rad = t % 2 === 0 ? 28 : 18;
+          const a = (Math.PI * t) / teeth;
+          if (t === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#F43F5E'; ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#FFE4E6'; ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
       } else if (o.onCeiling) {
         ctx.fillStyle = '#F5D0FE'; ctx.strokeStyle = '#2E1065'; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.moveTo(ox + 3, ceilY); ctx.lineTo(ox + T / 2, ceilY + T - 4); ctx.lineTo(ox + T - 3, ceilY); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -5920,13 +6876,14 @@
       }
     }
 
-    // Portals (Gravity / Speed / Warp)
+    // Portals (Gravity / Speed / Size / Warp)
     for (const po of (GAME.level.portals || [])) {
       const px = po.tileX * T;
       if (px < camX - 90 || px > camX + viewW + 90) continue;
       const pyCenter = po.type === 'gravity' ? (floorY - ceilH * 0.5) : (floorY - 96);
       const pCol = po.type === 'gravity' ? (po.dir === -1 ? '#E879F9' : '#34D399')
-        : po.type === 'speed' ? (po.mult > 1.05 ? '#FB923C' : '#38BDF8')
+        : po.type === 'speed' ? (po.mult > 1.05 ? '#FB923C' : po.mult < 0.95 ? '#2DD4BF' : '#38BDF8')
+        : po.type === 'size' ? (po.mini ? '#F472B6' : '#38BDF8')
         : (po.role === 'exit' ? '#818CF8' : '#C084FC');
       const pPulse = 0.82 + Math.sin(st.elapsed * 7 + px * 0.01) * 0.18;
       ctx.save(); ctx.translate(px, pyCenter);
@@ -6367,7 +7324,7 @@
           <div class="logo-glow"></div>
           <img class="logo-img" src="${LOGO_SRC}" alt="SuperJump Logo" style="width:clamp(190px,22vw,285px);height:clamp(190px,22vw,285px)" />
           <p class="mono" style="position:relative;margin-top:16px;font-size:12px;font-weight:800;letter-spacing:0.22em;text-transform:uppercase;color:#67e8f9;text-shadow:0 2px 0 rgba(0,0,0,0.9)">
-            5 Welten · 100 Level · ${SKINS.length} Skins · Live-Races
+            5 Welten · 100 Level · ${getShopSkins().length} Skins · Live-Races
           </p>
         </div>
         <div class="panel auth-card">
@@ -6396,7 +7353,7 @@
                 <span class="display" style="font-size:20px;font-weight:900;color:#fff">${esc(acc.username)}</span>
               </div>
               <div class="tabular" style="font-size:12px;font-weight:700;color:rgba(165,243,252,0.9)">
-                Level ${acc.unlockedLevel}/100 · ${acc.ownedSkins.length}/${SKINS.length} Skins · Profil
+                Level ${acc.unlockedLevel}/100 · ${acc.ownedSkins.length}/${getShopSkins().length} Skins · Profil
               </div>
             </div>
           </button>
@@ -6447,6 +7404,19 @@
               </div>`;
             }
             return '';
+          })()}
+          ${(() => {
+            const dbMenu = loadDb();
+            const bText = dbMenu.updateBannerText || '';
+            const bCol = /^#[0-9a-fA-F]{6}$/.test(dbMenu.updateBannerColor || '') ? dbMenu.updateBannerColor : '#22D3EE';
+            const disc = getShopDiscountPct();
+            const spd = getSpeedBonusPct();
+            if (!bText && !disc && !spd) return '';
+            return `<div class="live-update-banner" style="border-color:${bCol}">
+              ${bText ? `<span class="mono" style="font-size:12px;font-weight:900;color:#fff">🚀 ${esc(bText)}</span>` : ''}
+              ${disc > 0 ? `<span class="shop-discount-tag">🏷 −${disc}% SHOP</span>` : ''}
+              ${spd ? `<span class="mono" style="padding:3px 8px;border-radius:8px;background:rgba(99,102,241,0.32);border:1px solid #818cf8;font-size:10px;font-weight:900;color:#e0e7ff">🏎 SPEED ${spd > 0 ? '+' : ''}${spd}%</span>` : ''}
+            </div>`;
           })()}
           ${(mods.activeEvents.length || globalBoost > 1) ? `
             <div class="event-strip">
@@ -6559,23 +7529,29 @@
 
   function renderShop() {
     const acc = state.account;
+    const allShopSkins = getShopSkins();
+    const discPct = getShopDiscountPct();
     const pSkin = getSkinById(state.shopPreviewId);
     const owned = acc.ownedSkins.includes(pSkin.id);
     const equipped = acc.equippedSkin === pSkin.id;
     const isSecretLocked = Boolean(pSkin.secret && !owned);
     const isEve = Boolean(pSkin.exclusiveEve24);
     const isEveLocked = Boolean(isEve && !owned);
+    const isLimitedExp = Boolean(pSkin.limitedUntilMs && pSkin.limitedUntilMs > 0 && Date.now() > pSkin.limitedUntilMs && !owned);
+    const effPrice = getEffectiveSkinPrice(pSkin);
     const nowMs = Date.now();
     const eveLive = isEve24Live(nowMs);
     const eveExp = isEve24Expired(nowMs);
     const eveBadgeText = eveLive ? '🎁 HEUTE kostenlos beim Online-Gehen!'
       : eveExp ? '⌛ Für immer verpasst (24.12.2026 vorbei)'
       : `⏳ Nur am 24.12.2026 · in ${fmtCountdown(EVE24_START_MS - nowMs)}`;
-    const xmasCount = SKINS.filter((s) => s.category === 'christmas').length;
-    const newCount = SKINS.filter((s) => s.id >= 60).length;
-    const secretCount = SKINS.filter((s) => s.secret).length;
-    const shopCount = SKINS.filter((s) => !s.secret && !s.exclusiveEve24 && !acc.ownedSkins.includes(s.id)).length;
-    const list = SKINS.filter((s) => {
+    const xmasCount = allShopSkins.filter((s) => s.category === 'christmas').length;
+    const updSkins = allShopSkins.filter((s) => s.isCustom);
+    const newCount = allShopSkins.filter((s) => s.id >= 60).length;
+    const secretCount = allShopSkins.filter((s) => s.secret).length;
+    const shopCount = allShopSkins.filter((s) => !s.secret && !s.exclusiveEve24 && !acc.ownedSkins.includes(s.id)).length;
+    const list = allShopSkins.filter((s) => {
+      if (state.shopFilter === 'update') return Boolean(s.isCustom);
       if (state.shopFilter === 'new') return s.id >= 60;
       if (state.shopFilter === 'owned') return acc.ownedSkins.includes(s.id);
       if (state.shopFilter === 'shop') return !s.secret && !s.exclusiveEve24 && !acc.ownedSkins.includes(s.id);
@@ -6585,48 +7561,55 @@
     });
     const previewBorder = isEve ? 'border-color:rgba(253,224,71,0.85);box-shadow:0 0 32px rgba(251,191,36,0.28)'
       : pSkin.secret ? 'border-color:rgba(232,121,249,0.75);box-shadow:0 0 28px rgba(192,38,211,0.22)'
+      : pSkin.isCustom ? 'border-color:rgba(52,211,153,0.75);box-shadow:0 0 28px rgba(16,185,129,0.24)'
       : pSkin.category === 'christmas' ? 'border-color:rgba(239,68,68,0.65)' : '';
     const previewActionLabel = equipped ? '✓ Aktiv'
       : owned ? 'Ausrüsten'
+      : isLimitedExp ? '⌛ Limitiert (vorbei)'
       : isEveLocked ? (eveLive ? '🎁 Automatisch beim Login!' : eveExp ? '⌛ Für immer verpasst' : '🔒 Nur am 24.12.2026')
       : isSecretLocked ? '🔒 Geheim-Code / Lvl 100'
-      : `Kaufen · ${fmtNum(pSkin.price)}`;
+      : (discPct > 0 && effPrice < pSkin.price) ? `Kaufen · ${fmtNum(effPrice)} (statt ${fmtNum(pSkin.price)})`
+      : `Kaufen · ${fmtNum(effPrice)}`;
+    const liveRel = loadDb().liveRelease;
+    const promoHint = liveRel && liveRel.promoCode && !(acc.redeemedCodes || []).includes(liveRel.promoCode) ? ` (oder Update-Code einlösen!)` : '';
     return `
       <div class="screen">
         <div class="topbar">
           <button type="button" class="btn btn-back" data-nav="menu">← Zurück</button>
-          <h1 class="title-xl">ICON KIT · ${SKINS.length} SKINS</h1>
+          <h1 class="title-xl">ICON KIT · ${allShopSkins.length} SKINS</h1>
           <div class="btn-coin tabular"><span style="color:#fbbf24">●</span> ${fmtNum(acc.coins)}</div>
         </div>
+        ${discPct > 0 ? `<div class="live-update-banner" style="margin-top:14px;margin-bottom:0;border-color:#ef4444;background:linear-gradient(90deg,rgba(153,27,27,0.45),rgba(15,23,42,0.92))"><span class="shop-discount-tag">−${discPct}%</span><span class="mono" style="font-size:12px;font-weight:900;color:#fecaca">LIVE UPDATE-RABATT IM GANZEN SHOP AKTIV!</span></div>` : ''}
         <div class="panel" style="margin-top:20px;padding:22px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;${previewBorder}">
           <div style="display:flex;align-items:center;gap:22px">
-            <div style="width:140px;height:140px;border-radius:24px;border:2px solid ${isEve ? 'rgba(253,224,71,0.85)' : pSkin.secret ? 'rgba(232,121,249,0.65)' : pSkin.category === 'christmas' ? 'rgba(248,113,113,0.65)' : 'rgba(34,211,238,0.45)'};background:#060912;display:flex;align-items:center;justify-content:center">
+            <div style="width:140px;height:140px;border-radius:24px;border:2px solid ${isEve ? 'rgba(253,224,71,0.85)' : pSkin.secret ? 'rgba(232,121,249,0.65)' : pSkin.isCustom ? 'rgba(52,211,153,0.7)' : pSkin.category === 'christmas' ? 'rgba(248,113,113,0.65)' : 'rgba(34,211,238,0.45)'};background:#060912;display:flex;align-items:center;justify-content:center">
               <div class="float">${cubeSvg(pSkin, 110, isSecretLocked)}</div>
             </div>
             <div>
-              <p class="mono" style="font-size:12px;font-weight:800;text-transform:uppercase;color:${isEve ? '#fde047' : pSkin.secret ? '#e879f9' : pSkin.category === 'christmas' ? '#fca5a5' : '#fbbf24'}">${esc(isEve ? '🎄 Einmalig · Heiligabend 2026' : pSkin.secret ? 'Geheimnis · Secret' : pSkin.category === 'christmas' ? '❄ Weihnachten' : pSkin.tier)}</p>
+              <p class="mono" style="font-size:12px;font-weight:800;text-transform:uppercase;color:${isEve ? '#fde047' : pSkin.secret ? '#e879f9' : pSkin.isCustom ? '#6ee7b7' : pSkin.category === 'christmas' ? '#fca5a5' : '#fbbf24'}">${esc(isEve ? '🎄 Einmalig · Heiligabend 2026' : pSkin.secret ? 'Geheimnis · Secret' : pSkin.isCustom ? `🚀 Update-Skin${pSkin.releaseVersion ? ' · ' + pSkin.releaseVersion : ''}` : pSkin.category === 'christmas' ? '❄ Weihnachten' : pSkin.tier)}</p>
               <h2 class="display" style="font-size:30px;font-weight:900;color:#fff">${esc(isSecretLocked ? '??? Secret Skin' : pSkin.name)}</h2>
-              <p class="tabular" style="font-size:12px;color:${isEve ? '#fde68a' : '#cbd5e1'};margin-top:4px">${isEve ? (owned ? '✓ Legendär: Du warst am 24.12.2026 online!' : eveBadgeText) : `${acc.ownedSkins.length}/${SKINS.length} Skins im Besitz${isSecretLocked ? ' · Schaffe Level 100 oder löse den Geheim-Code ein!' : ''}`}</p>
+              <p class="tabular" style="font-size:12px;color:${isEve ? '#fde68a' : '#cbd5e1'};margin-top:4px">${isEve ? (owned ? '✓ Legendär: Du warst am 24.12.2026 online!' : eveBadgeText) : `${acc.ownedSkins.length}/${allShopSkins.length} Skins im Besitz${pSkin.limitedUntilMs > 0 ? (isLimitedExp ? ' · ⌛ Limitiertes Angebot abgelaufen' : ` · ⏳ noch ${fmtCountdown(pSkin.limitedUntilMs - nowMs)}`) : ''}${isSecretLocked ? ' · Schaffe Level 100 oder löse den Code ein!' : ''}`}</p>
             </div>
           </div>
-          <button type="button" id="skin-action-btn" class="btn ${equipped ? 'btn-slate' : owned ? 'btn-cyan' : (isSecretLocked || isEveLocked) ? 'btn-slate' : 'btn-amber'}" ${equipped || isSecretLocked || isEveLocked || (!owned && acc.coins < pSkin.price) ? 'disabled' : ''} style="padding:13px 24px;font-size:14px">
+          <button type="button" id="skin-action-btn" class="btn ${equipped ? 'btn-slate' : owned ? 'btn-cyan' : (isSecretLocked || isEveLocked || isLimitedExp) ? 'btn-slate' : 'btn-amber'}" ${equipped || isSecretLocked || isEveLocked || isLimitedExp || (!owned && acc.coins < effPrice) ? 'disabled' : ''} style="padding:13px 24px;font-size:14px">
             ${previewActionLabel}
           </button>
         </div>
 
         <form id="secret-code-form" class="panel" style="margin-top:14px;padding:14px 18px;display:flex;flex-wrap:wrap;align-items:center;gap:12px;border-color:rgba(192,38,211,0.55);background:linear-gradient(90deg,rgba(46,16,101,0.55),rgba(13,20,38,0.92))">
           <div style="flex:1;min-width:190px">
-            <label class="field-label" for="secret-code-input" style="color:#e879f9;margin-bottom:4px">★ Geheim-Code einlösen</label>
-            <input id="secret-code-input" class="field mono" type="text" maxlength="24" value="${esc(state.secretCodeInput)}" placeholder="Geheimen Code eingeben..." style="text-transform:uppercase;padding:9px 12px" />
+            <label class="field-label" for="secret-code-input" style="color:#e879f9;margin-bottom:4px">★ Geheim- oder Update-Code einlösen${promoHint}</label>
+            <input id="secret-code-input" class="field mono" type="text" maxlength="24" value="${esc(state.secretCodeInput)}" placeholder="Code eingeben..." style="text-transform:uppercase;padding:9px 12px" />
           </div>
           <button type="submit" class="btn btn-indigo" style="padding:10px 18px;font-size:12px;align-self:flex-end">Einlösen</button>
-          ${hasSecretSkin(acc) ? `<span class="mono" style="font-size:12px;font-weight:900;color:#e879f9">✓ Phantom X freigeschaltet!</span>` : ''}
+          ${hasSecretSkin(acc) ? `<span class="mono" style="font-size:12px;font-weight:900;color:#e879f9">✓ Phantom X frei!</span>` : ''}
         </form>
 
         <div style="margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
           <div style="display:flex;flex-wrap:wrap;gap:8px">
             ${[
-              ['all', `Alle (${SKINS.length})`],
+              ['all', `Alle (${allShopSkins.length})`],
+              ...(updSkins.length ? [['update', `🚀 Update (${updSkins.length})`]] : []),
               ['new', `✨ Neu (${newCount})`],
               ['owned', `Besessen (${acc.ownedSkins.length})`],
               ['shop', `Shop (${shopCount})`],
@@ -6642,12 +7625,14 @@
             const o = acc.ownedSkins.includes(s.id), e = acc.equippedSkin === s.id, sel = state.shopPreviewId === s.id;
             const lockedSec = Boolean(s.secret && !o);
             const eveTile = Boolean(s.exclusiveEve24);
-            const cls = e ? 'equipped' : sel ? 'selected' : eveTile ? (o ? 'eve-open' : 'eve-locked') : s.secret ? (o ? 'secret-open' : 'secret-locked') : s.category === 'christmas' ? 'xmas' : '';
+            const limExp = Boolean(s.limitedUntilMs && s.limitedUntilMs > 0 && nowMs > s.limitedUntilMs && !o);
+            const sPrice = getEffectiveSkinPrice(s);
+            const cls = e ? 'equipped' : sel ? 'selected' : eveTile ? (o ? 'eve-open' : 'eve-locked') : s.secret ? (o ? 'secret-open' : 'secret-locked') : s.isCustom ? 'update-new' : s.category === 'christmas' ? 'xmas' : '';
             const label = lockedSec ? '???' : s.name;
-            const priceLabel = e ? 'AKTIV' : o ? 'BESITZ' : eveTile ? (eveLive ? 'HEUTE!' : eveExp ? 'VORBEI' : '24.12.26') : lockedSec ? 'SECRET' : fmtNum(s.price);
+            const priceLabel = e ? 'AKTIV' : o ? 'BESITZ' : limExp ? 'VORBEI' : eveTile ? (eveLive ? 'HEUTE!' : eveExp ? 'VORBEI' : '24.12.26') : lockedSec ? 'SECRET' : (discPct > 0 && sPrice < s.price) ? `<span style="text-decoration:line-through;opacity:0.55;margin-right:4px">${fmtNum(s.price)}</span>${fmtNum(sPrice)}` : fmtNum(sPrice);
             return `<button type="button" class="skin-tile ${cls}" data-preview-skin="${s.id}">
               ${cubeSvg(s, 66, lockedSec)}
-              <span class="truncate" style="margin-top:8px;width:100%;text-align:center;font-size:12px;font-weight:800;color:${eveTile ? '#fde68a' : s.secret ? '#f5d0fe' : '#fff'}">${esc(label)}</span>
+              <span class="truncate" style="margin-top:8px;width:100%;text-align:center;font-size:12px;font-weight:800;color:${eveTile ? '#fde68a' : s.secret ? '#f5d0fe' : s.isCustom ? '#a7f3d0' : '#fff'}">${esc(label)}</span>
               <span class="mono tabular" style="font-size:11px;font-weight:800;color:${e ? '#6ee7b7' : eveTile ? '#fde047' : s.secret ? '#e879f9' : o ? '#7dd3fc' : s.category === 'christmas' ? '#fca5a5' : '#fbbf24'}">${priceLabel}</span>
             </button>`;
           }).join('')}
@@ -6872,18 +7857,41 @@
 
   // --- Custom Level Editor & Sharing ---
   const EDITOR_TOOLS = [
-    { id: 'spike', code: 's', label: 'Stachel', icon: '▲', color: '#f43f5e' },
-    { id: 'block', code: 'b', label: 'Block', icon: '■', color: '#38bdf8' },
-    { id: 'coin', code: 'c', label: 'Münze', icon: '●', color: '#fbbf24' },
-    { id: 'pad', code: 'p', label: 'Sprungpad', icon: '⇑', color: '#34d399' },
-    { id: 'shield', code: 'h', label: 'Schild', icon: '🛡', color: '#22d3ee' },
-    { id: 'enemy', code: 'e', label: 'Gegner', icon: '👾', color: '#fb7185' },
-    { id: 'grav_up', code: 'g', label: 'Grav ↑', icon: '↑', color: '#a855f7' },
-    { id: 'grav_down', code: 'd', label: 'Grav ↓', icon: '↓', color: '#10b981' },
-    { id: 'erase', code: '', label: 'Radierer', icon: '⌫', color: '#fb7185' },
+    // Hindernisse
+    { id: 'spike', code: 's', group: 'obs', label: 'Stachel', icon: '▲', color: '#f43f5e' },
+    { id: 'cspike', code: 'i', group: 'obs', label: 'Decken-▲', icon: '▼', color: '#e879f9', snapRow: 4 },
+    { id: 'block', code: 'b', group: 'obs', label: 'Block', icon: '■', color: '#38bdf8' },
+    { id: 'slab', code: 'x', group: 'obs', label: 'Platte', icon: '▬', color: '#93c5fd' },
+    { id: 'fake', code: 'w', group: 'obs', label: 'Geist', icon: '◫', color: '#94a3b8' },
+    { id: 'saw', code: 'z', group: 'obs', label: 'Säge', icon: '⚙', color: '#fb7185' },
+    { id: 'enemy', code: 'e', group: 'obs', label: 'Gegner', icon: '👾', color: '#fb7185', snapRow: 0 },
+    // Sprung & Orbs
+    { id: 'coin', code: 'c', group: 'act', label: 'Münze', icon: '●', color: '#fbbf24' },
+    { id: 'pad', code: 'p', group: 'act', label: 'Sprungpad', icon: '⇑', color: '#34d399', snapRow: 0 },
+    { id: 'superpad', code: 'v', group: 'act', label: 'Super-Pad', icon: '⟰', color: '#fb7185', snapRow: 0 },
+    { id: 'orb', code: 'o', group: 'act', label: 'Orb', icon: '◉', color: '#facc15' },
+    { id: 'pinkorb', code: 'k', group: 'act', label: 'Mini-Orb', icon: '◎', color: '#f472b6' },
+    { id: 'gravorb', code: 'j', group: 'act', label: 'Grav-Orb', icon: '◈', color: '#38bdf8' },
+    { id: 'shield', code: 'h', group: 'act', label: 'Schild', icon: '🛡', color: '#22d3ee' },
+    // Portale & Tools
+    { id: 'grav_up', code: 'g', group: 'por', label: 'Grav ↑', icon: '↑', color: '#a855f7', snapRow: 0 },
+    { id: 'grav_down', code: 'd', group: 'por', label: 'Grav ↓', icon: '↓', color: '#10b981', snapRow: 0 },
+    { id: 'speed_fast', code: 'f', group: 'por', label: 'Turbo', icon: '»', color: '#fb923c', snapRow: 0 },
+    { id: 'speed_slow', code: 'l', group: 'por', label: 'Langsam', icon: '«', color: '#2dd4bf', snapRow: 0 },
+    { id: 'speed_norm', code: 'n', group: 'por', label: 'Normal', icon: '▸', color: '#38bdf8', snapRow: 0 },
+    { id: 'mini', code: 'y', group: 'por', label: 'Mini', icon: '▪', color: '#f472b6', snapRow: 0 },
+    { id: 'big', code: 'a', group: 'por', label: 'Groß', icon: '■', color: '#38bdf8', snapRow: 0 },
+    { id: 'warp', code: 'q', group: 'por', label: 'Warp', icon: '◎', color: '#c084fc', snapRow: 0 },
+    { id: 'checkpoint', code: 'm', group: 'por', label: 'Flagge', icon: '⚑', color: '#34d399', snapRow: 0 },
+    { id: 'erase', code: '', group: 'por', label: 'Radierer', icon: '⌫', color: '#fb7185' },
   ];
   const EDITOR_TOOL_BY_ID = Object.fromEntries(EDITOR_TOOLS.map((t) => [t.id, t]));
   const EDITOR_CODE_TO_ID = Object.fromEntries(EDITOR_TOOLS.filter((t) => t.code).map((t) => [t.code, t.id]));
+  const EDITOR_GROUPS = [
+    ['obs', 'Hindernisse'],
+    ['act', 'Sprung & Orbs'],
+    ['por', 'Portale & Tools'],
+  ];
 
   function getAllCustomLevels() {
     return loadDb().customLevels || [];
@@ -6921,16 +7929,26 @@
     const lengthTiles = Math.max(24, Math.min(160, Math.round(Number(raw.lengthTiles) || 60)));
     const speed = Math.max(260, Math.min(620, Math.round(Number(raw.speed) || 400)));
     const obstacles = [], coins = [], portals = [], enemies = [], pads = [], shields = [], ceilingZones = [];
+    const orbs = [], checkpoints = [];
     const gravStarts = [];
+    const warpXs = [];
     (raw.items || []).forEach((s) => {
       const parts = String(s).split(',');
       const type = parts[0];
       const tx = Math.max(7, Math.min(lengthTiles - 4, Math.round(Number(parts[1]) || 0)));
       const ty = Math.max(0, Math.min(4, Math.round(Number(parts[2]) || 0)));
       if (type === 's') obstacles.push({ type: 'spike', tileX: tx, tileY: ty, widthTiles: 1, heightTiles: 1 });
+      else if (type === 'i') obstacles.push({ type: 'spike', tileX: tx, tileY: 0, widthTiles: 1, heightTiles: 1, onCeiling: true });
       else if (type === 'b') obstacles.push({ type: 'block', tileX: tx, tileY: ty, widthTiles: 1, heightTiles: 1 });
+      else if (type === 'x') obstacles.push({ type: 'slab', tileX: tx, tileY: ty, widthTiles: 1, heightTiles: 0.45 });
+      else if (type === 'w') obstacles.push({ type: 'fake', tileX: tx, tileY: ty, widthTiles: 1, heightTiles: 1 });
+      else if (type === 'z') obstacles.push({ type: 'saw', tileX: tx, tileY: ty, widthTiles: 1, heightTiles: 1 });
       else if (type === 'c') coins.push({ tileX: tx + 0.5, tileY: ty + 0.55, value: 0 });
-      else if (type === 'p') pads.push({ tileX: tx, tileY: ty, power: 1.38 });
+      else if (type === 'p') pads.push({ tileX: tx, tileY: ty, power: 1.38, kind: 'normal' });
+      else if (type === 'v') pads.push({ tileX: tx, tileY: ty, power: 1.66, kind: 'super' });
+      else if (type === 'o') orbs.push({ tileX: tx + 0.5, tileY: ty + 0.55, kind: 'yellow' });
+      else if (type === 'k') orbs.push({ tileX: tx + 0.5, tileY: ty + 0.55, kind: 'pink' });
+      else if (type === 'j') orbs.push({ tileX: tx + 0.5, tileY: ty + 0.55, kind: 'grav' });
       else if (type === 'h') shields.push({ tileX: tx + 0.5, tileY: ty + 0.65 });
       else if (type === 'e') enemies.push({ minTileX: Math.max(7, tx - 2), maxTileX: Math.min(lengthTiles - 4, tx + 2), tileY: 0, speed: 2.2, phase: (tx % 5) * 0.7 });
       else if (type === 'g') { portals.push({ type: 'gravity', dir: -1, tileX: tx + 0.5, label: 'GRAVITATION ↑' }); gravStarts.push(tx); }
@@ -6941,7 +7959,28 @@
           if (tx > start) ceilingZones.push({ startTileX: start, endTileX: tx });
         }
       }
+      else if (type === 'f') portals.push({ type: 'speed', mult: 1.32, tileX: tx + 0.5, label: 'TURBO!' });
+      else if (type === 'l') portals.push({ type: 'speed', mult: 0.78, tileX: tx + 0.5, label: 'LANGSAM' });
+      else if (type === 'n') portals.push({ type: 'speed', mult: 1.0, tileX: tx + 0.5, label: 'NORMAL' });
+      else if (type === 'y') portals.push({ type: 'size', mini: true, tileX: tx + 0.5, label: 'MINI' });
+      else if (type === 'a') portals.push({ type: 'size', mini: false, tileX: tx + 0.5, label: 'GROSS' });
+      else if (type === 'q') warpXs.push(tx);
+      else if (type === 'm') checkpoints.push({ tileX: tx + 0.5 });
     });
+    // Auto-pair Warp portals in left-to-right order (odd trailing portal warps +6 ahead)
+    warpXs.sort((a, b) => a - b);
+    for (let wi = 0; wi < warpXs.length; wi += 2) {
+      const entryX = warpXs[wi] + 0.5;
+      const pairId = `cw_${wi}`;
+      if (wi + 1 < warpXs.length) {
+        const exitX = warpXs[wi + 1] + 0.5;
+        portals.push({ type: 'warp', role: 'entry', pairId, tileX: entryX, targetTileX: exitX, label: 'WARP' });
+        portals.push({ type: 'warp', role: 'exit', pairId, tileX: exitX, targetTileX: exitX, label: '' });
+      } else {
+        const target = Math.min(lengthTiles - 4, warpXs[wi] + 6) + 0.5;
+        portals.push({ type: 'warp', role: 'entry', pairId, tileX: entryX, targetTileX: target, label: 'WARP →' });
+      }
+    }
     while (gravStarts.length) {
       const start = gravStarts.shift();
       ceilingZones.push({ startTileX: start, endTileX: lengthTiles - 2 });
@@ -6957,7 +7996,7 @@
       rewardCoins: 0,
       lengthTiles,
       speed,
-      obstacles, coins, portals, enemies, pads, shields, ceilingZones,
+      obstacles, coins, portals, enemies, pads, shields, ceilingZones, orbs, checkpoints,
     };
   }
 
@@ -7039,10 +8078,17 @@
             </div>
           </div>
 
-          <div class="editor-tools">
-            ${EDITOR_TOOLS.map((t) => `<button type="button" class="editor-tool-btn ${t.id === 'erase' ? 'erase' : ''} ${state.editorTool === t.id ? 'active' : ''}" data-ed-tool="${t.id}">
-              <span style="color:${t.color};font-size:14px">${t.icon}</span><span>${t.label}</span>
-            </button>`).join('')}
+          <div class="editor-tools-groups">
+            ${EDITOR_GROUPS.map(([gKey, gLabel]) => `
+              <div class="editor-tools-row">
+                <span class="editor-group-lbl mono">${gLabel}</span>
+                <div class="editor-tools">
+                  ${EDITOR_TOOLS.filter((t) => t.group === gKey).map((t) => `<button type="button" class="editor-tool-btn ${t.id === 'erase' ? 'erase' : ''} ${state.editorTool === t.id ? 'active' : ''}" data-ed-tool="${t.id}">
+                    <span style="color:${t.color};font-size:14px">${t.icon}</span><span>${t.label}</span>
+                  </button>`).join('')}
+                </div>
+              </div>
+            `).join('')}
           </div>
 
           <div class="editor-canvas-wrap" id="editor-canvas-wrap">
@@ -7214,22 +8260,67 @@
           ctx.lineTo(px + TILE / 2, py + 4);
           ctx.lineTo(px + TILE - 3, py + TILE - 1);
           ctx.closePath(); ctx.fill();
+        } else if (code === 'i') {
+          ctx.fillStyle = '#e879f9';
+          ctx.beginPath();
+          ctx.moveTo(px + 3, PAD_TOP + 1);
+          ctx.lineTo(px + TILE / 2, PAD_TOP + TILE - 4);
+          ctx.lineTo(px + TILE - 3, PAD_TOP + 1);
+          ctx.closePath(); ctx.fill();
         } else if (code === 'b') {
           ctx.fillStyle = '#0f172a';
           ctx.fillRect(px + 2, py + 2, TILE - 4, TILE - 4);
           ctx.strokeStyle = world.accentColor || '#38bdf8';
           ctx.lineWidth = 2.5;
           ctx.strokeRect(px + 2, py + 2, TILE - 4, TILE - 4);
+        } else if (code === 'x') {
+          const sh = Math.round(TILE * 0.45);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(px + 2, py + TILE - sh, TILE - 4, sh - 1);
+          ctx.strokeStyle = '#93c5fd'; ctx.lineWidth = 2;
+          ctx.strokeRect(px + 2, py + TILE - sh, TILE - 4, sh - 1);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(px + 4, py + TILE - sh + 2, TILE - 8, 4);
+        } else if (code === 'w') {
+          ctx.save(); ctx.globalAlpha = 0.55;
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(px + 2, py + 2, TILE - 4, TILE - 4);
+          ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+          ctx.strokeRect(px + 2, py + 2, TILE - 4, TILE - 4);
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 9px monospace';
+          ctx.fillText('G', px + TILE / 2 - 3, py + TILE / 2 + 3);
+          ctx.restore();
+        } else if (code === 'z') {
+          ctx.save(); ctx.translate(px + TILE / 2, py + TILE / 2);
+          ctx.fillStyle = '#1e1b2e'; ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let t = 0; t < 16; t++) {
+            const rad = t % 2 === 0 ? 17 : 11;
+            const a = (Math.PI * t) / 8;
+            if (t === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+            else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          }
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#f43f5e'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
         } else if (code === 'c') {
           ctx.fillStyle = '#fbbf24';
           ctx.beginPath(); ctx.arc(px + TILE / 2, py + TILE / 2, 11, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#fef3c7';
           ctx.beginPath(); ctx.arc(px + TILE / 2, py + TILE / 2, 5, 0, Math.PI * 2); ctx.fill();
-        } else if (code === 'p') {
-          ctx.fillStyle = '#34d399';
+        } else if (code === 'p' || code === 'v') {
+          const isSuper = code === 'v';
+          ctx.fillStyle = isSuper ? '#fb7185' : '#34d399';
           ctx.fillRect(px + 4, py + TILE - 13, TILE - 8, 12);
-          ctx.fillStyle = '#facc15';
-          ctx.fillRect(px + 8, py + TILE - 16, TILE - 16, 4);
+          ctx.fillStyle = isSuper ? '#fda4af' : '#facc15';
+          ctx.fillRect(px + 8, py + TILE - 17, TILE - 16, 4);
+        } else if (code === 'o' || code === 'k' || code === 'j') {
+          const col = code === 'j' ? '#38bdf8' : code === 'k' ? '#f472b6' : '#facc15';
+          ctx.strokeStyle = col; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(px + TILE / 2, py + TILE / 2, 13, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = col;
+          ctx.beginPath(); ctx.arc(px + TILE / 2, py + TILE / 2, 7, 0, Math.PI * 2); ctx.fill();
         } else if (code === 'h') {
           ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 3;
           ctx.beginPath(); ctx.arc(px + TILE / 2, py + TILE / 2, 13, 0, Math.PI * 2); ctx.stroke();
@@ -7240,12 +8331,24 @@
           ctx.fillStyle = '#fff';
           ctx.fillRect(px + TILE / 2 - 6, py + TILE / 2 - 3, 4, 4);
           ctx.fillRect(px + TILE / 2 + 2, py + TILE / 2 - 3, 4, 4);
-        } else if (code === 'g' || code === 'd') {
-          ctx.fillStyle = code === 'g' ? '#a855f7' : '#10b981';
-          ctx.fillRect(px + TILE / 2 - 7, PAD_TOP + 6, 14, ROWS * TILE - 12);
+        } else if (code === 'm') {
+          ctx.fillStyle = '#e2e8f0'; ctx.fillRect(px + TILE / 2 - 2, py + 4, 3, TILE - 4);
+          ctx.fillStyle = '#34d399';
+          ctx.beginPath(); ctx.moveTo(px + TILE / 2 + 1, py + 4); ctx.lineTo(px + TILE - 4, py + 12); ctx.lineTo(px + TILE / 2 + 1, py + 20); ctx.closePath(); ctx.fill();
+        } else if (code === 'g' || code === 'd' || code === 'f' || code === 'l' || code === 'n' || code === 'y' || code === 'a' || code === 'q') {
+          const pMeta = {
+            g: ['#a855f7', '↑'], d: ['#10b981', '↓'],
+            f: ['#fb923c', '»'], l: ['#2dd4bf', '«'], n: ['#38bdf8', '▸'],
+            y: ['#f472b6', 'm'], a: ['#38bdf8', 'G'], q: ['#c084fc', 'W'],
+          }[code];
+          ctx.fillStyle = pMeta[0];
+          ctx.fillRect(px + TILE / 2 - 8, PAD_TOP + 6, 16, ROWS * TILE - 12);
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(px + TILE / 2, floorY - ROWS * TILE / 2, 11, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#fff';
-          ctx.font = 'bold 16px monospace';
-          ctx.fillText(code === 'g' ? '↑' : '↓', px + TILE / 2 - 5, floorY - ROWS * TILE / 2 + 6);
+          ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center';
+          ctx.fillText(pMeta[1], px + TILE / 2, floorY - ROWS * TILE / 2 + 5);
+          ctx.textAlign = 'left';
         }
       });
     };
@@ -7265,7 +8368,7 @@
       } else {
         const tool = EDITOR_TOOL_BY_ID[state.editorTool];
         if (!tool || !tool.code) return;
-        const row = (tool.code === 'e' || tool.code === 'p' || tool.code === 'g' || tool.code === 'd') ? 0 : ty;
+        const row = typeof tool.snapRow === 'number' ? tool.snapRow : ty;
         const targetKey = `${tx},${row}`;
         if (!map.has(targetKey) && map.size >= 250) return;
         map.set(targetKey, tool.code);
@@ -7328,7 +8431,7 @@
                     ${isOwnerAccount(p) ? `<span class="badge badge-owner">♛ Owner</span>` : ''}
                     ${isMe ? `<span class="badge badge-me">Du</span>` : ''}
                   </div>
-                  <p class="tabular" style="font-size:12px;color:#94a3b8">Level ${p.unlockedLevel}/100 · ${p.ownedSkins.length}/${SKINS.length} Skins${p.banned ? ' · GEBANNT' : ''}</p>
+                  <p class="tabular" style="font-size:12px;color:#94a3b8">Level ${p.unlockedLevel}/100 · ${p.ownedSkins.length}/${getShopSkins().length} Skins${p.banned ? ' · GEBANNT' : ''}</p>
                 </div>
               </div>
               <div style="text-align:right;flex-shrink:0">
@@ -7427,11 +8530,11 @@
             <div style="margin-top:12px">
               <label class="field-label" for="admin-skin-target">Spieler</label>
               <select id="admin-skin-target" class="field">
-                ${all.map((p) => `<option value="${esc(p.username)}" ${p.username === state.adminSkinTarget ? 'selected' : ''}>${esc(p.username)} (${p.ownedSkins.length}/${SKINS.length})</option>`).join('')}
+                ${all.map((p) => `<option value="${esc(p.username)}" ${p.username === state.adminSkinTarget ? 'selected' : ''}>${esc(p.username)} (${p.ownedSkins.length}/${getShopSkins().length})</option>`).join('')}
               </select>
             </div>
             <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px">
-              <button type="button" class="btn btn-amber" data-admin-skin="all" style="flex:1;padding:9px 10px;font-size:11px">Alle ${SKINS.length}</button>
+              <button type="button" class="btn btn-amber" data-admin-skin="all" style="flex:1;padding:9px 10px;font-size:11px">Alle ${getShopSkins().length}</button>
               <button type="button" class="btn ${hasSecretSkin(skinTargetAcc) ? 'btn-red' : 'btn-indigo'}" data-admin-skin="toggle-secret" style="flex:1;padding:9px 10px;font-size:11px">${hasSecretSkin(skinTargetAcc) ? 'Secret weg' : '★ Secret geben'}</button>
               <button type="button" class="btn btn-slate" data-admin-skin="reset" style="flex:1;padding:9px 10px;font-size:11px">Reset</button>
             </div>
@@ -7441,7 +8544,7 @@
         <div class="admin-quick-grid" style="margin-top:18px">
           <button type="button" class="admin-quick" data-admin-quick="coins"><span style="font-size:28px;color:#fcd34d">●</span>+10.000 Coins</button>
           <button type="button" class="admin-quick" data-admin-quick="levels"><span style="font-size:28px;color:#6ee7b7">🔓</span>Alle 100 Level</button>
-          <button type="button" class="admin-quick" data-admin-quick="skins"><span style="font-size:28px;color:#7dd3fc">◆</span>Alle ${SKINS.length} Skins</button>
+          <button type="button" class="admin-quick" data-admin-quick="skins"><span style="font-size:28px;color:#7dd3fc">◆</span>Alle ${getShopSkins().length} Skins</button>
           <button type="button" class="admin-quick" data-admin-quick="events"><span style="font-size:28px;color:#fda4af">✓</span>Alle 12 Events</button>
         </div>`;
     } else if (state.adminTab === 'events') {
@@ -7492,6 +8595,283 @@
               <p class="break-words" style="margin-top:4px;font-size:15px;font-weight:800">${esc(bc.text)}</p>
             </div>
             <button type="button" id="bc-clear-btn" class="btn btn-red" style="padding:9px 14px;font-size:12px">Beenden</button>
+          </div>` : ''}
+        </div>`;
+    } else if (state.adminTab === 'updates') {
+      if (!state.adminUpdateDraft) state.adminUpdateDraft = createDefaultUpdateDraft();
+      if (!state.adminSkinDraft) state.adminSkinDraft = createDefaultSkinDraft();
+      const d = state.adminUpdateDraft;
+      const sd = state.adminSkinDraft;
+      const draftSkins = getDraftCustomSkins();
+      const pubSkins = getPublishedCustomSkins();
+      const allCustomSkins = getCustomSkinsAll();
+      const allSkinOpts = [...allCustomSkins, ...SKINS];
+      const allUpd = getPlannedUpdates();
+      const drafts = allUpd.filter((u) => u.status === 'draft');
+      const published = allUpd.filter((u) => u.status === 'published');
+      const liveBanner = loadDb().updateBannerText || '';
+      const liveDisc = getShopDiscountPct();
+      const liveSpd = getSpeedBonusPct();
+      const renderUpdCard = (u) => {
+        const isPub = u.status === 'published';
+        const cPub = state.adminUpdateConfirmPub === u.id;
+        const cDel = state.adminUpdateConfirmDel === u.id;
+        const evNames = (u.enabledEvents || []).map((eid) => GAME_EVENTS.find((x) => x.id === eid)?.title || eid);
+        const bundledSkins = (u.skinDocIds || []).map((sid) => allCustomSkins.find((s) => s.docId === sid)).filter(Boolean);
+        const giftSkinObj = Number(u.giftSkinId) >= 0 ? getSkinById(Number(u.giftSkinId)) : null;
+        return `<div class="update-draft-card ${isPub ? 'published' : 'draft'}">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px">
+            <div style="min-width:0;flex:1">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+                <span class="mono" style="padding:3px 8px;border-radius:8px;font-size:11px;font-weight:900;background:${isPub ? 'rgba(16,185,129,0.22)' : 'rgba(251,191,36,0.2)'};border:1px solid ${isPub ? '#34d399' : '#fbbf24'};color:${isPub ? '#6ee7b7' : '#fde68a'}">${esc(u.version)}</span>
+                <strong class="display" style="font-size:18px;color:#fff">${esc(u.title)}</strong>
+              </div>
+              ${u.notes ? `<p style="margin-top:6px;font-size:12px;color:#cbd5e1;white-space:pre-line">${esc(u.notes)}</p>` : ''}
+              ${bundledSkins.length ? `<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+                <span class="mono" style="font-size:10px;color:#6ee7b7;font-weight:900">🎨 ${bundledSkins.length} Skin${bundledSkins.length > 1 ? 's' : ''}:</span>
+                ${bundledSkins.map((s) => `<span style="display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:8px;border:1px solid ${s.status === 'published' ? '#34d399' : '#a855f7'};background:#070c18;font-size:10px;color:#e2e8f0">${cubeSvg(s, 22)}${esc(s.name)}</span>`).join('')}
+              </div>` : ''}
+              <div class="mono" style="margin-top:8px;font-size:10px;color:#94a3b8;display:flex;flex-wrap:wrap;gap:8px">
+                <span>${isPub ? `✅ Live seit ${fmtDateTimeDe(u.publishedAtMs || Date.now())}` : '📝 Entwurf (nur für dich sichtbar)'}</span>
+                <span>${u.restartClients ? '🔄 5s Neustart' : '✨ Nur Popup'}</span>
+                ${u.giftCoins > 0 ? `<span style="color:#fcd34d">💰 +${fmtNum(u.giftCoins)} Gratis</span>` : ''}
+                ${giftSkinObj ? `<span style="color:#f5d0fe">🎁 Gratis-Skin: ${esc(giftSkinObj.name)}</span>` : ''}
+                ${u.promoCode ? `<span style="color:#a5b4fc">🎟 Code: ${esc(u.promoCode)}</span>` : ''}
+                ${u.shopDiscountPct > 0 ? `<span style="color:#fca5a5">🏷 −${u.shopDiscountPct}% Rabatt</span>` : ''}
+                ${u.speedBonusPct ? `<span style="color:#93c5fd">🏎 Speed ${u.speedBonusPct > 0 ? '+' : ''}${u.speedBonusPct}%</span>` : ''}
+                ${u.applyBoost ? `<span style="color:#fde047">⚡ Boost ×${u.globalCoinBoost}</span>` : ''}
+                ${u.applyEvents ? `<span style="color:#7dd3fc">🎉 Events: ${evNames.length ? esc(evNames.join(', ')) : 'Alle AUS'}</span>` : ''}
+                ${u.updateBannerText ? `<span style="color:#67e8f9">📢 Banner gesetzt</span>` : ''}
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">
+            <button type="button" class="btn ${cPub ? 'btn-amber' : 'btn-emerald'}" data-upd-publish="${esc(u.id)}" style="padding:10px 16px;font-size:12px">${cPub ? '⚠ Sicher? Skins & Update JETZT live!' : (isPub ? '↻ Erneut auslösen' : `🚀 Update${bundledSkins.length ? ` & ${bundledSkins.length} Skin${bundledSkins.length > 1 ? 's' : ''}` : ''} JETZT veröffentlichen`)}</button>
+            <button type="button" class="btn btn-indigo" data-upd-preview="${esc(u.id)}" style="padding:9px 12px;font-size:12px">👁 Vorschau</button>
+            <button type="button" class="btn btn-cyan" data-upd-edit="${esc(u.id)}" style="padding:9px 12px;font-size:12px">✏ Bearbeiten</button>
+            <button type="button" class="btn ${cDel ? 'btn-amber' : 'btn-red'}" data-upd-del="${esc(u.id)}" style="padding:9px 12px;font-size:12px">${cDel ? 'Sicher?' : '🗑 Löschen'}</button>
+          </div>
+        </div>`;
+      };
+      body = `
+        <div style="max-width:960px;margin:20px auto 0;display:flex;flex-direction:column;gap:18px">
+          <div class="panel" style="padding:14px 18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-color:rgba(34,211,238,0.45)">
+            <div class="mono" style="font-size:11px;color:#cbd5e1;display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+              <strong style="color:#7dd3fc">LIVE-STATUS:</strong>
+              <span>Skins: ${allCustomSkins.length ? `${pubSkins.length} live / ${draftSkins.length} Entwurf` : '0 eigene'}</span>
+              <span>Rabatt: ${liveDisc > 0 ? `<strong style="color:#fca5a5">−${liveDisc}%</strong>` : '0%'}</span>
+              <span>Speed: ${liveSpd ? `<strong style="color:#a5b4fc">${liveSpd > 0 ? '+' : ''}${liveSpd}%</strong>` : 'Normal'}</span>
+              <span>Banner: ${liveBanner ? `<strong style="color:#6ee7b7">Aktiv</strong>` : 'Aus'}</span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+              ${liveDisc > 0 ? `<button type="button" class="btn btn-red" id="upd-clear-disc" style="padding:6px 10px;font-size:10px">Rabatt aus</button>` : ''}
+              ${liveSpd !== 0 ? `<button type="button" class="btn btn-red" id="upd-clear-spd" style="padding:6px 10px;font-size:10px">Speed 0%</button>` : ''}
+              ${liveBanner ? `<button type="button" class="btn btn-red" id="upd-clear-banner" style="padding:6px 10px;font-size:10px">Banner aus</button>` : ''}
+            </div>
+          </div>
+
+          <div class="skin-studio-card">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
+              <div>
+                <h2 class="display" style="font-size:20px;font-weight:900;text-transform:uppercase;color:#f5d0fe">${sd.docId ? '✏ Skin bearbeiten' : '🎨 Skin-Studio (Neu erstellen & vorplanen)'}</h2>
+                <p style="font-size:11px;color:#cbd5e1;margin-top:2px">Erstelle echte neue Skins! Entwürfe sind <strong>unsichtbar für Spieler</strong> — erst wenn du das Update startest, erscheinen sie sofort im Shop &amp; im Spiel!</p>
+              </div>
+              ${sd.docId ? `<button type="button" class="btn btn-slate" id="cskin-reset-btn" style="padding:6px 11px;font-size:11px">＋ Neuer Skin</button>` : ''}
+            </div>
+            <form id="cskin-form" style="margin-top:14px;display:grid;grid-template-columns:130px 1fr;gap:16px;align-items:start">
+              <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+                <div id="cskin-preview-box" style="width:120px;height:120px;border-radius:18px;border:2px solid rgba(232,121,249,0.65);background:#060912;display:flex;align-items:center;justify-content:center">
+                  ${cubeSvg(sd, 96, false)}
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center">
+                  ${SKIN_PRESETS.map((pr, idx) => `<button type="button" class="btn btn-slate" data-cskin-preset="${idx}" style="padding:3px 6px;font-size:9px">${esc(pr.label)}</button>`).join('')}
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:10px">
+                <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px">
+                  <div>
+                    <label class="field-label" for="cskin-name">Skin-Name</label>
+                    <input id="cskin-name" class="field" maxlength="24" minlength="2" value="${esc(sd.name)}" placeholder="z. B. Galaxis-Ritter" required />
+                  </div>
+                  <div>
+                    <label class="field-label" for="cskin-price">Preis (Coins)</label>
+                    <input id="cskin-price" class="field mono tabular" type="number" min="0" max="999999" value="${Number(sd.price) || 0}" />
+                  </div>
+                  <div>
+                    <label class="field-label" for="cskin-limited">Limitiert (Std.)</label>
+                    <input id="cskin-limited" class="field mono tabular" type="number" min="0" max="720" value="${Number(sd.limitedHours) || 0}" title="0 = für immer im Shop" />
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr 1fr;gap:8px;align-items:end">
+                  <div><label class="field-label" for="cskin-p1">Primär</label><input id="cskin-p1" type="color" value="${esc(sd.primary)}" style="width:100%;height:38px;border-radius:10px;border:1px solid #334155;background:#0a1222;cursor:pointer" /></div>
+                  <div><label class="field-label" for="cskin-p2">Rand</label><input id="cskin-p2" type="color" value="${esc(sd.secondary)}" style="width:100%;height:38px;border-radius:10px;border:1px solid #334155;background:#0a1222;cursor:pointer" /></div>
+                  <div><label class="field-label" for="cskin-p3">Akzent</label><input id="cskin-p3" type="color" value="${esc(sd.accent)}" style="width:100%;height:38px;border-radius:10px;border:1px solid #334155;background:#0a1222;cursor:pointer" /></div>
+                  <div style="grid-column:span 2"><label class="field-label" for="cskin-pattern">Muster</label><select id="cskin-pattern" class="field">${SKIN_PATTERNS.map(([k, l]) => `<option value="${k}" ${sd.pattern === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
+                  <div><label class="field-label" for="cskin-tier">Stufe</label><select id="cskin-tier" class="field">${SKIN_TIERS.map((t) => `<option value="${t}" ${sd.tier === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
+                  <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+                    <select id="cskin-cat" class="field" style="width:140px;padding:6px 8px;font-size:11px">
+                      <option value="update" ${sd.category === 'update' ? 'selected' : ''}>🚀 Update-Skin</option>
+                      <option value="christmas" ${sd.category === 'christmas' ? 'selected' : ''}>❄ Weihnachten</option>
+                      <option value="normal" ${sd.category === 'normal' ? 'selected' : ''}>Normal</option>
+                    </select>
+                    <label style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#e879f9;cursor:pointer">
+                      <input type="checkbox" id="cskin-secret" ${sd.secret ? 'checked' : ''} style="accent-color:#d946ef" />
+                      <span>Geheim (nur per Code/Geschenk)</span>
+                    </label>
+                  </div>
+                  <button type="submit" class="btn btn-indigo" style="padding:10px 18px;font-size:12px">${sd.docId ? '💾 Skin speichern' : '＋ Als Entwurf anlegen'}</button>
+                </div>
+              </div>
+            </form>
+            ${allCustomSkins.length ? `
+              <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(148,163,184,0.2)">
+                <div class="mono" style="font-size:10px;font-weight:900;color:#cbd5e1;margin-bottom:8px;text-transform:uppercase">Eigene Skins (${draftSkins.length} Entwurf · ${pubSkins.length} live im Shop)</div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px">
+                  ${allCustomSkins.map((s) => {
+                    const isPub = s.status === 'published';
+                    const cDel = state.adminSkinConfirmDel === s.docId;
+                    return `<div style="padding:8px 10px;border-radius:12px;border:1px solid ${isPub ? 'rgba(52,211,153,0.65)' : 'rgba(251,191,36,0.55)'};background:#070c18;display:flex;align-items:center;gap:9px">
+                      ${cubeSvg(s, 40)}
+                      <div style="min-width:0;flex:1">
+                        <div class="truncate" style="font-size:12px;font-weight:900;color:#fff">${esc(s.name)}</div>
+                        <div class="mono" style="font-size:9px;color:${isPub ? '#6ee7b7' : '#fde68a'}">${isPub ? 'LIVE' : 'ENTWURF'} · #${s.skinId} · ${fmtNum(s.price)}</div>
+                        <div style="display:flex;gap:4px;margin-top:4px">
+                          <button type="button" class="btn btn-cyan" data-cskin-edit="${esc(s.docId)}" style="padding:3px 7px;font-size:9px">✏</button>
+                          <button type="button" class="btn ${isPub ? 'btn-amber' : 'btn-emerald'}" data-cskin-toggle="${esc(s.docId)}" style="padding:3px 7px;font-size:9px">${isPub ? 'Verstecken' : 'Sofort live'}</button>
+                          <button type="button" class="btn ${cDel ? 'btn-amber' : 'btn-red'}" data-cskin-del="${esc(s.docId)}" style="padding:3px 7px;font-size:9px">${cDel ? 'Ok?' : '✕'}</button>
+                        </div>
+                      </div>
+                    </div>`;
+                  }).join('')}
+                </div>
+              </div>` : ''}
+          </div>
+
+          <form id="upd-form" class="panel" style="padding:22px;border-color:rgba(52,211,153,0.68)">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
+              <h2 class="display" style="font-size:21px;font-weight:900;text-transform:uppercase">${d.id ? '✏ Update bearbeiten' : '🚀 Neues Update zusammenstellen'}</h2>
+              ${d.id ? `<button type="button" class="btn btn-slate" id="upd-reset-btn" style="padding:7px 12px;font-size:11px">＋ Neues Update</button>` : ''}
+            </div>
+            <p style="margin-top:4px;font-size:12px;color:#cbd5e1">Packe <strong>Skins, Gratis-Geschenke, Promo-Code, Shop-Rabatt, Events, Coin-Boost, Speed-Mod, Banner &amp; FX</strong> in ein Update — ein einziger Knopfdruck veröffentlicht alles gleichzeitig!</p>
+            <div style="margin-top:14px;display:grid;grid-template-columns:140px 1fr;gap:10px">
+              <div><label class="field-label" for="upd-version">Version</label><input id="upd-version" class="field mono" maxlength="20" value="${esc(d.version)}" placeholder="v2.0" required /></div>
+              <div><label class="field-label" for="upd-title">Update-Titel</label><input id="upd-title" class="field" maxlength="60" value="${esc(d.title)}" placeholder="z. B. Mega Skin-Update" required /></div>
+            </div>
+            <div style="margin-top:10px">
+              <label class="field-label" for="upd-notes">Was ist neu? (Patch-Notes für Spieler)</label>
+              <textarea id="upd-notes" class="field" rows="3" maxlength="500" style="resize:vertical" placeholder="• Neue exklusive Skins im Shop!&#10;• Gratis-Coins & −50% Rabatt!">${esc(d.notes)}</textarea>
+            </div>
+
+            <div style="margin-top:14px;padding:12px;border-radius:14px;border:1px solid rgba(52,211,153,0.45);background:rgba(6,78,59,0.18)">
+              <div class="mono" style="font-size:11px;font-weight:900;color:#6ee7b7;margin-bottom:8px">🎨 1. Skins mit diesem Update veröffentlichen (${(d.skinDocIds || []).length} gewählt)</div>
+              ${allCustomSkins.length ? `<div class="skin-bundle-grid">
+                ${allCustomSkins.map((s) => {
+                  const ck = (d.skinDocIds || []).includes(s.docId);
+                  return `<label class="skin-bundle-item ${ck ? 'checked' : ''}">
+                    <input type="checkbox" data-upd-skin="${esc(s.docId)}" ${ck ? 'checked' : ''} style="accent-color:#10b981" />
+                    ${cubeSvg(s, 30)}
+                    <div style="min-width:0;line-height:1.15">
+                      <div class="truncate" style="font-size:11px;font-weight:800;color:#fff">${esc(s.name)}</div>
+                      <div class="mono" style="font-size:9px;color:${s.status === 'published' ? '#6ee7b7' : '#fde68a'}">${s.status === 'published' ? 'bereits live' : 'Entwurf'}</div>
+                    </div>
+                  </label>`;
+                }).join('')}
+              </div>` : `<p style="font-size:11px;color:#94a3b8">Leg oben im Skin-Studio zuerst einen Skin als Entwurf an — dann kannst du ihn hier direkt ins Update packen!</p>`}
+            </div>
+
+            <div style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">
+              <div><label class="field-label" for="upd-gift-coins">💰 Gratis-Coins (für jeden)</label><input id="upd-gift-coins" class="field mono tabular" type="number" min="0" max="50000" value="${Number(d.giftCoins) || 0}" /></div>
+              <div><label class="field-label" for="upd-gift-skin">🎁 Gratis-Skin (für jeden)</label>
+                <select id="upd-gift-skin" class="field">
+                  <option value="-1" ${Number(d.giftSkinId) < 0 ? 'selected' : ''}>Kein Gratis-Skin</option>
+                  ${allSkinOpts.map((s) => `<option value="${s.id}" ${Number(d.giftSkinId) === s.id ? 'selected' : ''}>#${s.id} ${esc(s.name)}${s.isCustom && s.status === 'draft' ? ' (Entwurf)' : ''}</option>`).join('')}
+                </select>
+              </div>
+              <div><label class="field-label" for="upd-disc">🏷 Shop-Rabatt</label>
+                <select id="upd-disc" class="field">
+                  ${[0, 10, 25, 50, 75].map((p) => `<option value="${p}" ${Number(d.shopDiscountPct) === p ? 'selected' : ''}>${p === 0 ? 'Kein Rabatt' : `−${p}% auf alles`}</option>`).join('')}
+                </select>
+              </div>
+              <div><label class="field-label" for="upd-spd">🏎 Speed-Modifier</label>
+                <select id="upd-spd" class="field">
+                  ${[-15, -10, 0, 5, 10, 20, 30].map((p) => `<option value="${p}" ${Number(d.speedBonusPct) === p ? 'selected' : ''}>${p === 0 ? 'Normal (0%)' : `${p > 0 ? '+' : ''}${p}% Tempo`}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+
+            <div style="margin-top:10px;display:grid;grid-template-columns:1fr 120px 1fr;gap:10px">
+              <div><label class="field-label" for="upd-promo-code">🎟 Update-Promo-Code (optional)</label><input id="upd-promo-code" class="field mono" maxlength="24" value="${esc(d.promoCode || '')}" placeholder="z. B. WINTER26" style="text-transform:uppercase" /></div>
+              <div><label class="field-label" for="upd-promo-coins">Code-Coins</label><input id="upd-promo-coins" class="field mono tabular" type="number" min="0" max="50000" value="${Number(d.promoCoins) || 0}" /></div>
+              <div><label class="field-label" for="upd-promo-skin">Code-Skin (optional)</label>
+                <select id="upd-promo-skin" class="field">
+                  <option value="-1" ${Number(d.promoSkinId) < 0 ? 'selected' : ''}>Kein Skin</option>
+                  ${allSkinOpts.map((s) => `<option value="${s.id}" ${Number(d.promoSkinId) === s.id ? 'selected' : ''}>#${s.id} ${esc(s.name)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+
+            <div style="margin-top:10px;display:grid;grid-template-columns:1fr 100px 180px;gap:10px">
+              <div><label class="field-label" for="upd-banner">📢 Dauerhaftes Menü-Banner (optional)</label><input id="upd-banner" class="field" maxlength="140" value="${esc(d.updateBannerText || '')}" placeholder="z. B. V2.0 IST DA: 3 neue Skins + 50% Rabatt!" /></div>
+              <div><label class="field-label" for="upd-banner-col">Farbe</label><input id="upd-banner-col" type="color" value="${esc(d.updateBannerColor || '#22D3EE')}" style="width:100%;height:42px;border-radius:10px;border:1px solid #334155;background:#0a1222;cursor:pointer" /></div>
+              <div><label class="field-label" for="upd-fx">🎆 Show-Effekt</label>
+                <select id="upd-fx" class="field">
+                  <option value="confetti" ${d.releaseFx === 'confetti' ? 'selected' : ''}>🎉 Konfetti-Regen</option>
+                  <option value="gold" ${d.releaseFx === 'gold' ? 'selected' : ''}>✨ Gold-Blitz</option>
+                  <option value="neon_wave" ${d.releaseFx === 'neon_wave' ? 'selected' : ''}>🌊 Neon-Welle</option>
+                  <option value="coin_rain" ${d.releaseFx === 'coin_rain' ? 'selected' : ''}>💰 Coin-Regen</option>
+                  <option value="none" ${d.releaseFx === 'none' ? 'selected' : ''}>Kein Effekt</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="margin-top:12px;display:flex;flex-direction:column;gap:10px">
+              <label style="display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#e2e8f0;cursor:pointer">
+                <input type="checkbox" id="upd-restart" ${d.restartClients !== false ? 'checked' : ''} style="width:16px;height:16px;accent-color:#10b981" />
+                <span>🔄 Alle Spieler automatisch neu starten (5-Sek.-Countdown &amp; Reload)</span>
+              </label>
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">
+                <label style="display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#fde68a;cursor:pointer">
+                  <input type="checkbox" id="upd-apply-boost" ${d.applyBoost ? 'checked' : ''} style="width:16px;height:16px;accent-color:#fbbf24" />
+                  <span>⚡ Coin-Boost beim Start setzen:</span>
+                </label>
+                <select id="upd-boost" class="field" style="width:110px;padding:6px 10px">
+                  ${[1, 2, 3, 5, 10].map((m) => `<option value="${m}" ${Number(d.globalCoinBoost) === m ? 'selected' : ''}>×${m}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label style="display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#7dd3fc;cursor:pointer">
+                  <input type="checkbox" id="upd-apply-events" ${d.applyEvents ? 'checked' : ''} style="width:16px;height:16px;accent-color:#22d3ee" />
+                  <span>🎉 Aktive Events beim Start ersetzen:</span>
+                </label>
+                <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">
+                  ${GAME_EVENTS.map((ev) => {
+                    const checked = (d.enabledEvents || []).includes(ev.id);
+                    return `<label class="mono" style="display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:8px;border:1px solid ${checked ? ev.accentColor : '#334155'};background:${checked ? ev.accentColor + '22' : '#0a1222'};font-size:10px;font-weight:800;color:#e2e8f0;cursor:pointer">
+                      <input type="checkbox" data-upd-ev="${ev.id}" ${checked ? 'checked' : ''} style="accent-color:${ev.accentColor}" />
+                      <span>${esc(ev.title)}</span>
+                    </label>`;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+            <div style="margin-top:16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
+              <span style="font-size:11px;color:#94a3b8">Skins, Rabatte, Geschenke, Codes, Banner, Events, Boost &amp; Neustart laufen sofort live. Neue Code-Dateien kommen über GitHub (+ F5 in der EXE).</span>
+              <button type="submit" class="btn btn-emerald" style="padding:11px 22px;font-size:13px">${d.id ? '💾 Änderungen speichern' : '💾 Update als Entwurf planen'}</button>
+            </div>
+          </form>
+
+          <div>
+            <h3 class="display" style="font-size:17px;font-weight:900;text-transform:uppercase;color:#fde68a">📝 Geplante Updates (${drafts.length})</h3>
+            <div style="margin-top:10px;display:flex;flex-direction:column;gap:10px">
+              ${drafts.length ? drafts.map(renderUpdCard).join('') : `<div class="panel" style="padding:18px;font-size:12px;color:#94a3b8">Noch keine Entwürfe geplant – erstelle oben Skins &amp; dein nächstes Update!</div>`}
+            </div>
+          </div>
+
+          ${published.length ? `<div>
+            <h3 class="display" style="font-size:17px;font-weight:900;text-transform:uppercase;color:#6ee7b7">✅ Veröffentlichte Updates (${published.length})</h3>
+            <div style="margin-top:10px;display:flex;flex-direction:column;gap:10px">${published.map(renderUpdCard).join('')}</div>
           </div>` : ''}
         </div>`;
     } else if (state.adminTab === 'abuse') {
@@ -7681,7 +9061,7 @@
                       <span class="display" style="font-size:16px;font-weight:900;color:${b ? '#fca5a5' : '#fff'};${b ? 'text-decoration:line-through' : ''}">${esc(p.username)}</span>
                       <span style="font-size:11px;font-weight:800;color:${self ? '#fbbf24' : b ? '#f87171' : '#34d399'}">${self ? 'OWNER' : b ? 'GEBANNT' : 'AKTIV'}</span>
                     </div>
-                    <p class="tabular" style="font-size:12px;color:#94a3b8">Level ${p.unlockedLevel}/100 · ${p.ownedSkins.length}/${SKINS.length} Skins · ${fmtNum(p.coins)} Coins · ${fmtNum(p.totalLevelWins ?? p.completedLevels.length)} Siege${b && p.banReason ? ` · Grund: ${esc(p.banReason)}` : ''}</p>
+                    <p class="tabular" style="font-size:12px;color:#94a3b8">Level ${p.unlockedLevel}/100 · ${p.ownedSkins.length}/${getShopSkins().length} Skins · ${fmtNum(p.coins)} Coins · ${fmtNum(p.totalLevelWins ?? p.completedLevels.length)} Siege${b && p.banReason ? ` · Grund: ${esc(p.banReason)}` : ''}</p>
                   </button>
                   <div style="display:flex;flex-wrap:wrap;gap:6px">
                     <button type="button" class="btn btn-cyan" data-admin-rename-open="${esc(p.uid)}" style="padding:7px 11px;font-size:11px">✏ Name ändern</button>
@@ -7727,8 +9107,8 @@
           <div><div class="mono" style="font-size:10px;color:#94a3b8">GESAMT-SIEGE</div><div class="mono" style="font-size:22px;font-weight:900;color:#34d399">${fmtNum(totalWins)}</div></div>
         </div>
         <div style="margin-top:18px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px">
-          ${[['cheats', 'Coins, Level & Skins'], ['events', `Events (${enabled.length}/${GAME_EVENTS.length})`], ['abuse', `⚡ Admin Abuse (${getAbuseSchedules().filter((s) => s.active).length})`], ['broadcast', 'Owner-Nachricht'], ['bans', `Spieler, Bans & Chats`]].map(([k, l]) =>
-            `<button type="button" class="btn ${state.adminTab === k ? (k === 'abuse' ? 'btn-abuse' : 'btn-red') : (k === 'abuse' ? 'btn-indigo' : 'btn-slate')}" data-admin-tab="${k}" style="padding:10px 18px;font-size:12px">${l}</button>`).join('')}
+          ${[['cheats', 'Coins, Level & Skins'], ['events', `Events (${enabled.length}/${GAME_EVENTS.length})`], ['abuse', `⚡ Admin Abuse (${getAbuseSchedules().filter((s) => s.active).length})`], ['updates', `🚀 Updates (${getPlannedUpdates().filter((u) => u.status === 'draft').length})`], ['broadcast', 'Owner-Nachricht'], ['bans', `Spieler, Bans & Chats`]].map(([k, l]) =>
+            `<button type="button" class="btn ${state.adminTab === k ? (k === 'abuse' ? 'btn-abuse' : k === 'updates' ? 'btn-emerald' : 'btn-red') : (k === 'abuse' ? 'btn-indigo' : 'btn-slate')}" data-admin-tab="${k}" style="padding:10px 18px;font-size:12px">${l}</button>`).join('')}
         </div>
         ${state.adminMsg ? `<p class="alert-ok" style="margin-top:14px">${esc(state.adminMsg)}</p>` : ''}
         ${body}
@@ -7776,7 +9156,7 @@
             <div class="stat-box" style="border-color:rgba(251,191,36,0.4)"><div class="mono" style="font-size:18px;font-weight:900;color:#fcd34d">${fmtNum(real.coins)}</div><div style="font-size:10px;font-weight:800;color:#94a3b8;text-transform:uppercase">Coins</div></div>
             <div class="stat-box" style="border-color:rgba(52,211,153,0.4)"><div class="mono" style="font-size:18px;font-weight:900;color:#6ee7b7">${fmtNum(real.totalLevelWins ?? real.completedLevels.length)}</div><div style="font-size:10px;font-weight:800;color:#94a3b8;text-transform:uppercase">Level Siege</div></div>
             <div class="stat-box" style="border-color:rgba(56,189,248,0.4)"><div class="mono" style="font-size:18px;font-weight:900;color:#fff">${real.unlockedLevel}/100</div><div style="font-size:10px;font-weight:800;color:#94a3b8;text-transform:uppercase">Freigeschaltet</div></div>
-            <div class="stat-box" style="border-color:rgba(217,70,239,0.4)"><div class="mono" style="font-size:18px;font-weight:900;color:#fff">${real.ownedSkins.length}/${SKINS.length}</div><div style="font-size:10px;font-weight:800;color:#94a3b8;text-transform:uppercase">Skins</div></div>
+            <div class="stat-box" style="border-color:rgba(217,70,239,0.4)"><div class="mono" style="font-size:18px;font-weight:900;color:#fff">${real.ownedSkins.length}/${getShopSkins().length}</div><div style="font-size:10px;font-weight:800;color:#94a3b8;text-transform:uppercase">Skins</div></div>
             <div class="stat-box" style="border-color:rgba(244,63,94,0.4)"><div class="mono" style="font-size:18px;font-weight:900;color:#fff">${(real.completedEvents || []).length}/${GAME_EVENTS.length}</div><div style="font-size:10px;font-weight:800;color:#94a3b8;text-transform:uppercase">Events</div></div>
             <div class="stat-box" style="border-color:rgba(129,140,248,0.4)"><div class="mono" style="font-size:18px;font-weight:900;color:#fff">${real.raceWins || 0}S / ${real.raceLosses || 0}N</div><div style="font-size:10px;font-weight:800;color:#94a3b8;text-transform:uppercase">Race Bilanz</div></div>
           </div>` : `<div style="padding:20px 24px"><div class="stat-box"><p style="font-size:13px;font-weight:700">Profil wird gerade aus der Cloud geladen…</p>${fr ? `<p class="mono" style="margin-top:6px;font-size:12px;color:#a5b4fc">Level ${fr.level} · Duell: ${fr.winsAgainst}S / ${fr.lossesAgainst}N</p>` : ''}</div></div>`}
@@ -7927,17 +9307,19 @@
     if (skinBtn) skinBtn.onclick = () => {
       const s = getSkinById(state.shopPreviewId);
       const owned = state.account.ownedSkins.includes(s.id);
+      const effPrice = getEffectiveSkinPrice(s);
       if (s.exclusiveEve24 && !owned) {
         state.shopFeedback = { ok: false, text: isEve24Expired() ? 'Dieser Skin war einmalig am 24.12.2026 verfügbar.' : 'Dieser Skin wird am 24.12.2026 automatisch freigeschaltet, wenn du online gehst!' };
         renderApp(); return;
       }
-      if (s.secret && !owned) { state.shopFeedback = { ok: false, text: 'Nur über Geheim-Code, Level 100 oder Admin Panel!' }; renderApp(); return; }
-      if (!owned && state.account.coins < s.price) { state.shopFeedback = { ok: false, text: `Es fehlen ${fmtNum(s.price - state.account.coins)} Coins.` }; renderApp(); return; }
+      if (s.secret && !owned) { state.shopFeedback = { ok: false, text: 'Nur über Geheim-Code, Level 100 oder Update-Geschenk!' }; renderApp(); return; }
+      if (s.limitedUntilMs > 0 && Date.now() > s.limitedUntilMs && !owned) { state.shopFeedback = { ok: false, text: 'Dieser limitierte Skin ist leider abgelaufen.' }; renderApp(); return; }
+      if (!owned && state.account.coins < effPrice) { state.shopFeedback = { ok: false, text: `Es fehlen ${fmtNum(effPrice - state.account.coins)} Coins.` }; renderApp(); return; }
       soundFx.playBuy();
       state.account = updateAccount(state.account.username, (a) => owned
         ? { ...a, equippedSkin: s.id }
-        : { ...a, coins: a.coins - s.price, ownedSkins: [...a.ownedSkins, s.id], equippedSkin: s.id });
-      state.shopFeedback = { ok: true, text: owned ? 'Ausgerüstet!' : 'Gekauft & ausgerüstet!' };
+        : { ...a, coins: a.coins - effPrice, ownedSkins: [...a.ownedSkins, s.id], equippedSkin: s.id });
+      state.shopFeedback = { ok: true, text: owned ? 'Ausgerüstet!' : `Gekauft (${fmtNum(effPrice)}) & ausgerüstet!` };
       renderApp();
     };
     const secInput = document.getElementById('secret-code-input');
@@ -7947,8 +9329,32 @@
       e.preventDefault();
       const raw = (document.getElementById('secret-code-input').value || '').trim().toUpperCase();
       if (!raw) return;
+      const liveRel = loadDb().liveRelease;
+      if (liveRel && liveRel.promoCode && raw === liveRel.promoCode.toUpperCase()) {
+        const used = Array.isArray(state.account.redeemedCodes) ? state.account.redeemedCodes : [];
+        if (used.includes(raw)) {
+          state.shopFeedback = { ok: false, text: 'Du hast diesen Update-Code bereits eingelöst!' };
+          renderApp(); return;
+        }
+        const rewards = [];
+        const nextUsed = [...used, raw].slice(-20);
+        const addCoins = Math.max(0, Number(liveRel.promoCoins) || 0);
+        const addSkin = Number.isFinite(Number(liveRel.promoSkinId)) ? Number(liveRel.promoSkinId) : -1;
+        state.account = updateAccount(state.account.username, (a) => {
+          const owned = Array.isArray(a.ownedSkins) ? [...a.ownedSkins] : [0];
+          const next = { ...a, coins: (a.coins || 0) + addCoins, redeemedCodes: nextUsed };
+          if (addSkin >= 0 && !owned.includes(addSkin)) { owned.push(addSkin); next.ownedSkins = owned; next.equippedSkin = addSkin; }
+          return next;
+        });
+        if (addCoins > 0) rewards.push(`+${fmtNum(addCoins)} Coins`);
+        if (addSkin >= 0) rewards.push(`Skin „${getSkinById(addSkin).name}“`);
+        state.secretCodeInput = '';
+        if (addSkin >= 0) state.shopPreviewId = addSkin;
+        state.shopFeedback = { ok: true, text: `🎟 Code „${raw}“ eingelöst: ${rewards.join(' & ') || 'Bonus erhalten'}!` };
+        soundFx.playWin(); triggerAbuseFx('gold', 'fx_flash'); renderApp(); return;
+      }
       if (raw !== SECRET_SKIN_CODE.toUpperCase()) {
-        state.shopFeedback = { ok: false, text: 'Falscher Geheim-Code!' };
+        state.shopFeedback = { ok: false, text: 'Falscher Geheim- oder Update-Code!' };
         renderApp(); return;
       }
       if (hasSecretSkin(state.account)) {
@@ -8032,6 +9438,130 @@
       if (!isAdmin(state.account) || !window.SJCloud) return;
       await window.SJCloud.adminUpdateAppState({ broadcastId: '', broadcastText: '', broadcastAtMs: 0 });
       state.adminMsg = 'Owner-Nachricht beendet.'; renderApp();
+    };
+    // Admin Skin Studio & Planned Updates form bindings
+    const refreshSkinPreview = () => {
+      const box = document.getElementById('cskin-preview-box');
+      if (box && state.adminSkinDraft) box.innerHTML = cubeSvg(state.adminSkinDraft, 96, false);
+    };
+    const csName = document.getElementById('cskin-name');
+    if (csName) csName.oninput = (e) => { if (state.adminSkinDraft) state.adminSkinDraft.name = e.target.value; };
+    const csPrice = document.getElementById('cskin-price');
+    if (csPrice) csPrice.oninput = (e) => { if (state.adminSkinDraft) state.adminSkinDraft.price = Math.max(0, Number(e.target.value) || 0); };
+    const csLim = document.getElementById('cskin-limited');
+    if (csLim) csLim.oninput = (e) => { if (state.adminSkinDraft) state.adminSkinDraft.limitedHours = Math.max(0, Number(e.target.value) || 0); };
+    const csP1 = document.getElementById('cskin-p1');
+    if (csP1) csP1.oninput = (e) => { if (state.adminSkinDraft) { state.adminSkinDraft.primary = e.target.value; refreshSkinPreview(); } };
+    const csP2 = document.getElementById('cskin-p2');
+    if (csP2) csP2.oninput = (e) => { if (state.adminSkinDraft) { state.adminSkinDraft.secondary = e.target.value; refreshSkinPreview(); } };
+    const csP3 = document.getElementById('cskin-p3');
+    if (csP3) csP3.oninput = (e) => { if (state.adminSkinDraft) { state.adminSkinDraft.accent = e.target.value; refreshSkinPreview(); } };
+    const csPat = document.getElementById('cskin-pattern');
+    if (csPat) csPat.onchange = (e) => { if (state.adminSkinDraft) { state.adminSkinDraft.pattern = e.target.value; refreshSkinPreview(); } };
+    const csTier = document.getElementById('cskin-tier');
+    if (csTier) csTier.onchange = (e) => { if (state.adminSkinDraft) state.adminSkinDraft.tier = e.target.value; };
+    const csCat = document.getElementById('cskin-cat');
+    if (csCat) csCat.onchange = (e) => { if (state.adminSkinDraft) state.adminSkinDraft.category = e.target.value; };
+    const csSec = document.getElementById('cskin-secret');
+    if (csSec) csSec.onchange = (e) => { if (state.adminSkinDraft) state.adminSkinDraft.secret = e.target.checked; };
+    const csReset = document.getElementById('cskin-reset-btn');
+    if (csReset) csReset.onclick = () => { state.adminSkinDraft = createDefaultSkinDraft(); renderApp(); };
+    const csForm = document.getElementById('cskin-form');
+    if (csForm) csForm.onsubmit = async (e) => {
+      e.preventDefault();
+      if (!isAdmin(state.account) || !window.SJCloud || !state.adminSkinDraft) return;
+      const res = await window.SJCloud.adminSaveCustomSkin(state.adminSkinDraft);
+      if (res && res.ok) {
+        soundFx.playWin();
+        if (state.adminUpdateDraft && res.skin?.status === 'draft') {
+          const set = new Set(state.adminUpdateDraft.skinDocIds || []);
+          set.add(res.skin.docId);
+          state.adminUpdateDraft.skinDocIds = Array.from(set);
+        }
+        state.adminMsg = `🎨 Skin „${res.skin.name}“ (#${res.skin.skinId}) als Entwurf gespeichert und direkt ins Update eingepackt!`;
+        state.adminSkinDraft = createDefaultSkinDraft();
+      } else {
+        state.adminMsg = res?.error || 'Skin konnte nicht gespeichert werden.';
+      }
+      renderApp();
+    };
+    const clrDisc = document.getElementById('upd-clear-disc');
+    if (clrDisc) clrDisc.onclick = async () => { await window.SJCloud.adminUpdateAppState({ shopDiscountPct: 0 }); state.adminMsg = 'Shop-Rabatt beendet.'; renderApp(); };
+    const clrSpd = document.getElementById('upd-clear-spd');
+    if (clrSpd) clrSpd.onclick = async () => { await window.SJCloud.adminUpdateAppState({ speedBonusPct: 0 }); state.adminMsg = 'Speed-Modifier auf 0% zurückgesetzt.'; renderApp(); };
+    const clrBanner = document.getElementById('upd-clear-banner');
+    if (clrBanner) clrBanner.onclick = async () => { await window.SJCloud.adminUpdateAppState({ updateBannerText: '' }); state.adminMsg = 'Live-Banner entfernt.'; renderApp(); };
+
+    const updVer = document.getElementById('upd-version');
+    if (updVer) updVer.oninput = (e) => { if (state.adminUpdateDraft) state.adminUpdateDraft.version = e.target.value; };
+    const updTitle = document.getElementById('upd-title');
+    if (updTitle) updTitle.oninput = (e) => { if (state.adminUpdateDraft) state.adminUpdateDraft.title = e.target.value; };
+    const updNotes = document.getElementById('upd-notes');
+    if (updNotes) updNotes.oninput = (e) => { if (state.adminUpdateDraft) state.adminUpdateDraft.notes = e.target.value; };
+    const updGiftCoins = document.getElementById('upd-gift-coins');
+    if (updGiftCoins) updGiftCoins.oninput = (e) => { if (state.adminUpdateDraft) state.adminUpdateDraft.giftCoins = Math.max(0, Math.min(50000, Number(e.target.value) || 0)); };
+    const updGiftSkin = document.getElementById('upd-gift-skin');
+    if (updGiftSkin) updGiftSkin.onchange = (e) => { if (state.adminUpdateDraft) state.adminUpdateDraft.giftSkinId = Number(e.target.value); };
+    const updDisc = document.getElementById('upd-disc');
+    if (updDisc) updDisc.onchange = (e) => { if (state.adminUpdateDraft) state.adminUpdateDraft.shopDiscountPct = Number(e.target.value) || 0; };
+    const updSpd = document.getElementById('upd-spd');
+    if (updSpd) updSpd.onchange = (e) => { if (state.adminUpdateDraft) state.adminUpdateDraft.speedBonusPct = Number(e.target.value) || 0; };
+    const updPromoCode = document.getElementById('upd-promo-code');
+    if (updPromoCode) updPromoCode.oninput = (e) => { if (state.adminUpdateDraft) state.adminUpdateDraft.promoCode = e.target.value.toUpperCase(); };
+    const updPromoCoins = document.getElementById('upd-promo-coins');
+    if (updPromoCoins) updPromoCoins.oninput = (e) => { if (state.adminUpdateDraft) state.adminUpdateDraft.promoCoins = Math.max(0, Math.min(50000, Number(e.target.value) || 0)); };
+    const updPromoSkin = document.getElementById('upd-promo-skin');
+    if (updPromoSkin) updPromoSkin.onchange = (e) => { if (state.adminUpdateDraft) state.adminUpdateDraft.promoSkinId = Number(e.target.value); };
+    const updBanner = document.getElementById('upd-banner');
+    if (updBanner) updBanner.oninput = (e) => { if (state.adminUpdateDraft) state.adminUpdateDraft.updateBannerText = e.target.value; };
+    const updBannerCol = document.getElementById('upd-banner-col');
+    if (updBannerCol) updBannerCol.oninput = (e) => { if (state.adminUpdateDraft) state.adminUpdateDraft.updateBannerColor = e.target.value; };
+    const updFx = document.getElementById('upd-fx');
+    if (updFx) updFx.onchange = (e) => { if (state.adminUpdateDraft) state.adminUpdateDraft.releaseFx = e.target.value; };
+    document.querySelectorAll('[data-upd-skin]').forEach((cb) => {
+      cb.onchange = () => {
+        if (!state.adminUpdateDraft) return;
+        const set = new Set(state.adminUpdateDraft.skinDocIds || []);
+        if (cb.checked) set.add(cb.dataset.updSkin); else set.delete(cb.dataset.updSkin);
+        state.adminUpdateDraft.skinDocIds = Array.from(set);
+        cb.closest('.skin-bundle-item')?.classList.toggle('checked', cb.checked);
+      };
+    });
+    const updRestart = document.getElementById('upd-restart');
+    if (updRestart) updRestart.onchange = (e) => { if (state.adminUpdateDraft) state.adminUpdateDraft.restartClients = e.target.checked; };
+    const updApplyBoost = document.getElementById('upd-apply-boost');
+    if (updApplyBoost) updApplyBoost.onchange = (e) => { if (state.adminUpdateDraft) state.adminUpdateDraft.applyBoost = e.target.checked; };
+    const updBoost = document.getElementById('upd-boost');
+    if (updBoost) updBoost.onchange = (e) => { if (state.adminUpdateDraft) state.adminUpdateDraft.globalCoinBoost = Number(e.target.value) || 1; };
+    const updApplyEvents = document.getElementById('upd-apply-events');
+    if (updApplyEvents) updApplyEvents.onchange = (e) => { if (state.adminUpdateDraft) state.adminUpdateDraft.applyEvents = e.target.checked; };
+    document.querySelectorAll('[data-upd-ev]').forEach((cb) => {
+      cb.onchange = () => {
+        if (!state.adminUpdateDraft) return;
+        const set = new Set(state.adminUpdateDraft.enabledEvents || []);
+        if (cb.checked) set.add(cb.dataset.updEv); else set.delete(cb.dataset.updEv);
+        state.adminUpdateDraft.enabledEvents = Array.from(set);
+        state.adminUpdateDraft.applyEvents = true;
+        const master = document.getElementById('upd-apply-events');
+        if (master) master.checked = true;
+      };
+    });
+    const updReset = document.getElementById('upd-reset-btn');
+    if (updReset) updReset.onclick = () => { state.adminUpdateDraft = createDefaultUpdateDraft(); renderApp(); };
+    const updForm = document.getElementById('upd-form');
+    if (updForm) updForm.onsubmit = async (e) => {
+      e.preventDefault();
+      if (!isAdmin(state.account) || !window.SJCloud || !state.adminUpdateDraft) return;
+      const res = await window.SJCloud.adminSavePlannedUpdate(state.adminUpdateDraft);
+      if (res && res.ok) {
+        soundFx.playWin();
+        const cnt = (res.update.skinDocIds || []).length;
+        state.adminMsg = `Update „${res.update.version} · ${res.update.title}“${cnt ? ` (${cnt} Skins gebündelt)` : ''} als Entwurf gespeichert!`;
+        state.adminUpdateDraft = createDefaultUpdateDraft();
+      } else {
+        state.adminMsg = res?.error || 'Fehler beim Speichern.';
+      }
+      renderApp();
     };
     // Admin Abuse Planner live inputs (update draft without losing focus)
     const updateAbusePreview = () => {
@@ -8369,7 +9899,86 @@
       renderApp(); return;
     }
     if (el.dataset.lbTab) { state.lbTab = el.dataset.lbTab; renderApp(); return; }
-    if (el.dataset.adminTab) { state.adminTab = el.dataset.adminTab; state.adminMsg = ''; state.adminConfirmDelete = ''; state.adminRenameUid = ''; state.adminRenameInput = ''; renderApp(); return; }
+    if (el.dataset.adminTab) { state.adminTab = el.dataset.adminTab; state.adminMsg = ''; state.adminConfirmDelete = ''; state.adminRenameUid = ''; state.adminRenameInput = ''; state.adminUpdateConfirmPub = ''; state.adminUpdateConfirmDel = ''; state.adminSkinConfirmDel = ''; renderApp(); return; }
+    if (el.dataset.cskinPreset !== undefined && isAdmin(state.account)) {
+      const pr = SKIN_PRESETS[Number(el.dataset.cskinPreset)];
+      if (pr) {
+        if (!state.adminSkinDraft) state.adminSkinDraft = createDefaultSkinDraft();
+        Object.assign(state.adminSkinDraft, { primary: pr.primary, secondary: pr.secondary, accent: pr.accent, pattern: pr.pattern, tier: pr.tier });
+        renderApp();
+      }
+      return;
+    }
+    if (el.dataset.cskinEdit && isAdmin(state.account)) {
+      const s = getCustomSkinsAll().find((x) => x.docId === el.dataset.cskinEdit);
+      if (s) {
+        const hrs = s.limitedUntilMs > Date.now() ? Math.ceil((s.limitedUntilMs - Date.now()) / 3600000) : 0;
+        state.adminSkinDraft = { docId: s.docId, name: s.name, price: s.price, primary: s.primary, secondary: s.secondary, accent: s.accent, pattern: s.pattern, tier: s.tier, category: s.category, secret: Boolean(s.secret), limitedHours: hrs };
+        renderApp();
+      }
+      return;
+    }
+    if (el.dataset.cskinToggle && isAdmin(state.account) && window.SJCloud) {
+      const s = getCustomSkinsAll().find((x) => x.docId === el.dataset.cskinToggle);
+      if (s) {
+        const nextSt = s.status === 'published' ? 'draft' : 'published';
+        const res = await window.SJCloud.adminSetCustomSkinStatus(s.docId, nextSt);
+        state.adminMsg = res?.ok ? (nextSt === 'published' ? `Skin „${s.name}“ ist jetzt sofort im Shop live!` : `Skin „${s.name}“ ist wieder versteckt (Entwurf).`) : (res?.error || 'Fehler.');
+        renderApp();
+      }
+      return;
+    }
+    if (el.dataset.cskinDel && isAdmin(state.account) && window.SJCloud) {
+      const docId = el.dataset.cskinDel;
+      if (state.adminSkinConfirmDel !== docId) { state.adminSkinConfirmDel = docId; renderApp(); return; }
+      state.adminSkinConfirmDel = '';
+      const res = await window.SJCloud.adminDeleteCustomSkin(docId);
+      if (state.adminSkinDraft?.docId === docId) state.adminSkinDraft = createDefaultSkinDraft();
+      state.adminMsg = res?.ok ? 'Skin gelöscht.' : (res?.error || 'Fehler beim Löschen.');
+      renderApp(); return;
+    }
+    if (el.dataset.updPreview && isAdmin(state.account)) {
+      const u = getPlannedUpdates().find((x) => x.id === el.dataset.updPreview);
+      if (u) showReleaseOverlay({ ...u, fx: u.releaseFx || 'confetti' }, true);
+      return;
+    }
+    if (el.dataset.updEdit && isAdmin(state.account)) {
+      const u = getPlannedUpdates().find((x) => x.id === el.dataset.updEdit);
+      if (u) {
+        state.adminUpdateDraft = { ...u, enabledEvents: (u.enabledEvents || []).slice(), skinDocIds: (u.skinDocIds || []).slice() };
+        state.adminUpdateConfirmPub = '';
+        state.adminUpdateConfirmDel = '';
+        renderApp();
+      }
+      return;
+    }
+    if (el.dataset.updDel && isAdmin(state.account) && window.SJCloud) {
+      const id = el.dataset.updDel;
+      if (state.adminUpdateConfirmDel !== id) {
+        state.adminUpdateConfirmDel = id;
+        renderApp(); return;
+      }
+      state.adminUpdateConfirmDel = '';
+      const res = await window.SJCloud.adminDeletePlannedUpdate(id);
+      state.adminMsg = res?.ok ? 'Update-Entwurf gelöscht.' : (res?.error || 'Fehler beim Löschen.');
+      renderApp(); return;
+    }
+    if (el.dataset.updPublish && isAdmin(state.account) && window.SJCloud) {
+      const id = el.dataset.updPublish;
+      if (state.adminUpdateConfirmPub !== id) {
+        state.adminUpdateConfirmPub = id;
+        renderApp(); return;
+      }
+      state.adminUpdateConfirmPub = '';
+      const res = await window.SJCloud.adminPublishPlannedUpdate(id);
+      if (res?.ok) {
+        soundFx.playWin();
+        state.adminMsg = `🚀 Update live!${res.publishedSkins ? ` ${res.publishedSkins} Skin${res.publishedSkins > 1 ? 's' : ''} wurden sofort veröffentlicht!` : ''} Alle Spieler sehen jetzt den Countdown.`;
+      } else {
+        state.adminMsg = res?.error || 'Update konnte nicht gestartet werden.';
+      }
+      renderApp(); return;
+    }
     if (el.dataset.globalBoost && isAdmin(state.account) && window.SJCloud) {
       const m = Number(el.dataset.globalBoost);
       if (![1, 2, 3, 5, 10].includes(m)) return;
@@ -8433,7 +10042,7 @@
       let equipped = prev.equippedSkin || 0;
       if (mode === 'all') {
         const allowEve = isEve24Live() || owned.includes(XMAS_EVE_SKIN_ID);
-        owned = SKINS.filter((s) => !s.exclusiveEve24 || allowEve).map((s) => s.id);
+        owned = getShopSkins().filter((s) => !s.exclusiveEve24 || allowEve).map((s) => s.id);
         state.adminMsg = `${prev.username}: ${owned.length} Skins freigeschaltet${allowEve ? '!' : ' (Heiligabend-Stern gibt es nur am 24.12.2026!)'}`;
       }
       else if (mode === 'toggle-secret') {
@@ -8459,7 +10068,7 @@
       else if (q === 'levels') { state.account = updateAccount(state.account.username, (a) => ({ ...a, unlockedLevel: 100 })); soundFx.playWin(); state.adminMsg = 'Alle 100 Level freigeschaltet!'; }
       else if (q === 'skins') {
         const allowEve = isEve24Live() || (state.account.ownedSkins || []).includes(XMAS_EVE_SKIN_ID);
-        const granted = SKINS.filter((s) => !s.exclusiveEve24 || allowEve).map((s) => s.id);
+        const granted = getShopSkins().filter((s) => !s.exclusiveEve24 || allowEve).map((s) => s.id);
         state.account = updateAccount(state.account.username, (a) => ({ ...a, ownedSkins: granted }));
         soundFx.playWin();
         state.adminMsg = `${granted.length} Skins freigeschaltet${allowEve ? '!' : ' (Heiligabend-Stern gibt es nur am 24.12.2026!)'}`;
@@ -8613,7 +10222,10 @@
     }
     if (el.dataset.edTool) {
       state.editorTool = el.dataset.edTool;
-      renderApp(); return;
+      document.querySelectorAll('[data-ed-tool]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.edTool === state.editorTool);
+      });
+      return;
     }
     if (el.dataset.playCustom) {
       const id = el.dataset.playCustom;
@@ -8698,6 +10310,7 @@
   // Real-time cross-device cloud sync (broadcasts, lobby events, bans, chats, friend & race requests)
   const handleDbSync = () => {
     syncBroadcastBanner();
+    syncLiveReleaseOverlay();
     const cloud = window.SJCloud;
     const myPlayer = cloud && cloud.isReady() ? cloud.getMyPlayer() : null;
     if (state.account) {
@@ -8712,6 +10325,7 @@
       }
       state.account = fresh;
       maybeClaimEve24Skin();
+      maybeClaimReleaseGift();
     } else if (myPlayer && !myPlayer.banned && loadDb().accounts[myPlayer.username]) {
       state.account = loadDb().accounts[myPlayer.username];
       state.authErr = '';
@@ -8723,6 +10337,7 @@
       state.clanDraftColor = state.account.clanColor || '#F59E0B';
       state.raceLevel = Math.max(1, Math.min(100, state.account.unlockedLevel));
       maybeClaimEve24Skin();
+      maybeClaimReleaseGift();
       renderApp();
       return;
     }

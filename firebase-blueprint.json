@@ -11,6 +11,22 @@
         "broadcastText": { "type": "string", "maxLength": 220 },
         "broadcastSender": { "type": "string", "maxLength": 40 },
         "broadcastAtMs": { "type": "number" },
+        "releaseId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "releaseVersion": { "type": "string", "maxLength": 20 },
+        "releaseTitle": { "type": "string", "maxLength": 60 },
+        "releaseNotes": { "type": "string", "maxLength": 500 },
+        "releaseAtMs": { "type": "number" },
+        "releaseRestart": { "type": "boolean" },
+        "releaseFx": { "type": "string", "enum": ["none", "confetti", "gold", "neon_wave", "coin_rain"] },
+        "releaseGiftCoins": { "type": "number" },
+        "releaseGiftSkinId": { "type": "number" },
+        "releasePromoCode": { "type": "string", "maxLength": 24, "pattern": "^[A-Z0-9_\\-]*$" },
+        "releasePromoCoins": { "type": "number" },
+        "releasePromoSkinId": { "type": "number" },
+        "shopDiscountPct": { "type": "number", "description": "Live shop discount percentage (0, 10, 25, 50, or 75)." },
+        "updateBannerText": { "type": "string", "maxLength": 140 },
+        "updateBannerColor": { "type": "string", "maxLength": 20 },
+        "speedBonusPct": { "type": "number", "description": "Global level speed modifier (-15..30)." },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["enabledEvents", "globalCoinBoost", "broadcastId", "broadcastText", "broadcastSender", "broadcastAtMs", "updatedAt"]
@@ -27,8 +43,8 @@
         "unlockedLevel": { "type": "number" },
         "completedLevels": { "type": "array" },
         "bestProgress": { "type": "object" },
-        "ownedSkins": { "type": "array", "description": "Owned skin IDs (max 81, IDs 0..80; ID 80 only claimable on 24.12.2026 MEZ)." },
-        "equippedSkin": { "type": "number", "description": "Currently equipped skin ID (0..80)." },
+        "ownedSkins": { "type": "array", "description": "Owned skin IDs (max 151, IDs 0..150; ID 80 only claimable on 24.12.2026 MEZ)." },
+        "equippedSkin": { "type": "number", "description": "Currently equipped skin ID (0..150)." },
         "completedEvents": { "type": "array" },
         "totalLevelWins": { "type": "number" },
         "clanName": { "type": "string", "maxLength": 24 },
@@ -39,6 +55,8 @@
         "banned": { "type": "boolean" },
         "banReason": { "type": "string", "maxLength": 200 },
         "isOwner": { "type": "boolean" },
+        "lastClaimedReleaseId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]*$" },
+        "redeemedCodes": { "type": "array", "description": "Promo codes redeemed by the player (max 20)." },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -206,6 +224,65 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "title", "authorUid", "authorName", "worldId", "speed", "lengthTiles", "items", "code", "isPublic", "sharedWith", "createdAt", "updatedAt"]
+    },
+    "PlannedUpdate": {
+      "title": "PlannedUpdate",
+      "description": "Admin-prepared game update draft that can be published on click to sync live settings, show patch notes, and trigger a client restart.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "version": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "applyEvents": { "type": "boolean" },
+        "enabledEvents": { "type": "array", "description": "Active event IDs applied on publish (max 20)." },
+        "applyBoost": { "type": "boolean" },
+        "globalCoinBoost": { "type": "number", "description": "Coin multiplier applied on publish (1, 2, 3, 5, or 10)." },
+        "restartClients": { "type": "boolean" },
+        "skinDocIds": { "type": "array", "description": "Draft CustomSkin document IDs bundled into this update (max 20)." },
+        "releaseFx": { "type": "string", "enum": ["none", "confetti", "gold", "neon_wave", "coin_rain"] },
+        "giftCoins": { "type": "number" },
+        "giftSkinId": { "type": "number" },
+        "promoCode": { "type": "string", "maxLength": 24, "pattern": "^[A-Z0-9_\\-]*$" },
+        "promoCoins": { "type": "number" },
+        "promoSkinId": { "type": "number" },
+        "shopDiscountPct": { "type": "number" },
+        "updateBannerText": { "type": "string", "maxLength": 140 },
+        "updateBannerColor": { "type": "string", "maxLength": 20 },
+        "speedBonusPct": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "publishedAtMs": { "type": "number" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "version", "title", "notes", "applyEvents", "enabledEvents", "applyBoost", "globalCoinBoost", "restartClients", "status", "publishedAtMs", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CustomSkin": {
+      "title": "CustomSkin",
+      "description": "Admin-created dynamic skin staged as draft and published live into the shop on update release.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "skinId": { "type": "number", "description": "Numeric skin ID (81..150)." },
+        "name": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "price": { "type": "number" },
+        "primary": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "secondary": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "accent": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "pattern": { "type": "string" },
+        "tier": { "type": "string", "enum": ["Standard", "Selten", "Episch", "Meister", "Legende", "Mythic", "Update", "Weihnachten", "Secret"] },
+        "category": { "type": "string", "enum": ["update", "normal", "christmas"] },
+        "secret": { "type": "boolean" },
+        "limitedUntilMs": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "releaseVersion": { "type": "string", "maxLength": 20 },
+        "publishedAtMs": { "type": "number" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "skinId", "name", "price", "primary", "secondary", "accent", "pattern", "tier", "category", "secret", "limitedUntilMs", "status", "releaseVersion", "publishedAtMs", "createdBy", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -252,6 +329,14 @@
     "/customLevels/{levelId}": {
       "schema": { "$ref": "#/entities/CustomLevel" },
       "description": "Player-created levels playable in SuperJump, shareable directly with friends or via short code."
+    },
+    "/plannedUpdates/{updateId}": {
+      "schema": { "$ref": "#/entities/PlannedUpdate" },
+      "description": "Admin-only staged updates pushed live via /appState/global when the admin clicks publish/restart."
+    },
+    "/customSkins/{docId}": {
+      "schema": { "$ref": "#/entities/CustomSkin" },
+      "description": "Admin-created dynamic skins; drafts are admin-only and published skins appear live in every player's shop."
     }
   }
 }

@@ -58,13 +58,35 @@ service cloud.firestore {
     // --- Validation Blueprints (anti-update-gap) ---
     function isValidAppState(data) {
       return data.keys().hasAll(['enabledEvents', 'globalCoinBoost', 'broadcastId', 'broadcastText', 'broadcastSender', 'broadcastAtMs', 'updatedAt'])
-        && data.keys().hasOnly(['enabledEvents', 'globalCoinBoost', 'broadcastId', 'broadcastText', 'broadcastSender', 'broadcastAtMs', 'updatedAt'])
+        && data.keys().hasOnly([
+          'enabledEvents', 'globalCoinBoost', 'broadcastId', 'broadcastText', 'broadcastSender', 'broadcastAtMs',
+          'releaseId', 'releaseVersion', 'releaseTitle', 'releaseNotes', 'releaseAtMs', 'releaseRestart',
+          'releaseFx', 'releaseGiftCoins', 'releaseGiftSkinId', 'releasePromoCode', 'releasePromoCoins',
+          'releasePromoSkinId', 'shopDiscountPct', 'updateBannerText', 'updateBannerColor', 'speedBonusPct',
+          'updatedAt'
+        ])
         && isStringList(data.enabledEvents, 20)
         && (data.globalCoinBoost in [1, 2, 3, 5, 10])
         && isValidStringOrEmpty(data.broadcastId, 64)
         && isValidStringOrEmpty(data.broadcastText, 220)
         && isValidStringOrEmpty(data.broadcastSender, 40)
         && isBoundedNumber(data.broadcastAtMs, 0, 9999999999999)
+        && (!('releaseId' in data) || (isValidStringOrEmpty(data.releaseId, 64) && data.releaseId.matches('^[a-zA-Z0-9_\\-]*$')))
+        && (!('releaseVersion' in data) || isValidStringOrEmpty(data.releaseVersion, 20))
+        && (!('releaseTitle' in data) || isValidStringOrEmpty(data.releaseTitle, 60))
+        && (!('releaseNotes' in data) || isValidStringOrEmpty(data.releaseNotes, 500))
+        && (!('releaseAtMs' in data) || isBoundedNumber(data.releaseAtMs, 0, 9999999999999))
+        && (!('releaseRestart' in data) || data.releaseRestart is bool)
+        && (!('releaseFx' in data) || (data.releaseFx in ['none', 'confetti', 'gold', 'neon_wave', 'coin_rain']))
+        && (!('releaseGiftCoins' in data) || isBoundedNumber(data.releaseGiftCoins, 0, 50000))
+        && (!('releaseGiftSkinId' in data) || isBoundedNumber(data.releaseGiftSkinId, -1, 150))
+        && (!('releasePromoCode' in data) || (isValidStringOrEmpty(data.releasePromoCode, 24) && data.releasePromoCode.matches('^[A-Z0-9_\\-]*$')))
+        && (!('releasePromoCoins' in data) || isBoundedNumber(data.releasePromoCoins, 0, 50000))
+        && (!('releasePromoSkinId' in data) || isBoundedNumber(data.releasePromoSkinId, -1, 150))
+        && (!('shopDiscountPct' in data) || (data.shopDiscountPct in [0, 10, 25, 50, 75]))
+        && (!('updateBannerText' in data) || isValidStringOrEmpty(data.updateBannerText, 140))
+        && (!('updateBannerColor' in data) || isValidStringOrEmpty(data.updateBannerColor, 20))
+        && (!('speedBonusPct' in data) || isBoundedNumber(data.speedBonusPct, -15, 30))
         && data.updatedAt == request.time;
     }
 
@@ -81,7 +103,7 @@ service cloud.firestore {
           'completedLevels', 'bestProgress', 'ownedSkins', 'equippedSkin',
           'completedEvents', 'totalLevelWins', 'clanName', 'clanTag',
           'clanColor', 'raceWins', 'raceLosses', 'banned', 'banReason',
-          'isOwner', 'createdAt', 'updatedAt'
+          'isOwner', 'lastClaimedReleaseId', 'redeemedCodes', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.uid)
         && isValidString(data.username, 3, 20)
@@ -91,8 +113,8 @@ service cloud.firestore {
         && isBoundedNumber(data.unlockedLevel, 1, 100)
         && isIntList(data.completedLevels, 100)
         && data.bestProgress is map && data.bestProgress.size() <= 100
-        && isIntList(data.ownedSkins, 81)
-        && isBoundedNumber(data.equippedSkin, 0, 80)
+        && isIntList(data.ownedSkins, 151)
+        && isBoundedNumber(data.equippedSkin, 0, 150)
         && isStringList(data.completedEvents, 20)
         && isBoundedNumber(data.totalLevelWins, 0, 99999999)
         && isValidStringOrEmpty(data.clanName, 24)
@@ -103,6 +125,8 @@ service cloud.firestore {
         && data.banned is bool
         && isValidStringOrEmpty(data.banReason, 200)
         && data.isOwner is bool
+        && (!('lastClaimedReleaseId' in data) || (isValidStringOrEmpty(data.lastClaimedReleaseId, 64) && data.lastClaimedReleaseId.matches('^[a-zA-Z0-9_\\-]*$')))
+        && (!('redeemedCodes' in data) || isStringList(data.redeemedCodes, 20))
         && data.createdAt is timestamp
         && data.updatedAt == request.time;
     }
@@ -271,6 +295,86 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function isValidPlannedUpdate(data) {
+      return data.keys().hasAll([
+          'id', 'version', 'title', 'notes', 'applyEvents', 'enabledEvents',
+          'applyBoost', 'globalCoinBoost', 'restartClients', 'status',
+          'publishedAtMs', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'version', 'title', 'notes', 'applyEvents', 'enabledEvents',
+          'applyBoost', 'globalCoinBoost', 'restartClients', 'status',
+          'skinDocIds', 'releaseFx', 'giftCoins', 'giftSkinId', 'promoCode',
+          'promoCoins', 'promoSkinId', 'shopDiscountPct', 'updateBannerText',
+          'updateBannerColor', 'speedBonusPct',
+          'publishedAtMs', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidString(data.version, 1, 20)
+        && isValidString(data.title, 1, 60)
+        && isValidStringOrEmpty(data.notes, 500)
+        && data.applyEvents is bool
+        && isStringList(data.enabledEvents, 20)
+        && data.applyBoost is bool
+        && (data.globalCoinBoost in [1, 2, 3, 5, 10])
+        && data.restartClients is bool
+        && (!('skinDocIds' in data) || isStringList(data.skinDocIds, 20))
+        && (!('releaseFx' in data) || (data.releaseFx in ['none', 'confetti', 'gold', 'neon_wave', 'coin_rain']))
+        && (!('giftCoins' in data) || isBoundedNumber(data.giftCoins, 0, 50000))
+        && (!('giftSkinId' in data) || isBoundedNumber(data.giftSkinId, -1, 150))
+        && (!('promoCode' in data) || (isValidStringOrEmpty(data.promoCode, 24) && data.promoCode.matches('^[A-Z0-9_\\-]*$')))
+        && (!('promoCoins' in data) || isBoundedNumber(data.promoCoins, 0, 50000))
+        && (!('promoSkinId' in data) || isBoundedNumber(data.promoSkinId, -1, 150))
+        && (!('shopDiscountPct' in data) || (data.shopDiscountPct in [0, 10, 25, 50, 75]))
+        && (!('updateBannerText' in data) || isValidStringOrEmpty(data.updateBannerText, 140))
+        && (!('updateBannerColor' in data) || isValidStringOrEmpty(data.updateBannerColor, 20))
+        && (!('speedBonusPct' in data) || isBoundedNumber(data.speedBonusPct, -15, 30))
+        && (data.status in ['draft', 'published'])
+        && isBoundedNumber(data.publishedAtMs, 0, 9999999999999)
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isHexColor(val) {
+      return val is string && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidCustomSkin(data) {
+      return data.keys().hasAll([
+          'id', 'skinId', 'name', 'price', 'primary', 'secondary', 'accent',
+          'pattern', 'tier', 'category', 'secret', 'limitedUntilMs',
+          'status', 'releaseVersion', 'publishedAtMs', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'skinId', 'name', 'price', 'primary', 'secondary', 'accent',
+          'pattern', 'tier', 'category', 'secret', 'limitedUntilMs',
+          'status', 'releaseVersion', 'publishedAtMs', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && (data.skinId is int) && data.skinId >= 81 && data.skinId <= 150
+        && isValidString(data.name, 2, 24)
+        && isBoundedNumber(data.price, 0, 999999)
+        && isHexColor(data.primary)
+        && isHexColor(data.secondary)
+        && isHexColor(data.accent)
+        && (data.pattern in [
+          'diamond', 'frame', 'cross', 'eye', 'grid', 'stripes', 'chevron', 'core',
+          'rings', 'crown', 'star', 'bolt', 'heart', 'wings', 'santa', 'reindeer',
+          'snowman', 'tree', 'candycane', 'gingerbread', 'secret', 'eve24', 'solid'
+        ])
+        && (data.tier in ['Standard', 'Selten', 'Episch', 'Meister', 'Legende', 'Mythic', 'Update', 'Weihnachten', 'Secret'])
+        && (data.category in ['update', 'normal', 'christmas'])
+        && data.secret is bool
+        && isBoundedNumber(data.limitedUntilMs, 0, 9999999999999)
+        && (data.status in ['draft', 'published'])
+        && isValidStringOrEmpty(data.releaseVersion, 20)
+        && isBoundedNumber(data.publishedAtMs, 0, 9999999999999)
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
     // --- Collection Rules ---
     match /appState/{docId} {
       allow get: if isVerified() && isValidId(docId);
@@ -318,7 +422,8 @@ service cloud.firestore {
               'username', 'usernameLower', 'coins', 'unlockedLevel',
               'completedLevels', 'bestProgress', 'ownedSkins', 'equippedSkin',
               'completedEvents', 'totalLevelWins', 'clanName', 'clanTag',
-              'clanColor', 'raceWins', 'raceLosses', 'updatedAt'
+              'clanColor', 'raceWins', 'raceLosses', 'lastClaimedReleaseId',
+              'redeemedCodes', 'updatedAt'
             ])
           )
         );
@@ -541,6 +646,56 @@ service cloud.firestore {
           )
         );
       allow delete: if isVerified() && isValidId(levelId) && (isAdmin() || existing().authorUid == request.auth.uid);
+    }
+
+    match /plannedUpdates/{updateId} {
+      allow get: if isAdmin() && isValidId(updateId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(updateId)
+        && isValidPlannedUpdate(incoming())
+        && incoming().id == updateId
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(updateId)
+        && isValidPlannedUpdate(incoming())
+        && incoming().id == existing().id
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'version', 'title', 'notes', 'applyEvents', 'enabledEvents',
+          'applyBoost', 'globalCoinBoost', 'restartClients', 'status',
+          'skinDocIds', 'releaseFx', 'giftCoins', 'giftSkinId', 'promoCode',
+          'promoCoins', 'promoSkinId', 'shopDiscountPct', 'updateBannerText',
+          'updateBannerColor', 'speedBonusPct',
+          'publishedAtMs', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(updateId);
+    }
+
+    match /customSkins/{docId} {
+      allow get: if isAdmin() || (isVerified() && isValidId(docId) && existing().status == 'published');
+      allow list: if isAdmin() || (isVerified() && resource.data.status == 'published');
+      allow create: if isAdmin()
+        && isValidId(docId)
+        && isValidCustomSkin(incoming())
+        && incoming().id == docId
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(docId)
+        && isValidCustomSkin(incoming())
+        && incoming().id == existing().id
+        && incoming().skinId == existing().skinId
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'price', 'primary', 'secondary', 'accent', 'pattern',
+          'tier', 'category', 'secret', 'limitedUntilMs', 'status',
+          'releaseVersion', 'publishedAtMs', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(docId);
     }
   }
 }

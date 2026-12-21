@@ -10,6 +10,8 @@
 7. **Live Race Integrity**: In `/activeRaces/{raceId}`, Player A only mutates A-fields and Player B only mutates B-fields. Once `winnerUid` is set, non-admins cannot overwrite it. Once both `settledA` and `settledB` are true, non-admins cannot modify the race.
 8. **Temporal & ID Integrity**: Single-doc path IDs match `^[a-zA-Z0-9_\-]+$` (<= 128 chars). `createdAt` and `updatedAt` must equal `request.time`.
 9. **Custom Level Ownership & Sharing**: In `/customLevels/{levelId}`, only non-banned verified users can create levels with `authorUid == request.auth.uid`. Only the author or `isAdmin()` can update or delete a level (with immutable `id`, `authorUid`, `code`, `createdAt`). `get`/`list` require `isAdmin()`, authorship, `isPublic == true`, or `request.auth.uid in resource.data.sharedWith`.
+10. **Planned Updates Isolation**: `/plannedUpdates/{updateId}` is strictly `isAdmin()` for all reads (`get`/`list`) and writes (`create`/`update`/`delete`), with immutable `id`, `createdBy`, `createdAt`. Players only receive live release metadata through `/appState/global` when published.
+11. **Custom Skins Draft Isolation**: In `/customSkins/{docId}`, only `isAdmin()` can create, update, delete, or read `status == 'draft'` skins. Verified players can only `get`/`list` skins where `status == 'published'`. Hex colors, numeric IDs (`81..150`), patterns, tiers, and immutable metadata (`id`, `skinId`, `createdBy`, `createdAt`) are enforced in rules.
 
 ## 2. Dirty Dozen Attack Payloads
 1. Unauthenticated read of `/players/abc` -> DENIED.
