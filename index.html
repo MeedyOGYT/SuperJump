@@ -5141,9 +5141,11 @@
     document.getElementById('game-prog-fill').style.width = `${pct}%`;
     document.getElementById('game-prog-fill').style.background = GAME.theme.accentColor;
     document.getElementById('game-prog-pct').textContent = `${pct}%`;
-    document.getElementById('game-run-coins').textContent = `+${st.runCoins}`;
+    document.getElementById('game-run-coins').textContent = GAME.customLevel
+      ? `${st.collectedCoinIndices.size}/${GAME.levelCoins.length}`
+      : `+${st.runCoins}`;
     const multEl = document.getElementById('game-mult');
-    if (GAME.coinMultiplier > 1) { multEl.textContent = `×${fmtMult(GAME.coinMultiplier)}`; multEl.classList.remove('hidden'); }
+    if (!GAME.customLevel && GAME.coinMultiplier > 1) { multEl.textContent = `×${fmtMult(GAME.coinMultiplier)}`; multEl.classList.remove('hidden'); }
     else multEl.classList.add('hidden');
     const spEl = document.getElementById('game-speed');
     spEl.textContent = `${st.speedMult.toFixed(2)}×`;
@@ -5155,7 +5157,9 @@
     if (GAME.raceOpponent) { oppEl.style.left = `${oppPct}%`; oppEl.classList.remove('hidden'); }
     else oppEl.classList.add('hidden');
     const trkLabel = levelMusic.track ? `♫ ${levelMusic.track.title} (${levelMusic.track.bpm} BPM)` : '';
-    document.getElementById('game-hint-left').textContent = `Leertaste / Klick · Coins ${st.collectedCoinIndices.size}/${GAME.levelCoins.length}${trkLabel ? ` · ${trkLabel}` : ''}`;
+    document.getElementById('game-hint-left').textContent = GAME.customLevel
+      ? `Leertaste / Klick · Level-Münzen ${st.collectedCoinIndices.size}/${GAME.levelCoins.length} (keine Account-Coins)${trkLabel ? ` · ${trkLabel}` : ''}`
+      : `Leertaste / Klick · Coins ${st.collectedCoinIndices.size}/${GAME.levelCoins.length}${trkLabel ? ` · ${trkLabel}` : ''}`;
     document.getElementById('game-hint-right').textContent = `R = Neustart · Esc = Pause · ${fmtNum(state.account.coins)} Coins`;
     document.getElementById('game-pause-btn').textContent = GAME.paused ? '▶' : '❚❚';
     const mBtn = document.getElementById('game-music-btn');
@@ -5213,7 +5217,7 @@
             Ziel-Bonus +${w.baseReward} · Level-Coins +${w.pickedCoins}${w.comboBonus > 0 ? ` · Combo +${w.comboBonus}` : ''}${w.multiplier > 1 ? ` × ${fmtMult(w.multiplier)} Boost` : ''}
           </div>` : ''}
         <p style="margin-top:10px;font-size:12px;color:#94a3b8">
-          ${isRace ? (lose ? 'Gegner hat das Ziel zuerst erreicht – Level-Coins verfallen!' : 'Echte PvP-Siegprämie + Level-Coins gespeichert!') : isCustom ? 'Eigenes Level gemeistert – die Level-Coins gehören dir!' : isEvent ? (w.firstClear ? 'Event-Belohnung eingesammelt!' : 'Wiederholungs-Bonus (30%)') : (w.firstClear ? (GAME.level.id < 100 ? `+${w.winsAdded} Bestenlisten-Sieg · Level ${GAME.level.id + 1} ist frei!` : `+${w.winsAdded} Bestenlisten-Sieg · Alle 100 Level gemeistert!`) : `+${w.winsAdded} Bestenlisten-Sieg · Wiederholungs-Bonus (25%)`)}
+          ${isRace ? (lose ? 'Gegner hat das Ziel zuerst erreicht – Level-Coins verfallen!' : 'Echte PvP-Siegprämie + Level-Coins gespeichert!') : isCustom ? `Eigenes Level gemeistert! (${GAME.st.collectedCoinIndices.size}/${GAME.levelCoins.length} Münzen · keine Account-Coins)` : isEvent ? (w.firstClear ? 'Event-Belohnung eingesammelt!' : 'Wiederholungs-Bonus (30%)') : (w.firstClear ? (GAME.level.id < 100 ? `+${w.winsAdded} Bestenlisten-Sieg · Level ${GAME.level.id + 1} ist frei!` : `+${w.winsAdded} Bestenlisten-Sieg · Alle 100 Level gemeistert!`) : `+${w.winsAdded} Bestenlisten-Sieg · Wiederholungs-Bonus (25%)`)}
         </p>
         <div style="margin-top:20px;display:flex;flex-direction:column;gap:10px">
           ${!isEvent && !isRace && !isCustom && GAME.level.id < 100 ? `<button id="win-next" class="btn btn-emerald" style="width:100%;padding:12px">Level ${GAME.level.id + 1} spielen</button>` : ''}
@@ -5275,7 +5279,7 @@
     GAME.customLevel = rawLevel;
     GAME.customReturnScreen = returnScreen || 'editor';
     GAME.activeVisualEvent = mods.primaryEvent || null;
-    GAME.coinMultiplier = mods.coinMultiplier;
+    GAME.coinMultiplier = 1;
     GAME.speedBonus = mods.speedBonus;
     GAME.winGain = 0;
     GAME.level = decoded;
@@ -5410,10 +5414,8 @@
       }));
       GAME.winState = { earned, baseReward, pickedCoins, comboBonus, multiplier: GAME.coinMultiplier, winsAdded: 0, firstClear };
     } else if (GAME.customLevel) {
-      const baseReward = 40;
-      const earned = Math.min(2000, Math.round((baseReward + pickedCoins + comboBonus) * GAME.coinMultiplier));
-      state.account = updateAccount(state.account.username, (a) => ({ ...a, coins: a.coins + earned }));
-      GAME.winState = { earned, baseReward, pickedCoins, comboBonus, multiplier: GAME.coinMultiplier, winsAdded: 0, firstClear: false };
+      // Custom Level Editor levels never award coins or leaderboard wins to prevent farming.
+      GAME.winState = { earned: 0, baseReward: 0, pickedCoins: 0, comboBonus: 0, multiplier: 1, winsAdded: 0, firstClear: false };
     } else {
       const firstClear = !state.account.completedLevels.includes(GAME.level.id);
       const baseReward = firstClear ? GAME.level.rewardCoins : Math.round(GAME.level.rewardCoins * 0.25);
@@ -5542,11 +5544,14 @@
         if (st.collectedCoinIndices.has(ci)) continue;
         const c = GAME.levelCoins[ci], cx = c.tileX * T, cy = -c.tileY * T;
         if ((st.x - cx) ** 2 + (pCY - cy) ** 2 <= 46 * 46) {
-          st.collectedCoinIndices.add(ci); st.runCoins += c.value;
-          if (st.recCoins) st.recCoins.push([Math.round(st.elapsed * 100) / 100, ci]);
+          st.collectedCoinIndices.add(ci);
+          if (!GAME.customLevel) {
+            st.runCoins += c.value;
+            if (st.recCoins) st.recCoins.push([Math.round(st.elapsed * 100) / 100, ci]);
+          }
           spawnBurst(cx, cy, '#FBBF24', 12, 0.9); spawnBurst(cx, cy, '#FEF9C3', 7, 0.55);
           spawnRing(cx, cy, '#FBBF24', 52);
-          spawnPopup(cx, cy - 18, `+${c.value}`, '#FDE047');
+          spawnPopup(cx, cy - 18, GAME.customLevel ? '★' : `+${c.value}`, '#FDE047');
           soundFx.playCoin();
         }
       }
@@ -6924,7 +6929,7 @@
       const ty = Math.max(0, Math.min(4, Math.round(Number(parts[2]) || 0)));
       if (type === 's') obstacles.push({ type: 'spike', tileX: tx, tileY: ty, widthTiles: 1, heightTiles: 1 });
       else if (type === 'b') obstacles.push({ type: 'block', tileX: tx, tileY: ty, widthTiles: 1, heightTiles: 1 });
-      else if (type === 'c') coins.push({ tileX: tx + 0.5, tileY: ty + 0.55, value: 15 });
+      else if (type === 'c') coins.push({ tileX: tx + 0.5, tileY: ty + 0.55, value: 0 });
       else if (type === 'p') pads.push({ tileX: tx, tileY: ty, power: 1.38 });
       else if (type === 'h') shields.push({ tileX: tx + 0.5, tileY: ty + 0.65 });
       else if (type === 'e') enemies.push({ minTileX: Math.max(7, tx - 2), maxTileX: Math.min(lengthTiles - 4, tx + 2), tileY: 0, speed: 2.2, phase: (tx % 5) * 0.7 });
@@ -6949,7 +6954,7 @@
       name: raw.title || 'Eigenes Level',
       authorName: raw.authorName || state.account?.username || 'Spieler',
       code: raw.code || '',
-      rewardCoins: 40,
+      rewardCoins: 0,
       lengthTiles,
       speed,
       obstacles, coins, portals, enemies, pads, shields, ceilingZones,
