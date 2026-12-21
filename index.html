@@ -4461,6 +4461,8 @@
     ['events_clear', 'Alle Events aus'],
     ['all_events_on', 'Alle 12 Events an!'],
     ['boost', 'Coin-Boost setzen'],
+    ['gift_skin', '🎁 Gratis-Skin verschenken'],
+    ['publish_skin', '🎨 Eigenen Skin veröffentlichen'],
     ['fx_flash', 'Konfetti & Blitz-FX'],
     ['countdown', 'Riesen-Countdown (3-2-1)'],
     ['coin_rain', 'Goldener Coin-Regen'],
@@ -4473,7 +4475,7 @@
     try {
       const raw = typeof stepsJson === 'string' ? JSON.parse(stepsJson) : stepsJson;
       if (!Array.isArray(raw)) return [];
-      const validTypes = new Set(['message', 'event_on', 'event_off', 'events_clear', 'all_events_on', 'boost', 'fx_flash', 'countdown', 'coin_rain', 'shake', 'laser_hype']);
+      const validTypes = new Set(['message', 'event_on', 'event_off', 'events_clear', 'all_events_on', 'boost', 'gift_skin', 'publish_skin', 'fx_flash', 'countdown', 'coin_rain', 'shake', 'laser_hype']);
       const validEvents = new Set(allEventIds());
       return raw.slice(0, 100).map((s) => {
         const type = validTypes.has(s?.type) ? s.type : 'message';
@@ -4482,6 +4484,11 @@
         if (type === 'message') value = String(value).slice(0, 200);
         else if (type === 'event_on' || type === 'event_off') value = validEvents.has(value) ? value : 'meedy_festival';
         else if (type === 'boost') value = [1, 2, 3, 5, 10].includes(Number(value)) ? Number(value) : 2;
+        else if (type === 'gift_skin') {
+          const sid = Math.max(0, Math.min(150, Math.round(Number(value) || 0)));
+          value = sid === XMAS_EVE_SKIN_ID ? 0 : sid;
+        }
+        else if (type === 'publish_skin') value = String(value || '').replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 128);
         else if (type === 'fx_flash') value = ['confetti', 'gold', 'wave'].includes(value) ? value : 'confetti';
         else if (type === 'countdown') value = String(value || '3').slice(0, 8);
         else if (type === 'shake') value = ['soft', 'hard'].includes(value) ? value : 'hard';
@@ -4505,6 +4512,8 @@
       boostMult: 1,
       broadcast: null,
       fxEvent: null,
+      skinGifts: [],
+      publishSkins: [],
       stateSignature: 'none',
     };
     const list = Array.isArray(schedules) ? schedules : [];
@@ -4552,6 +4561,10 @@
           added.delete(st.value);
         } else if (st.type === 'boost') {
           out.boostMult = Math.max(out.boostMult, Number(st.value) || 1);
+        } else if (st.type === 'gift_skin' && Number.isFinite(Number(st.value)) && Number(st.value) !== XMAS_EVE_SKIN_ID) {
+          out.skinGifts.push({ key: `${s.id}-${idx}-${stepMs}`, skinId: Number(st.value), title: s.title || 'ADMIN ABUSE' });
+        } else if (st.type === 'publish_skin' && st.value) {
+          out.publishSkins.push({ key: `${s.id}-${idx}-${stepMs}`, docId: String(st.value), title: s.title || 'ADMIN ABUSE' });
         } else if (st.type === 'message' && String(st.value || '').trim()) {
           if (stepMs >= latestBcMs) {
             latestBcMs = stepMs;
@@ -4628,6 +4641,14 @@
     if (st.type === 'events_clear') return 'Alle Events AUS';
     if (st.type === 'all_events_on') return 'ALLE 12 Events AN!';
     if (st.type === 'boost') return `Coin-Boost ×${st.value || 2}`;
+    if (st.type === 'gift_skin') {
+      const sk = getSkinById(Number(st.value));
+      return `🎁 Gratis-Skin: ${sk ? sk.name : '#' + st.value}`;
+    }
+    if (st.type === 'publish_skin') {
+      const sk = getCustomSkinsAll().find((x) => x.docId === st.value);
+      return `🎨 Skin LIVE: ${sk ? sk.name : (st.value ? 'Eigener Skin' : 'nicht gewählt')}`;
+    }
     if (st.type === 'fx_flash') {
       return st.value === 'gold' ? 'Gold-Blitz-FX' : st.value === 'wave' ? 'Neon-Schockwelle' : 'Konfetti-Regen';
     }
@@ -9288,7 +9309,8 @@
                       <div style="min-width:0;flex:1">
                         <div class="truncate" style="font-size:12px;font-weight:900;color:#fff">${esc(s.name)}</div>
                         <div class="mono" style="font-size:9px;color:${isPub ? '#6ee7b7' : '#fde68a'}">${isPub ? 'LIVE' : 'ENTWURF'} · #${s.skinId} · ${fmtNum(s.price)}</div>
-                        <div style="display:flex;gap:4px;margin-top:4px">
+                        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">
+                          <button type="button" class="btn ${(d.skinDocIds || []).includes(s.docId) ? 'btn-emerald' : 'btn-indigo'}" data-cskin-bundle="${esc(s.docId)}" style="padding:3px 7px;font-size:9px">${(d.skinDocIds || []).includes(s.docId) ? '✓ Im Plan' : '＋ In Plan'}</button>
                           <button type="button" class="btn btn-cyan" data-cskin-edit="${esc(s.docId)}" style="padding:3px 7px;font-size:9px">✏</button>
                           <button type="button" class="btn ${isPub ? 'btn-amber' : 'btn-emerald'}" data-cskin-toggle="${esc(s.docId)}" style="padding:3px 7px;font-size:9px">${isPub ? 'Verstecken' : 'Sofort live'}</button>
                           <button type="button" class="btn ${cDel ? 'btn-amber' : 'btn-red'}" data-cskin-del="${esc(s.docId)}" style="padding:3px 7px;font-size:9px">${cDel ? 'Ok?' : '✕'}</button>
@@ -9488,6 +9510,14 @@
                     valField = `<select class="field" data-abuse-step-val="${idx}">${GAME_EVENTS.map((ev) => `<option value="${ev.id}" ${st.value === ev.id ? 'selected' : ''}>${esc(ev.title)} (${esc(ev.modifierLabel)})</option>`).join('')}</select>`;
                   } else if (st.type === 'boost') {
                     valField = `<select class="field mono" data-abuse-step-val="${idx}">${[2, 3, 5, 10, 1].map((m) => `<option value="${m}" ${Number(st.value) === m ? 'selected' : ''}>×${m} Globaler Coin-Boost</option>`).join('')}</select>`;
+                  } else if (st.type === 'gift_skin') {
+                    const giftOpts = [...SKINS.filter((x) => !x.exclusiveEve24), ...getCustomSkinsAll()].map((sk) => `<option value="${sk.id}" ${Number(st.value) === sk.id ? 'selected' : ''}>#${sk.id} ${esc(sk.name)}${sk.isCustom && sk.status === 'draft' ? ' (Entwurf)' : ''}</option>`).join('');
+                    valField = `<select class="field" data-abuse-step-val="${idx}">${giftOpts}</select>`;
+                  } else if (st.type === 'publish_skin') {
+                    const cSkins = getCustomSkinsAll();
+                    valField = cSkins.length
+                      ? `<select class="field" data-abuse-step-val="${idx}">${cSkins.map((sk) => `<option value="${esc(sk.docId)}" ${st.value === sk.docId ? 'selected' : ''}>#${sk.skinId} ${esc(sk.name)} (${sk.status === 'published' ? 'bereits live' : 'Entwurf'})</option>`).join('')}</select>`
+                      : `<div class="mono" style="font-size:10px;color:#fca5a5;padding:0 10px">Erst im Tab „Updates → Skin-Studio“ einen Skin anlegen!</div>`;
                   } else if (st.type === 'fx_flash') {
                     valField = `<select class="field" data-abuse-step-val="${idx}">
                       <option value="confetti" ${st.value === 'confetti' ? 'selected' : ''}>Konfetti-Regen + Blitz</option>
@@ -10237,6 +10267,8 @@
         st.value = st.type === 'message' ? 'Gleich geht es los!'
           : (st.type === 'event_on' || st.type === 'event_off') ? 'meedy_festival'
           : st.type === 'boost' ? 3
+          : st.type === 'gift_skin' ? (getCustomSkinsAll()[0]?.id ?? 1)
+          : st.type === 'publish_skin' ? (getDraftCustomSkins()[0]?.docId || getCustomSkinsAll()[0]?.docId || '')
           : st.type === 'fx_flash' ? 'confetti'
           : st.type === 'countdown' ? '3'
           : st.type === 'shake' ? 'hard'
@@ -10249,7 +10281,9 @@
         const i = Number(inp.dataset.abuseStepVal);
         const st = state.adminAbuseDraft?.steps[i];
         if (!st) return;
-        st.value = st.type === 'boost' ? (Number(e.target.value) || 2) : e.target.value;
+        st.value = st.type === 'boost' ? (Number(e.target.value) || 2)
+          : st.type === 'gift_skin' ? Math.max(0, Math.min(150, Math.round(Number(e.target.value) || 0)))
+          : e.target.value;
         updateAbusePreview();
       };
       inp.oninput = handler;
@@ -10597,6 +10631,21 @@
         renderApp();
       }
       return;
+    }
+    if (el.dataset.cskinBundle && isAdmin(state.account)) {
+      const docId = el.dataset.cskinBundle;
+      if (!state.adminUpdateDraft) state.adminUpdateDraft = createDefaultUpdateDraft();
+      const set = new Set(state.adminUpdateDraft.skinDocIds || []);
+      const s = getCustomSkinsAll().find((x) => x.docId === docId);
+      if (set.has(docId)) {
+        set.delete(docId);
+        state.adminMsg = s ? `Skin „${s.name}“ aus dem Update-Plan entfernt.` : 'Skin aus dem Plan entfernt.';
+      } else {
+        set.add(docId);
+        state.adminMsg = s ? `Skin „${s.name}“ in den Update-Plan gepackt! Unten auf „Update & Skins veröffentlichen“ klicken, wenn er live gehen soll.` : 'Skin in den Plan gepackt!';
+      }
+      state.adminUpdateDraft.skinDocIds = Array.from(set);
+      renderApp(); return;
     }
     if (el.dataset.cskinEdit && isAdmin(state.account)) {
       const s = getCustomSkinsAll().find((x) => x.docId === el.dataset.cskinEdit);
@@ -11043,8 +11092,9 @@
   };
   window.addEventListener(DB_CHANGE_EVENT, handleDbSync);
 
-  // 1-second offline-capable Admin Abuse runner (executes scheduled messages, events, boosts & FX live!)
+  // 1-second offline-capable Admin Abuse runner (executes scheduled messages, events, boosts, skins & FX live!)
   let lastAbuseSig = '';
+  const firedAbuseSkinKeys = new Set();
   const abuseTick = () => {
     maybeClaimEve24Skin();
     const abuse = getActiveAbuseState(Date.now());
@@ -11052,6 +11102,54 @@
     if (abuse.fxEvent && !firedAbuseFxKeys.has(abuse.fxEvent.key)) {
       firedAbuseFxKeys.add(abuse.fxEvent.key);
       triggerAbuseFx(abuse.fxEvent.kind, abuse.fxEvent.type);
+    }
+    // Scheduled skin publish (executes automatically on the admin client)
+    if (isAdmin(state.account) && window.SJCloud && abuse.publishSkins?.length) {
+      for (const ps of abuse.publishSkins) {
+        if (firedAbuseSkinKeys.has('pub:' + ps.key)) continue;
+        firedAbuseSkinKeys.add('pub:' + ps.key);
+        const sk = getCustomSkinsAll().find((x) => x.docId === ps.docId);
+        if (sk && sk.status === 'draft') {
+          window.SJCloud.adminSetCustomSkinStatus(sk.docId, 'published').then((res) => {
+            if (res?.ok) {
+              soundFx.playWin();
+              triggerAbuseFx('gold', 'fx_flash');
+              const bcLayer = document.getElementById('broadcast-layer');
+              if (bcLayer) {
+                eve24BannerUntilMs = Date.now() + 6000;
+                bcActiveId = '';
+                bcLayer.innerHTML = `<div class="broadcast-card" style="border-color:#e879f9;box-shadow:0 16px 40px rgba(0,0,0,0.6),0 0 26px rgba(217,70,239,0.45)"><div class="broadcast-icon" style="background:linear-gradient(135deg,#c026d3,#22d3ee)">🎨</div><div style="min-width:0;line-height:1.25"><div class="broadcast-meta" style="color:#f5d0fe">NEUER SKIN LIVE</div><div class="broadcast-text break-words">„${esc(sk.name)}“ ist jetzt im Shop verfügbar!</div></div></div>`;
+                setTimeout(() => { eve24BannerUntilMs = 0; if (typeof syncBroadcastBanner === 'function') syncBroadcastBanner(); }, 6100);
+              }
+            }
+          });
+        }
+      }
+    }
+    // Scheduled skin gift (runs automatically on every player device, even when admin is offline!)
+    if (state.account && window.SJCloud && abuse.skinGifts?.length) {
+      for (const sg of abuse.skinGifts) {
+        if (firedAbuseSkinKeys.has('gift:' + sg.key)) continue;
+        const sid = Number(sg.skinId);
+        if (!Number.isFinite(sid) || sid < 0 || sid > 150 || sid === XMAS_EVE_SKIN_ID) continue;
+        const owned = Array.isArray(state.account.ownedSkins) ? state.account.ownedSkins : [0];
+        firedAbuseSkinKeys.add('gift:' + sg.key);
+        if (!owned.includes(sid)) {
+          const nextOwned = [...owned, sid];
+          state.account = { ...state.account, ownedSkins: nextOwned };
+          window.SJCloud.updatePlayerLocalAndRemote(state.account.uid, { ownedSkins: nextOwned });
+          const sk = getSkinById(sid);
+          soundFx.playWin();
+          triggerAbuseFx('gold', 'fx_flash');
+          const bcLayer = document.getElementById('broadcast-layer');
+          if (bcLayer) {
+            eve24BannerUntilMs = Date.now() + 6000;
+            bcActiveId = '';
+            bcLayer.innerHTML = `<div class="broadcast-card" style="border-color:#34d399;box-shadow:0 16px 40px rgba(0,0,0,0.6),0 0 26px rgba(16,185,129,0.45)"><div class="broadcast-icon" style="background:linear-gradient(135deg,#10b981,#f59e0b)">🎁</div><div style="min-width:0;line-height:1.25"><div class="broadcast-meta" style="color:#6ee7b7">GRATIS-SKIN · ${esc(sg.title)}</div><div class="broadcast-text break-words">Du hast den Skin „${esc(sk.name)}“ geschenkt bekommen!</div></div></div>`;
+            setTimeout(() => { eve24BannerUntilMs = 0; if (typeof syncBroadcastBanner === 'function') syncBroadcastBanner(); }, 6100);
+          }
+        }
+      }
     }
     const clockEl = document.getElementById('abuse-countdown-clock');
     if (clockEl) {
